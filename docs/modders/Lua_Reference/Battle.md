@@ -45,6 +45,14 @@ True if a unit of the given creature could be placed on the given hex. Use befor
 
 - returns `boolean`
 
+### canAddUnit
+
+False if the side has reached the `combat.maxUnitsPerSide` limit. Check before summoning or cloning a unit.
+
+- param `side`: [`BattleSide`](BattleSide.md) — Battle side that would receive the new unit.
+
+- returns `boolean`
+
 ### getFieldWidth
 
 Returns the number of hex columns on the battlefield, including the two edge columns that units cannot stand on.

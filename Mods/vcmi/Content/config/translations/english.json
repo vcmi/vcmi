@@ -469,6 +469,7 @@
 	"vcmi.battleWindow.sacrificeAcquiredHealth.0": "acquire %d health",
 	"vcmi.battleWindow.sacrificeAcquiredHealth.1": "acquire %d health",
 	"vcmi.battleWindow.sacrificeAcquiredHealth.2": "acquire %d health",
+	"vcmi.battleWindow.unitLimitReached": "No more units can join this side of the battle.",
 	"vcmi.bonusSource.artifact": "Artifact",
 	"vcmi.bonusSource.commander": "Commander",
 	"vcmi.bonusSource.creature": "Ability",

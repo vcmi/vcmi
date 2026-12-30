@@ -117,18 +117,7 @@ void TurnTimerHandler::update(int waitTimeMs)
 		if(gameHandler.gameState().isPlayerMakingTurn(player))
 			onPlayerMakingTurn(player, waitTimeMs);
 		
-		int movementPoints = 0;
-		int movementPointsLimit = 0;
-		for(auto & hero : gameHandler.gameState().getHeroes(player))
-		{
-			movementPoints += hero->movementPointsRemaining();
-			movementPointsLimit += hero->movementPointsLimit();
-		}
-		if(movementPointsLimit)
-			// limit to 100 - ignore overflow conditions: if hero unequips boots of speed or visits rally flag he will end up with movement points over 100%
-			timers[player].remainingMovementPointsPercent = std::min(100, (movementPoints * 100) / movementPointsLimit);
-		else
-			timers[player].remainingMovementPointsPercent = 0;
+		timers[player].remainingMovementPointsPercent = gameHandler.gameState().getRemainingMovementPercent(player);
 	}
 
 	// create copy for iterations - battle might end during onBattleLoop call

@@ -306,8 +306,7 @@ void TurnOrderProcessor::doStartPlayerTurn(PlayerColor which)
 
 	if(timersActive && isHuman)
 	{
-		// Added by the routine below and not here, so that the turn-start visits queue up
-		// behind it instead of reaching the player before they accepted their turn
+		// Added by the routine below, so that player accepts the turn before seeing its events
 		auto pause = std::make_shared<TimerPauseActivity>(gameHandler, which);
 		pst.questionID = pause->askQuestion();
 		turnPause = pause;
@@ -331,7 +330,7 @@ void TurnOrderProcessor::doStartPlayerTurn(PlayerColor which)
 		gameHandler->turnTimerHandler->onPlayerGetTurn(which);
 
 		// A level-up from a defensive battle in the previous turn may still be unanswered.
-		// Turn-start visits pushed above it would have to be answered first, while the client
+		// Turn-start events pushed above it would have to be answered first, while the client
 		// shows questions in the order they were asked.
 		if(turnPause && gameHandler->activities->topActivity(which))
 			gameHandler->activities->addActivity(std::exchange(turnPause, nullptr)); // client answers it right after accepting the turn
@@ -341,14 +340,14 @@ void TurnOrderProcessor::doStartPlayerTurn(PlayerColor which)
 	if(isHuman)
 	{
 		// Send PlayerStartsTurn first so the client enters the new-turn flow before the
-		// turn-start visits (e.g. Battle Scholar Academy) start producing dialogs.
+		// turn-start events start producing dialogs.
 		gameHandler->sendAndApply(pst);
 		startTurn();
 	}
 	else
 	{
 		// AI starts acting immediately from PlayerStartsTurn/yourTurn, so keep the
-		// original ordering and run the turn-start visits first.
+		// original ordering and run the turn-start events first.
 		startTurn();
 		// turn-start events may have ended the game for this player
 		if(gameHandler->gameInfo().getPlayerStatus(which) != EPlayerStatus::INGAME)

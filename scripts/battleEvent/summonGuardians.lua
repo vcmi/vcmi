@@ -110,7 +110,7 @@ function Script:onBattleStart(server, battle, unit, other)
 
 	for _, hex in ipairs(hexes) do
 		-- checked per hex, so guardians placed by this loop cannot be overlapped by later ones
-		if battle:isAccessibleForNewUnit(hex, guardian, side) then
+		if battle:isAccessibleForNewUnit(hex, guardian, side) and battle:canAddUnit(side) then
 			server:addUnit(battle, {
 				count = count,
 				type = guardian,

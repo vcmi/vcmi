@@ -66,6 +66,9 @@ void GameHandlerTestServer::applyPack(CPackForClient & pack)
 		levelUpMoreLevelsFollow.push_back(commanderLevelUp->moreLevelsFollow);
 	}
 
+	if(const auto * infoWindow = dynamic_cast<const InfoWindow *>(&pack))
+		infoWindows.push_back(*infoWindow);
+
 	if(const auto * resolved = dynamic_cast<const QuestionResolved *>(&pack))
 		resolvedQuestionIDs.push_back(resolved->questionID);
 

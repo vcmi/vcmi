@@ -215,7 +215,8 @@ public: // public interface for use by client via GAME->interface() access
 	void showHeroExchange(ObjectInstanceID hero1, ObjectInstanceID hero2);
 	void waitWhileDialog();
 	void waitForAllDialogs();
-	void openTownWindow(const CGTownInstance * town); //shows townscreen
+	void openTownWindow(const CGTownInstance * town); //shows townscreen, and visits town by heroes inside
+	void visitTown(const CGTownInstance * town); //visits town by own heroes that are already inside
 	void openHeroWindow(const CGHeroInstance * hero); //shows hero window with given hero
 
 	void showInfoDialog(const std::string &text, std::shared_ptr<CComponent> component);
@@ -265,6 +266,7 @@ private:
 		};
 	};
 
+	void showTownWindow(const CGTownInstance * town);
 	void heroKilled(const CGHeroInstance* hero);
 	void closeActiveLevelUpDialog();
 	void queueLevelUpDialog(QuestionID questionID, bool moreLevelsFollow, std::function<void()> showCallback);

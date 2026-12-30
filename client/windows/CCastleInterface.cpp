@@ -1643,6 +1643,7 @@ void CCastleInterface::townChange()
 		return;
 	close();
 	ENGINE->windows().createAndPushWindow<CCastleInterface>(dest, town);
+	GAME->interface()->visitTown(dest);
 }
 
 void CCastleInterface::addBuilding(BuildingID bid)

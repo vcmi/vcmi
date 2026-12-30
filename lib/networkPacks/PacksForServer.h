@@ -292,6 +292,25 @@ struct DLL_LINKAGE VisitTownBuilding : public CPackForServer
 	}
 };
 
+/// Request to visit a town with all heroes of the player that are already inside
+struct DLL_LINKAGE VisitTown : public CPackForServer
+{
+	VisitTown() = default;
+	explicit VisitTown(const ObjectInstanceID & TID)
+		: tid(TID)
+	{
+	}
+	ObjectInstanceID tid;
+
+	void visitTyped(ICPackVisitor & visitor) override;
+
+	template <typename Handler> void serialize(Handler & h)
+	{
+		h & static_cast<CPackForServer &>(*this);
+		h & tid;
+	}
+};
+
 struct DLL_LINKAGE RazeStructure : public BuildStructure
 {
 	void visitTyped(ICPackVisitor & visitor) override;

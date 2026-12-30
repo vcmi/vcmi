@@ -30,6 +30,16 @@ public:
 	{
 	}
 
+	/// Places the unit alone on an empty battlefield, so that there is room for its clone
+	void placeOnEmptyField(battle::UnitFake & unit, CreatureID creature)
+	{
+		battleFake->setupEmptyBattlefield();
+		EXPECT_CALL(*battleFake, getUnitsIf(_)).Times(AtLeast(1));
+		EXPECT_CALL(unit, creatureId()).WillRepeatedly(Return(creature));
+		EXPECT_CALL(unit, doubleWide()).WillRepeatedly(Return(false));
+		EXPECT_CALL(unit, getPosition()).WillRepeatedly(Return(BattleHex(5, 5)));
+	}
+
 protected:
 	void SetUp() override
 	{
@@ -55,7 +65,7 @@ TEST_F(CloneTest, ApplicableToValidTarget)
 	EXPECT_CALL(mechanicsMock, ownerMatches(Eq(&unit))).Times(AtLeast(1)).WillRepeatedly(Return(true));
 	EXPECT_CALL(mechanicsMock, isSmart()).Times(AtLeast(1)).WillRepeatedly(Return(true));
 
-	EXPECT_CALL(unit, getPosition()).WillOnce(Return(BattleHex(5, 5)));
+	placeOnEmptyField(unit, CreatureID(0));
 	Target target;
 	target.emplace_back(&unit);
 
@@ -137,7 +147,7 @@ TEST_F(CloneTest, AcceptsTierAtMaxTier)
 	EXPECT_CALL(unit, hasClone()).WillRepeatedly(Return(false));
 	EXPECT_CALL(unit, isValidTarget(Eq(false))).WillRepeatedly(Return(true));
 	// CreatureID(4) = Griffin, level 3 — equals maxTier=3, should pass
-	EXPECT_CALL(unit, creatureId()).WillRepeatedly(Return(CreatureID(4)));
+	placeOnEmptyField(unit, CreatureID(4));
 	EXPECT_CALL(unit, isInvincible()).WillRepeatedly(Return(false));
 
 	EXPECT_CALL(mechanicsMock, isReceptive(Eq(&unit))).WillRepeatedly(Return(true));

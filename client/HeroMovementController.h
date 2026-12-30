@@ -30,6 +30,9 @@ class HeroMovementController
 	/// movement was requested to be terminated, e.g. by player or due to inability to move
 	bool stoppingMovement = false;
 
+	/// server has stopped the hero, but may still be processing the visit. Input stays locked until it is done
+	bool stoppedByServer = false;
+
 	bool waitingForQueryApplyReply = false;
 
 	const CGHeroInstance * currentlyMovingHero = nullptr;

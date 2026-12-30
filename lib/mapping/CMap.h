@@ -168,6 +168,9 @@ public:
 	/// Tells whether a hole left by digging is located on the tile
 	bool isHoleAt(const int3 & pos) const;
 
+	/// Returns false if hero can never dig on the tile, due to its terrain or an obstacle covering it
+	bool canEverDigAt(const int3 & pos) const;
+
 	/// Battlefield of the magical terrain (e.g. cursed ground) covering the tile, NONE if there is none
 	BattleField getSpecialTerrain(const int3 & tile) const { return specialTerrain[tile]; }
 	/// Rebuilds the index of magical terrain, needed once objects are placed and initialized

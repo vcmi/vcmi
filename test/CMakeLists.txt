@@ -155,12 +155,15 @@ set(test_SRCS
 		server/battles/BattleEventTriggerTest.cpp
 		server/battles/DamageCalculatorTest.cpp
 		server/battles/BindTest.cpp
+		server/battles/ClonePlacementTest.cpp
 		server/battles/DeathStareTest.cpp
 		server/battles/DestructionTest.cpp
 		server/battles/EnchantedTest.cpp
+		server/battles/EnchanterTest.cpp
 		server/battles/FireShieldTest.cpp
 		server/battles/HotaAbilitiesTest.cpp
 		server/battles/HypnotizeTest.cpp
+		server/battles/UnitLimitTest.cpp
 		server/battles/LifeDrainTest.cpp
 		server/battles/MaxHealthChangeTest.cpp
 		server/battles/WarMachineResurrectionTest.cpp

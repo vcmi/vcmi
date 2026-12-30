@@ -106,6 +106,35 @@ TEST_F(ArmyManagementTest, stackCannotBeMovedOntoItself)
 	EXPECT_EQ(hero->getStackCount(SlotID(1)), 5);
 }
 
+TEST_F(ArmyManagementTest, movingArmyMergesStacksOnlyWhenSpaceIsShort)
+{
+	const CreatureID griffin(4);
+	const std::vector<std::pair<CreatureID, uint16_t>> source = {{pikeman, 10}, {archangel, 5}, {pikeman, 3}, {griffin, 2}};
+
+	start(twoHeroesMap(source, {{CreatureID(20), 1}, {CreatureID(22), 1}, {CreatureID(24), 1}, {CreatureID(26), 1}}));
+	const auto * left = findHeroAt(int3(5, 5, 0));
+	const auto * right = findHeroAt(int3(8, 5, 0));
+
+	// 4 stacks of 3 creatures into 3 free slots, last griffin has to stay
+	EXPECT_TRUE(gameHandler->bulkMoveArmy(left->id, right->id, SlotID(3)));
+	EXPECT_EQ(right->getStackCount(SlotID(4)), 13);
+	EXPECT_EQ(right->getStackCount(SlotID(5)), 5);
+	EXPECT_EQ(right->getStackCount(SlotID(6)), 1);
+	EXPECT_EQ(left->stacksCount(), 1);
+	EXPECT_EQ(left->getStackCount(SlotID(3)), 1);
+}
+
+TEST_F(ArmyManagementTest, movingArmyKeepsSplitStacksWhenTheyFit)
+{
+	start(twoHeroesMap({{archangel, 5}, {pikeman, 1}, {pikeman, 1}}, {{CreatureID(20), 1}}));
+	const auto * left = findHeroAt(int3(5, 5, 0));
+	const auto * right = findHeroAt(int3(8, 5, 0));
+
+	EXPECT_TRUE(gameHandler->bulkMoveArmy(left->id, right->id, SlotID(0)));
+	EXPECT_EQ(right->stacksCount(), 4);
+	EXPECT_EQ(left->stacksCount(), 1);
+}
+
 TEST_F(ArmyManagementTest, unitsCanBeAddedToLockedGarrisonButNotTaken)
 {
 	TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);

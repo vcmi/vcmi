@@ -441,12 +441,24 @@ void CPlayerInterface::heroCreated(const CGHeroInstance * hero)
 }
 void CPlayerInterface::openTownWindow(const CGTownInstance * town)
 {
+	showTownWindow(town);
+	visitTown(town);
+}
+
+void CPlayerInterface::showTownWindow(const CGTownInstance * town)
+{
 	if(castleInt)
 		castleInt->close();
 
 	auto newCastleInt = std::make_shared<CCastleInterface>(town);
 
 	ENGINE->windows().pushWindow(newCastleInt);
+}
+
+void CPlayerInterface::visitTown(const CGTownInstance * town)
+{
+	if(makingTurn)
+		cb->visitTown(town);
 }
 
 void CPlayerInterface::heroExperienceChanged(const CGHeroInstance * hero, si64 val)
@@ -564,7 +576,7 @@ void CPlayerInterface::heroVisitsTown(const CGHeroInstance* hero, const CGTownIn
 		return;
 
 	waitWhileDialog();
-	openTownWindow(town);
+	showTownWindow(town); // server is already handling the visit
 }
 
 void CPlayerInterface::garrisonsChanged(ObjectInstanceID id1, ObjectInstanceID id2)
@@ -918,6 +930,7 @@ void CPlayerInterface::battleStacksAttacked(const BattleID & battleID, const std
 		info.amountKilled   = elem.killedAmount;
 		info.spellEffect    = SpellID::NONE;
 		info.indirectAttack = ranged;
+		info.secondary      = elem.isSecondary();
 		info.killed         = elem.killed();
 		info.cloneKilled    = elem.cloneKilled();
 

@@ -207,6 +207,8 @@ bool CDestinationNodeInfo::isBetterWay() const
 {
 	if(node->turns == 0xff) //we haven't been here before
 		return true;
-	else
-		return cost < node->getCost(); //this route is faster
+
+	// Routes that use up all movement points of a turn cost the same regardless of their length.
+	// Rounding errors must not replace the straight route, which is found first, with a detour.
+	return cost < node->getCost() && !vstd::isAlmostEqual(cost, node->getCost());
 }

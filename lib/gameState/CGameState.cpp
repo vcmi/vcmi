@@ -255,6 +255,10 @@ void CGameState::init(const IMapService * mapService, StartInfo * si, IGameRando
 		map->obelisksVisited[elem.first] = 0;
 	}
 
+	// only a warning - mapmaker might have made the Grail unobtainable on purpose
+	if(map->grailPos.isValid() && !map->canEverDigAt(map->grailPos))
+		logGlobal->warn("Grail at %s can never be dug up: tile is blocked or has unsuitable terrain!", map->grailPos.toString());
+
 	logGlobal->debug("\tChecking objectives");
 	map->checkForObjectives(); //needs to be run when all objects are properly placed
 	rebuildObjectControlHistory();
@@ -1598,6 +1602,23 @@ PlayerColor CGameState::checkForStandardWin() const
 	}
 
 	return supposedWinner;
+}
+
+int CGameState::getRemainingMovementPercent(PlayerColor player) const
+{
+	int movementPoints = 0;
+	int movementPointsLimit = 0;
+	for(const auto * hero : getHeroes(player))
+	{
+		movementPoints += hero->movementPointsRemaining();
+		movementPointsLimit += hero->movementPointsLimit();
+	}
+
+	if(movementPointsLimit == 0)
+		return 0;
+
+	// limit to 100 - ignore overflow conditions: if hero unequips boots of speed or visits rally flag he will end up with movement points over 100%
+	return std::min(100, movementPoints * 100 / movementPointsLimit);
 }
 
 bool CGameState::checkForStandardLoss(const PlayerColor & player) const

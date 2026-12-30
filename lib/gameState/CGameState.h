@@ -153,6 +153,9 @@ public:
 	const BattleInfo * getBattle(const BattleID & battle) const;
 	BattleInfo * getBattle(const BattleID & battle);
 
+	/// Returns movement points that heroes of the player still have, in percent of their limit
+	int getRemainingMovementPercent(PlayerColor player) const;
+
 	// ----- victory, loss condition checks -----
 
 	EVictoryLossCheckResult checkForVictoryAndLoss(const PlayerColor & player) const;
