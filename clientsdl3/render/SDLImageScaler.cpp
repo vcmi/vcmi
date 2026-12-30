@@ -16,12 +16,15 @@
 #include "filters/xBRZ/xbrz.h"
 #include "filters/FSR/fsr_rcas.h"
 
+#include "lib/CConfigHandler.h"
+
 #include <tbb/parallel_for.h>
 #include <SDL3/SDL_surface.h>
 
-SDLImageOptimizer::SDLImageOptimizer(SDL_Surface * surf, const Rect & virtualDimensions)
+SDLImageOptimizer::SDLImageOptimizer(SDL_Surface * surf, const Rect & virtualDimensions, EImageCropping cropping)
 	: surf(surf)
 	, virtualDimensions(virtualDimensions)
+	, cropping(cropping)
 {
 }
 
@@ -60,8 +63,10 @@ void SDLImageOptimizer::optimizeSurface(SDL_Surface * formatSourceSurface, const
 
 	// locate fully-transparent area around image
 	// H3 hadles this on format level, but mods or images scaled in runtime do not
-	if (CSDL_Ext::getPalette(surf))
-		locate([&](int x, int y) { return rowAt(y)[x] != 0; }); // opaque or can be opaque (e.g. disabled shadow)
+	if (const SDL_Palette * palette = CSDL_Ext::getPalette(surf); palette && cropping == EImageCropping::TRANSPARENT_IN_CURRENT_PALETTE)
+		locate([&rowAt, palette](int x, int y) { const uint8_t index = rowAt(y)[x]; return index != 0 && palette->colors[index].a != SDL_ALPHA_TRANSPARENT; });
+	else if (palette)
+		locate([&rowAt](int x, int y) { return rowAt(y)[x] != 0; }); // opaque or can be opaque (e.g. disabled shadow)
 	else if (format->bytes_per_pixel == 4 && format->Amask != 0)
 		locate([&](int x, int y) { return (reinterpret_cast<const uint32_t *>(rowAt(y))[x] & format->Amask) != 0; }); // any alpha bit set
 	else
@@ -192,18 +197,23 @@ void SDLImageScaler::scaleSurfaceIntegerFactor(int factor, EScalingAlgorithm alg
 		{
 			auto format = algorithm == EScalingAlgorithm::XBRZ_OPAQUE ? xbrz::ColorFormat::ARGB_CLAMPED : xbrz::ColorFormat::ARGB;
 
+			// read only once, since scaling runs on worker threads
+			static const bool colorDistanceTable = settings["video"]["xbrzColorDistanceTable"].Bool();
+			xbrz::ScalerCfg config;
+			config.colorDistanceTable = colorDistanceTable;
+
 			if(intermediate->h < 32)
 			{
 				// for tiny images tbb incurs too high overhead
-				xbrz::scale(factor, srcPixels, dstPixels, intermediate->w, intermediate->h, format, {});
+				xbrz::scale(factor, srcPixels, dstPixels, intermediate->w, intermediate->h, format, config);
 			}
 			else
 			{
 				// xbrz recommends granulation of 16, but according to tests, for smaller images granulation of 4 is actually the best option
 				const int granulation = intermediate->h > 400 ? 16 : 4;
-				tbb::parallel_for(tbb::blocked_range<size_t>(0, intermediate->h, granulation), [this, factor, srcPixels, dstPixels, format](const tbb::blocked_range<size_t> & r)
+				tbb::parallel_for(tbb::blocked_range<size_t>(0, intermediate->h, granulation), [this, factor, srcPixels, dstPixels, format, &config](const tbb::blocked_range<size_t> & r)
 								  {
-									  xbrz::scale(factor, srcPixels, dstPixels, intermediate->w, intermediate->h, format, {}, r.begin(), r.end());
+									  xbrz::scale(factor, srcPixels, dstPixels, intermediate->w, intermediate->h, format, config, r.begin(), r.end());
 								  });
 			}
 
@@ -246,16 +256,18 @@ void SDLImageScaler::sharpenResult(float sharpness)
 }
 
 SDLImageScaler::SDLImageScaler(SDL_Surface * surf)
-	:SDLImageScaler(surf, Rect(0,0,surf->w, surf->h), false)
+	:SDLImageScaler(surf, Rect(0,0,surf->w, surf->h), EImageCropping::NONE)
 {
 }
 
-SDLImageScaler::SDLImageScaler(SDL_Surface * surf, const Rect & virtualDimensions, bool optimizeImage)
+SDLImageScaler::SDLImageScaler(SDL_Surface * surf, const Rect & virtualDimensions, EImageCropping cropping)
 {
-	if (optimizeImage)
+	if (cropping != EImageCropping::NONE)
 	{
-		SDLImageOptimizer optimizer(surf, virtualDimensions);
-		optimizer.optimizeSurface(nullptr);
+		SDLImageOptimizer optimizer(surf, virtualDimensions, cropping);
+		// xbrz reads 2 pixels around each pixel, so a cut closer than that to visible pixels would change the result
+		const int border = cropping == EImageCropping::TRANSPARENT_IN_CURRENT_PALETTE ? 2 : 0;
+		optimizer.optimizeSurface(nullptr, SDLImageMargins{border, border, border, border});
 		intermediate = optimizer.acquireResultSurface();
 		virtualDimensionsInput = optimizer.getResultDimensions();
 	}

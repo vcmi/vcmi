@@ -14,6 +14,7 @@
 #include "../../../lib/IGameSettings.h"
 #include "../../../lib/StartInfo.h"
 #include "../../../lib/pathfinder/PathfinderCache.h"
+#include "NullkillerSharedState.h"
 #include "../../../lib/pathfinder/PathfinderOptions.h"
 #include "../AIGateway.h"
 #include "../Behaviors/BuildingBehavior.h"
@@ -116,6 +117,7 @@ void Nullkiller::init(const std::shared_ptr<CCallback> & cbInput, AIGateway * ai
 	playerID = aiGwInput->playerID;
 
 	settings = std::make_unique<Settings>(cc->getStartInfo()->difficulty);
+	sharedState = NullkillerSharedState::get();
 
 	PathfinderOptions pathfinderOptions(*cc);
 	pathfinderOptions.useTeleportTwoWay = true;
@@ -125,7 +127,8 @@ void Nullkiller::init(const std::shared_ptr<CCallback> & cbInput, AIGateway * ai
 	// only a protected hero chooses the whirlpool exit, an unprotected one is routed onto the whirlpool and continues from where he lands
 	pathfinderOptions.useTeleportWhirlpool = true;
 
-	pathfinderCache = std::make_unique<PathfinderCache>(cc.get(), pathfinderOptions);
+	// heroes are processed one after another, so paths of earlier ones are rarely requested again before the next invalidation
+	pathfinderCache = std::make_unique<PathfinderCache>(cc.get(), pathfinderOptions, sharedState->pathsInfoPool, 2);
 
 	if(canUseOpenMap(cc, playerID))
 	{

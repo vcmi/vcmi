@@ -545,6 +545,14 @@ void PlayerMessageProcessor::cheatAiSolo(PlayerColor player, const std::vector<s
 		mode = requested->second;
 	}
 
+	// Nullkiller players of one process share their working memory and must not make their turns at the same time.
+	// The option is checked instead of the current day since a vote can start simultaneous turns again on any day
+	if(gameHandler->gameInfo().getStartInfo()->simturnsInfo.allowHumanWithAI)
+	{
+		broadcastSystemMessage(MetaString::createFromTextID("vcmi.broadcast.aiSolo.simturnsWithAI"));
+		return;
+	}
+
 	int humanPlayers = 0;
 	for(const auto & playerInfo : gameHandler->gameInfo().getStartInfo()->playerInfos)
 		if(playerInfo.second.isControlledByHuman())

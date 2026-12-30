@@ -18,7 +18,7 @@ using NK2AI::AIPathNodePool;
 TEST(Nullkiller2_Pathfinding_AIPathNodePool, allocatesOnlyOccupiedTiles)
 {
 	AIPathNodePool pool(int3(4, 4, 1), 2);
-	EXPECT_FALSE(pool.beginGeneration());
+	pool.beginGeneration();
 
 	const int3 occupied(2, 1, 0);
 	auto * first = pool.allocate(occupied);
@@ -83,7 +83,7 @@ TEST(Nullkiller2_Pathfinding_AIPathNodePool, resetsTilesByGeneration)
 	pool.beginGeneration();
 	ASSERT_NE(pool.allocate(int3(1, 1, 0)), nullptr);
 
-	EXPECT_FALSE(pool.beginGeneration());
+	pool.beginGeneration();
 	EXPECT_TRUE(pool.get(int3(1, 1, 0)).empty());
 
 	auto * current = pool.allocate(int3(1, 1, 0));

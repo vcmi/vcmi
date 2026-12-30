@@ -97,39 +97,23 @@ std::shared_ptr<CDefFile> RenderHandler::getAnimationFile(const AnimationPath & 
 {
 	AnimationPath actualPath = boost::starts_with(path.getName(), "SPRITES") ? path : path.addPrefix("SPRITES/");
 
-	{
-		std::lock_guard lock(animationCacheMutex);
-		auto it = animationFiles.find(actualPath);
-
-		if (it != animationFiles.end())
-		{
-			auto locked = it->second.lock();
-			if (locked)
-			{
-				retainedAssets.store(actualPath, locked);
-				return locked;
-			}
-		}
-	}
-
 	if (!CResourceHandler::get()->existsResource(actualPath))
 		return nullptr;
 
-	auto result = std::make_shared<CDefFile>(actualPath);
-
-	auto entries = result->getEntries();
-	
+	auto result = animationFiles.getOrCreate(actualPath, [this, &actualPath]()
 	{
-		std::lock_guard lock(animationCacheMutex);
-		for(const auto& entry : entries)
-			for(size_t i = 0; i < entry.second; ++i)
-				animationSpriteDefs[actualPath][entry.first][i] = {result->getName(i, entry.first), result->getFrameInfo(i, entry.first)};
+		auto created = std::make_shared<CDefFile>(actualPath);
 
-		animationFiles[actualPath] = result;
-	}
+		std::lock_guard lock(animationCacheMutex);
+		for(const auto & entry : created->getEntries())
+			for(size_t i = 0; i < entry.second; ++i)
+				animationSpriteDefs[actualPath][entry.first][i] = {created->getName(i, entry.first), created->getFrameInfo(i, entry.first)};
+		repeatedFrames[actualPath] = created->getRepeatedFrames();
+
+		return created;
+	});
 
 	retainedAssets.store(actualPath, result);
-	
 	return result;
 }
 
@@ -299,27 +283,66 @@ ImageLocator RenderHandler::getLocatorForAnimationFrame(const AnimationPath & pa
 	return ImageLocator(path, frame, group, mode);
 }
 
-std::shared_ptr<ScalableImageShared> RenderHandler::loadImageImpl(const ImageLocator & locator)
+ImageLocator RenderHandler::withoutRepeatedFrame(const ImageLocator & locator)
 {
+	if(!locator.defFile)
+		return locator;
+
+	ImageLocator result = locator;
+
 	{
-		std::lock_guard lock(imageCacheMutex);
-		auto it = imageFiles.find(locator);
-		if (it != imageFiles.end())
+		const AnimationPath & path = *locator.defFile;
+		std::lock_guard lock(animationCacheMutex);
+
+		const auto frames = repeatedFrames.find(boost::starts_with(path.getName(), "SPRITES") ? path : path.addPrefix("SPRITES/"));
+		if(frames == repeatedFrames.end())
+			return locator;
+
+		const auto first = frames->second.find(CDefFile::FrameID(locator.defGroup, locator.defFrame));
+		if(first == frames->second.end())
+			return locator;
+
+		result.defGroup = first->second.first;
+		result.defFrame = first->second.second;
+	}
+
+	// upscaled replacements are given for each frame, so they can differ even if the frames themselves do not
+	if(settings["video"]["useHdTextures"].Bool())
+	{
+		for(int scaling = 2; scaling <= 4; ++scaling)
 		{
-			auto locked = it->second.lock();
-			if (locked)
-			{
-				retainedAssets.store(locator, locked);
-				return locked;
-			}
+			const auto ownImage = getLocatorForAnimationFrame(*locator.defFile, locator.defFrame, locator.defGroup, scaling, locator.layer).image;
+			const auto firstImage = getLocatorForAnimationFrame(*result.defFile, result.defFrame, result.defGroup, scaling, result.layer).image;
+			if(ownImage != firstImage)
+				return locator;
 		}
 	}
 
-	auto sdlImage = loadImageFromFileUncached(locator);
-	auto scaledImage = std::make_shared<ScalableImageShared>(locator, sdlImage);
+	return result;
+}
 
-	storeCachedImage(locator, scaledImage);
-	return scaledImage;
+std::shared_ptr<ScalableImageShared> RenderHandler::loadImageImpl(const ImageLocator & requestedLocator)
+{
+	const ImageLocator locator = withoutRepeatedFrame(requestedLocator);
+
+	auto result = imageFiles.getOrCreate(locator, [this, &locator]()
+	{
+		return std::make_shared<ScalableImageShared>(locator, loadDecodedImage(locator));
+	});
+
+	retainedAssets.store(locator, result);
+	return result;
+}
+
+std::shared_ptr<ISharedImage> RenderHandler::loadDecodedImage(const ImageLocator & locator)
+{
+	// fields unused by loadImageFromFileUncached() are reset, so that all layers of a sprite get the same key
+	SharedImageLocator key = locator;
+	key.layer = EImageBlitMode::OPAQUE;
+	key.generateShadow.reset();
+	key.generateOverlay.reset();
+
+	return decodedImages.getOrCreate(key, [this, &locator](){ return loadImageFromFileUncached(locator); });
 }
 
 std::shared_ptr<ISharedImage> RenderHandler::loadImageFromFileUncached(const ImageLocator & locator)
@@ -394,14 +417,6 @@ void RenderHandler::preloadPaletteShiftedFrames()
 		paletteShiftedFrames.insert(paletteShiftedFrames.end(), tile.begin(), tile.end());
 }
 
-void RenderHandler::storeCachedImage(const ImageLocator & locator, std::shared_ptr<ScalableImageShared> image)
-{
-	{
-		std::lock_guard lock(imageCacheMutex);
-		imageFiles[locator] = image;
-	}
-	retainedAssets.store(locator, image);
-}
 
 std::shared_ptr<SDLImageShared> RenderHandler::loadScaledImage(const ImageLocator & locator)
 {
@@ -579,6 +594,17 @@ std::shared_ptr<CanvasImage> RenderHandler::createImage(const Point & size, Canv
 	return std::make_shared<CanvasImage>(size, scalingPolicy);
 }
 
+std::shared_ptr<IImage> RenderHandler::createUpscalableImage(const std::shared_ptr<CanvasImage> & source, EImageBlitMode mode)
+{
+	auto baseImage = source->toSharedImage();
+	baseImage->setAsyncUpscale(false); // composed images are usually shown right away, a stand-in would flicker
+
+	SharedImageLocator locator;
+	locator.layer = mode;
+
+	return std::make_shared<ScalableImageShared>(locator, baseImage)->createImageReference();
+}
+
 std::shared_ptr<CAnimation> RenderHandler::loadAnimation(const AnimationPath & path, EImageBlitMode mode)
 {
 	std::lock_guard lock(animationLayoutMutex);
@@ -693,11 +719,13 @@ void RenderHandler::onLibraryLoadingFinished(const Services * services)
 void RenderHandler::onLibraryUnloading()
 {
 	animationSpriteDefs.clear();
+	repeatedFrames.clear();
 	animationFiles.clear();
 	animationLayouts.clear();
 	animationLayoutModes.clear();
 	animationLayoutVariants.clear();
 	imageFiles.clear();
+	decodedImages.clear();
 	retainedAssets.clear();
 	fonts.clear();
 	GpuResources::get().textCache().clear();

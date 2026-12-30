@@ -313,3 +313,19 @@ const std::map<size_t, size_t > CDefFile::getEntries() const
 	return ret;
 }
 
+std::map<CDefFile::FrameID, CDefFile::FrameID> CDefFile::getRepeatedFrames() const
+{
+	std::map<std::pair<size_t, std::string>, FrameID> firstFrames;
+	std::map<FrameID, FrameID> result;
+
+	for(const auto & [group, offsets] : offset)
+	{
+		for(size_t frame = 0; frame < offsets.size(); ++frame)
+		{
+			const auto [first, isNew] = firstFrames.try_emplace({offsets[frame], getName(frame, group)}, group, frame);
+			if(!isNew)
+				result[{group, frame}] = first->second;
+		}
+	}
+	return result;
+}

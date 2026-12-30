@@ -76,6 +76,7 @@ set(vcmisdl3_HEADERS
 	render/SDL_Extensions.h
 	render/TextTextureCache.h
 	render/SDL_PixelAccess.h
+	render/WeakCache.h
 )
 
 assign_source_group(${vcmisdl3_SRCS} ${vcmisdl3_HEADERS})

@@ -41,6 +41,9 @@ public:
 	void randomizeArmy(FactionID type);
 	virtual void updateMoraleBonusFromArmy();
 
+	/// Returns true if some creatures can be mixed without morale penalty. Unlike hasBonusOfType() takes no memory for its cache
+	bool hasTroopMixingBonus() const { return alignmentMix.hasBonus(); }
+
 	void armyChanged() override;
 	CArmedInstance * getArmy() final
 	{

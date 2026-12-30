@@ -537,9 +537,12 @@ void ScreenHandler::selectDownscalingFilter()
 	};
 
 	auto filterName = settings["video"]["downscalingFilter"].String();
-	auto scaleMode = scaleModes.count(filterName) ? scaleModes.at(filterName) : SDL_SCALEMODE_LINEAR;
+	[[maybe_unused]] auto scaleMode = scaleModes.count(filterName) ? scaleModes.at(filterName) : SDL_SCALEMODE_LINEAR;
 
+	// older versions always use linear
+#if SDL_VERSION_ATLEAST(3, 4, 0)
 	SDL_SetDefaultTextureScaleMode(GpuResources::get().renderer(), scaleMode);
+#endif
 	logGlobal->debug("Selected downscaling filter %s", filterName);
 }
 
@@ -1105,8 +1108,10 @@ void ScreenHandler::composeFrame() const
 		// This draw carries the same downscale the layer would have been composited with, so it
 		// needs that filter too - nearest drops rows of the map, shifting as the view scrolls.
 		SDL_ScaleMode presentedScaleMode = SDL_SCALEMODE_LINEAR;
+#if SDL_VERSION_ATLEAST(3, 4, 0)
 		if(!presented.regions.empty())
 			SDL_GetDefaultTextureScaleMode(renderer, &presentedScaleMode);
+#endif
 
 		for(const PresentedRegion & region : presented.regions)
 		{
