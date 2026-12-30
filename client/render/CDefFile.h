@@ -63,7 +63,7 @@ public:
 	const std::map<size_t, size_t> getEntries() const;
 
 	using FrameID = std::pair<size_t, size_t>; // group, frame
-	/// Returns frames that list the same data under the same name as an earlier frame, along with that earlier frame
+	/// Maps every frame with the same data and name as an earlier frame to that earlier frame
 	std::map<FrameID, FrameID> getRepeatedFrames() const;
 };
 

@@ -47,7 +47,7 @@ public:
 	/// Creates image which can be used as target for drawing on
 	virtual std::shared_ptr<CanvasImage> createImage(const Point & size, CanvasScalingPolicy scalingPolicy) = 0;
 
-	/// Turns an image drawn at 1x scale (with CanvasScalingPolicy::IGNORE) into one that is upscaled like images loaded from files
+	/// Creates image from a canvas drawn at 1x scale (CanvasScalingPolicy::IGNORE). It is upscaled the same way as images loaded from files
 	virtual std::shared_ptr<IImage> createUpscalableImage(const std::shared_ptr<CanvasImage> & source, EImageBlitMode mode) = 0;
 
 	/// Loads animation using given path

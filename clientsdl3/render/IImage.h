@@ -159,7 +159,7 @@ public:
 	/// With async set, upscaling runs on a worker thread unless disabled by setAsyncUpscale() or settings
 	[[nodiscard]] virtual std::shared_ptr<const ISharedImage> scaleInteger(int factor, SDL_Palette * palette, EImageBlitMode blitMode, bool async) const = 0;
 	[[nodiscard]] virtual std::shared_ptr<const ISharedImage> scaleTo(const Point & size, SDL_Palette * palette) const = 0;
-	/// Returns 8-bit copy of the part of an indexed image that is visible in the given palette, in which only shadows may be visible
+	/// Returns 8-bit copy of an indexed image whose pixels hold alpha of its colors. Everything except shadows must be transparent in the palette
 	[[nodiscard]] virtual std::shared_ptr<const ISharedImage> extractShadow(SDL_Palette * palette) const = 0;
 
 	/// Same as draw(), but onto the renderer's current target. False if no texture is available.

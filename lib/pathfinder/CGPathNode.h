@@ -173,8 +173,7 @@ private:
 	uint32_t currentGeneration = 1;
 	CGPathNode unreachableNode;
 
-	/// [layer][level][w][h]. Zero-filled memory from calloc, whose pages the OS provides only once
-	/// written - most layers stay untouched, since a hero without flying or water walking never enters them
+	/// [layer][level][w][h]. Allocated with calloc, so layers that are never written take no physical memory
 	std::unique_ptr<CGPathNode[], FreeDeleter> nodes;
 
 	void allocateNodes();

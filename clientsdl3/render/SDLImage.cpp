@@ -237,7 +237,7 @@ SDL_Texture * SDLImageShared::getTexture(SDL_Palette * palette) const
 		textures.erase(existing);
 	}
 
-	// the texture was the only copy left - the image has to be generated again
+	// the texture was the only copy, the image has to be generated again
 	if(surf == nullptr)
 		return nullptr;
 
@@ -265,7 +265,7 @@ SDL_Texture * SDLImageShared::getTexture(SDL_Palette * palette) const
 	const size_t textureBytes = static_cast<size_t>(surf->w) * surf->h * SDL_BYTESPERPIXEL(texture->format);
 	textures.push_back(PaletteTexture{texture, effectivePalette, effectivePaletteVersion, generation, textureBytes});
 
-	// an image drawn with changing palettes needs its pixels for every change
+	// every change of a palette passed to draws uploads the pixels again
 	if(pixelReleaseAllowed && !usesPaletteOfDraw())
 	{
 		SDL_DestroySurface(surf);
@@ -281,7 +281,7 @@ bool SDLImageShared::scaledDrawTexture(SDL_Renderer * renderer, SDL_Palette * pa
 	if(upscalingInProgress)
 		return false;
 
-	// an image without any visible pixel, e.g. a layer the palette hides entirely
+	// an image without any visible pixel, e.g. a layer with only transparent colors in its palette
 	if(surf == nullptr && !pixelsReleased)
 		return true;
 
@@ -670,7 +670,7 @@ const SDL_Palette * SDLImageShared::getPalette() const
 	if (!surf)
 		return nullptr;
 
-	// draws with other palettes go through views, so the surface keeps its own for as long as the image lives
+	// never changes, draws with other palettes use createView()
 	return CSDL_Ext::getPalette(surf);
 }
 

@@ -77,8 +77,8 @@ class ScalableImageShared final : public ICacheableAsset, public std::enable_sha
 	/// Locator of this image, for loading additional (e.g. upscaled) images
 	const SharedImageLocator locator;
 
-	/// Set by releaseMemory() for every player color slot (1 + player, 0 for no player) and for the effect image.
-	/// A draw clears and rebuilds only the slots it needs, standing in with the stretched 1x image until that finishes.
+	/// Set by dropVariants() for every player color slot (1 + player, 0 for no player) and for the effect image.
+	/// Only the slots needed by a draw are generated again. The stretched 1x image is drawn until that finishes.
 	static constexpr size_t effectSlot = PlayerColor::PLAYER_LIMIT_I + 2;
 	std::bitset<effectSlot + 1> releasedVariants;
 

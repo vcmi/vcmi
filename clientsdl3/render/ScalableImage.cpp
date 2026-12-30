@@ -189,8 +189,6 @@ void ScalableImageParameters::preparePalette(const SDL_Palette * originalPalette
 
 void ScalableImageParameters::setOverlayColor(const SDL_Palette * originalPalette, const ColorRGBA & color, bool includeShadow)
 {
-	// SDL_SetPaletteColors, not a direct write to colors[] - it bumps SDL_Palette::version,
-	// which is how a cached GPU texture notices this palette changed under it
 	SDL_Color overlayColor = CSDL_Ext::toSDL(addColors(targetPalette[5], color));
 	setPaletteColors(palette, &overlayColor, 5, 1);
 
@@ -262,8 +260,6 @@ void ScalableImageParameters::adjustPalette(const SDL_Palette * originalPalette,
 		if(i < std::numeric_limits<uint32_t>::digits && ((colorsToSkipMask >> i) & 1) == 1)
 			continue;
 
-		// SDL_SetPaletteColors, not a direct write to colors[] - it bumps SDL_Palette::version,
-		// which is how a cached GPU texture notices this palette changed under it
 		SDL_Color shiftedColor = CSDL_Ext::toSDL(shifter.shiftColor(CSDL_Ext::fromSDL(originalPalette->colors[i])));
 		setPaletteColors(palette, &shiftedColor, i, 1);
 	}
@@ -378,7 +374,7 @@ bool ScalableImageShared::forEachLayer(int scalingFactor, const ScalableImagePar
 		return drawn;
 	}
 
-	// the 1x image is on the GPU only to replace upscales while they are pending, and none is pending any more
+	// texture of the 1x image is only needed while an upscale is pending
 	if (scalingFactor > 1)
 		scaled[1].body->releaseTexture(parameters.palette);
 
@@ -410,7 +406,7 @@ bool ScalableImageShared::forEachLayer(int scalingFactor, const ScalableImagePar
 
 void ScalableImageShared::draw(SDL_Surface * where, const Point & dest, const Rect * src, const ScalableImageParameters & parameters, int scalingFactor)
 {
-	// variants made so far may have freed their pixels - make them again, in sync so that this draw already gets them
+	// pixels may be freed already. They are generated in sync, since they are read by this draw
 	if(scalingFactor > 1 && !keepPixelsInMemory)
 	{
 		keepPixelsInMemory = true;
@@ -450,9 +446,7 @@ void ScalableImageShared::setPermanent()
 
 void ScalableImageShared::dropVariants()
 {
-	// The source at scale 1 stays: everything else is generated from it, and dropping it would
-	// turn a rebuild into a file decode. The rest - upscales, player colours, grayscale - is
-	// what actually weighs, and it can all be made again.
+	// The 1x source is kept, since recreating it requires decoding the file
 	std::shared_ptr<const ISharedImage> source = scaled[1].body;
 
 	for(ScaledImage & variant : scaled)
@@ -545,7 +539,7 @@ void ScalableImageInstance::scaleTo(const Point & size, EScalingAlgorithm algori
 	// resized at 1x and upscaled afterwards, the same way as the image it is made from
 	auto nativeImage = ENGINE->renderHandler().createImage(dimensions(), CanvasScalingPolicy::IGNORE);
 
-	// drawn opaque, alpha is applied by the replacement
+	// drawn opaque, alpha is applied when scaledImage is drawn
 	const uint8_t alpha = parameters.alphaValue;
 	parameters.alphaValue = SDL_ALPHA_OPAQUE;
 	nativeImage->getCanvas().draw(*this, Point(0, 0));

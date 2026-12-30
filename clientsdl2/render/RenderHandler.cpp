@@ -540,7 +540,7 @@ std::shared_ptr<CanvasImage> RenderHandler::createImage(const Point & size, Canv
 std::shared_ptr<IImage> RenderHandler::createUpscalableImage(const std::shared_ptr<CanvasImage> & source, EImageBlitMode mode)
 {
 	auto baseImage = source->toSharedImage();
-	baseImage->setAsyncUpscale(false); // composed images are usually shown right away, a stand-in would flicker
+	baseImage->setAsyncUpscale(false); // composed images are usually shown right away, a 1x placeholder would be visible as flicker
 
 	SharedImageLocator locator;
 	locator.layer = mode;
