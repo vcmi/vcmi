@@ -61,6 +61,10 @@ public:
 	SSpriteDef getFrameInfo(size_t frame, size_t group) const;
 
 	const std::map<size_t, size_t> getEntries() const;
+
+	using FrameID = std::pair<size_t, size_t>; // group, frame
+	/// Returns frames that list the same data under the same name as an earlier frame, along with that earlier frame
+	std::map<FrameID, FrameID> getRepeatedFrames() const;
 };
 
 

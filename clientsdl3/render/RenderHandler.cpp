@@ -108,6 +108,7 @@ std::shared_ptr<CDefFile> RenderHandler::getAnimationFile(const AnimationPath & 
 		for(const auto & entry : created->getEntries())
 			for(size_t i = 0; i < entry.second; ++i)
 				animationSpriteDefs[actualPath][entry.first][i] = {created->getName(i, entry.first), created->getFrameInfo(i, entry.first)};
+		repeatedFrames[actualPath] = created->getRepeatedFrames();
 
 		return created;
 	});
@@ -282,8 +283,48 @@ ImageLocator RenderHandler::getLocatorForAnimationFrame(const AnimationPath & pa
 	return ImageLocator(path, frame, group, mode);
 }
 
-std::shared_ptr<ScalableImageShared> RenderHandler::loadImageImpl(const ImageLocator & locator)
+ImageLocator RenderHandler::withoutRepeatedFrame(const ImageLocator & locator)
 {
+	if(!locator.defFile)
+		return locator;
+
+	ImageLocator result = locator;
+
+	{
+		const AnimationPath & path = *locator.defFile;
+		std::lock_guard lock(animationCacheMutex);
+
+		const auto frames = repeatedFrames.find(boost::starts_with(path.getName(), "SPRITES") ? path : path.addPrefix("SPRITES/"));
+		if(frames == repeatedFrames.end())
+			return locator;
+
+		const auto first = frames->second.find(CDefFile::FrameID(locator.defGroup, locator.defFrame));
+		if(first == frames->second.end())
+			return locator;
+
+		result.defGroup = first->second.first;
+		result.defFrame = first->second.second;
+	}
+
+	// upscaled replacements are given for each frame, so they can differ even if the frames themselves do not
+	if(settings["video"]["useHdTextures"].Bool())
+	{
+		for(int scaling = 2; scaling <= 4; ++scaling)
+		{
+			const auto ownImage = getLocatorForAnimationFrame(*locator.defFile, locator.defFrame, locator.defGroup, scaling, locator.layer).image;
+			const auto firstImage = getLocatorForAnimationFrame(*result.defFile, result.defFrame, result.defGroup, scaling, result.layer).image;
+			if(ownImage != firstImage)
+				return locator;
+		}
+	}
+
+	return result;
+}
+
+std::shared_ptr<ScalableImageShared> RenderHandler::loadImageImpl(const ImageLocator & requestedLocator)
+{
+	const ImageLocator locator = withoutRepeatedFrame(requestedLocator);
+
 	auto result = imageFiles.getOrCreate(locator, [this, &locator]()
 	{
 		return std::make_shared<ScalableImageShared>(locator, loadDecodedImage(locator));
@@ -678,6 +719,7 @@ void RenderHandler::onLibraryLoadingFinished(const Services * services)
 void RenderHandler::onLibraryUnloading()
 {
 	animationSpriteDefs.clear();
+	repeatedFrames.clear();
 	animationFiles.clear();
 	animationLayouts.clear();
 	animationLayoutModes.clear();

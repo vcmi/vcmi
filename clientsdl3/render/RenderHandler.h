@@ -30,6 +30,8 @@ class RenderHandler final : public IRenderHandler
 	using AnimationLayoutMap = std::map<size_t, std::vector<ImageLocator>>;
 
 	std::map<AnimationPath, std::map<int, std::map<int, std::pair<std::string, CDefFile::SSpriteDef>>>> animationSpriteDefs;
+	/// See CDefFile::getRepeatedFrames()
+	std::map<AnimationPath, std::map<CDefFile::FrameID, CDefFile::FrameID>> repeatedFrames;
 	WeakCache<AnimationPath, CDefFile> animationFiles{256};
 
 	/// The weak maps only find an asset while somebody else still holds it. This keeps the
@@ -62,6 +64,9 @@ class RenderHandler final : public IRenderHandler
 	void addImageListEntries(const EntityService * service);
 
 	std::shared_ptr<ScalableImageShared> loadImageImpl(const ImageLocator & config);
+
+	/// Replaces a frame that repeats an earlier one with that earlier frame, so that they share one image
+	ImageLocator withoutRepeatedFrame(const ImageLocator & locator);
 
 	/// Generates and upscales all frames of palette-animated terrains and rivers, which is too slow to do when such tile is first drawn
 	void preloadPaletteShiftedFrames();
