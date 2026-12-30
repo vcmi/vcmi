@@ -9,17 +9,13 @@
  */
 #pragma once
 
-#include <QHash>
-
 namespace Ui
 {
 class CSettingsView;
 }
 
 class MainWindow;
-class QGestureEvent;
 class QLabel;
-class QMouseEvent;
 
 class CSettingsView : public QWidget
 {
@@ -35,6 +31,8 @@ public:
 	void loadToggleButtonSettings();
 	void setDisplayList();
 	void changeEvent(QEvent *event) override;
+	void showEvent(QShowEvent * event) override;
+	void loadTranslation();
 
 	void setCheckbuttonState(QToolButton * button, bool checked);
 	void updateCheckbuttonText(QToolButton * button);
@@ -60,7 +58,8 @@ private slots:
 	void on_buttonFullModExtraction_toggled(bool value);
 	void on_comboBoxDisplayIndex_currentIndexChanged(int index);
 	void on_buttonAutoSave_toggled(bool value);
-	void on_comboBoxLanguage_currentIndexChanged(int index);
+	void on_comboBoxLanguage_activated(int index);
+	void on_pushButtonTranslation_clicked();
 	void on_buttonCursorType_toggled(bool value);
 	void on_pushButtonResetTutorialTouchscreen_clicked();
 	void on_buttonPhysicalKeyboardSettings_clicked();
@@ -111,21 +110,12 @@ private slots:
 
 private:
 	Ui::CSettingsView * ui;
-	QHash<QLabel *, QString> helpLabelTitles;
-	QHash<QLabel *, QString> helpLabelPreviews;
-	QHash<QLabel *, QLabel *> helpLabelOwners;
-	QHash<QLabel *, QLabel *> helpSubtitleLabels;
 
 	void setupCategoryNavigation();
 	void setupComboBoxes();
 	void setupSliders();
-	void setupLabelToolTipPopups();
-	void updateSettingsColumnWidths();
-	void updateHelpLabelPreview(QLabel * label);
-	void showLabelHelp(QLabel * label);
-	bool handleLabelHelpGesture(QLabel * label, QGestureEvent * event);
-	bool handleLabelHelpClick(QLabel * label, const QMouseEvent * event);
-	bool handleHelpLabelResize(QLabel * label, const QEvent * event);
+	void setupLabelHelp();
+	void setupHelpButtons();
 	void updateSliderLabels();
 	void fillValidRenderers();
 	void fillValidResolutionsForScreen(int screenIndex);

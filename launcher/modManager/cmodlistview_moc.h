@@ -50,8 +50,6 @@ class CModListView : public QWidget
 	void setupFilterModel();
 	void setupModsView();
 
-	void checkManagerErrors();
-
 	/// replace mod ID's with proper human-readable mod names
 	QStringList getModNames(QString queryingMod, QStringList input);
 
@@ -78,6 +76,9 @@ class CModListView : public QWidget
 
 public:
 	explicit CModListView(QWidget * parent = nullptr);
+
+	/// shows errors reported by the mod manager since the last call, if any
+	void checkManagerErrors();
 	~CModListView();
 
 	void loadScreenshots();
@@ -127,7 +128,8 @@ public:
 	QString getActivePreset() const;
 
 	JsonNode exportCurrentPreset() const;
-	void importPreset(const JsonNode & data);
+	/// returns true if the preset has mods that are not installed
+	bool importPreset(const JsonNode & data);
 
 	/// returns true if mod is currently enabled
 	bool isModEnabled(const QString & modName);

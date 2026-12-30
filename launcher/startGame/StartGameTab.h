@@ -31,6 +31,8 @@ class StartGameTab : public QWidget
 	void refreshGameData();
 
 	void changeEvent(QEvent *event) override;
+	bool eventFilter(QObject * watched, QEvent * event) override;
+	void updatePresetManagementLayout();
 public:
 	explicit StartGameTab(QWidget * parent = nullptr);
 	~StartGameTab();
@@ -45,12 +47,10 @@ private slots:
 	void on_buttonGameEditor_clicked();
 	void on_buttonImportFiles_clicked();
 	void on_buttonInstallTranslation_clicked();
-	void on_buttonActivateTranslation_clicked();
 	void on_buttonUpdateMods_clicked();
 	void on_buttonGameDataHelp_clicked();
 	void on_buttonHelpImportFiles_clicked();
 	void on_buttonInstallTranslationHelp_clicked();
-	void on_buttonActivateTranslationHelp_clicked();
 	void on_buttonUpdateModsHelp_clicked();
 	void on_buttonChroniclesHelp_clicked();
 	void on_buttonMissingSoundtrackHelp_clicked();
@@ -72,6 +72,10 @@ private:
 	QStringList selectImportFiles();
 	QStringList stageUnreadableFiles(const QStringList & files);
 	void importPreparedFiles(const QStringList & files);
+	QString missingGameDataMessage(const QLabel * label) const;
+
+	/// labels of game data problems found by the last refresh
+	QList<QLabel *> missingGameData;
 
 	Ui::StartGameTab * ui;
 };

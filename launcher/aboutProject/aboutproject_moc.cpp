@@ -34,6 +34,10 @@ AboutProjectView::AboutProjectView(QWidget * parent)
 		ui->groupBoxDataDirectories->setVisible(expanded);
 		ui->toolButtonAdvancedInformation->setArrowType(expanded ? Qt::DownArrow : Qt::RightArrow);
 	});
+#ifndef VCMI_ANDROID
+	// Directories are collapsed only where they can't be opened from here
+	ui->toolButtonAdvancedInformation->setChecked(true);
+#endif
 
 #ifdef VCMI_MOBILE
 	ui->openGameDataDir->hide();
