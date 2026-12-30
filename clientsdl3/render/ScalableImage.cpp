@@ -754,61 +754,45 @@ ScalableImageShared::ImageType ScalableImageShared::loadUnscaledShadow(EImageBli
 
 void ScalableImageShared::loadScaledImages(int8_t scalingFactor, PlayerColor color)
 {
-	if (scaled[scalingFactor].body == nullptr && scalingFactor != 1)
+	ScaledImage & variant = scaled[scalingFactor];
+	std::optional<EImageBlitMode> bodyMode;
+
+	switch(locator.layer)
 	{
-		switch(locator.layer)
-		{
-			case EImageBlitMode::OPAQUE:
-			case EImageBlitMode::COLORKEY:
-			case EImageBlitMode::SIMPLE:
-				scaled[scalingFactor].body = loadOrGenerateImage(locator.layer, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].body);
-				break;
-
-			case EImageBlitMode::WITH_SHADOW_AND_SELECTION:
-			case EImageBlitMode::ONLY_BODY_HIDE_SELECTION:
-				scaled[scalingFactor].body = loadOrGenerateImage(EImageBlitMode::ONLY_BODY_HIDE_SELECTION, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].body);
-				break;
-			case EImageBlitMode::WITH_SHADOW_AND_FLAG_COLOR:
-			case EImageBlitMode::ONLY_BODY_HIDE_FLAG_COLOR:
-				scaled[scalingFactor].body = loadOrGenerateImage(EImageBlitMode::ONLY_BODY_HIDE_FLAG_COLOR, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].body);
-				break;
-
-			case EImageBlitMode::WITH_SHADOW:
-			case EImageBlitMode::ONLY_BODY_IGNORE_OVERLAY:
-				scaled[scalingFactor].body = loadOrGenerateImage(EImageBlitMode::ONLY_BODY_IGNORE_OVERLAY, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].body);
-				break;
-		}
+		case EImageBlitMode::OPAQUE:
+		case EImageBlitMode::COLORKEY:
+		case EImageBlitMode::SIMPLE:
+			bodyMode = locator.layer;
+			break;
+		case EImageBlitMode::WITH_SHADOW_AND_SELECTION:
+		case EImageBlitMode::ONLY_BODY_HIDE_SELECTION:
+			bodyMode = EImageBlitMode::ONLY_BODY_HIDE_SELECTION;
+			break;
+		case EImageBlitMode::WITH_SHADOW_AND_FLAG_COLOR:
+		case EImageBlitMode::ONLY_BODY_HIDE_FLAG_COLOR:
+			bodyMode = EImageBlitMode::ONLY_BODY_HIDE_FLAG_COLOR;
+			break;
+		case EImageBlitMode::WITH_SHADOW:
+		case EImageBlitMode::ONLY_BODY_IGNORE_OVERLAY:
+			bodyMode = EImageBlitMode::ONLY_BODY_IGNORE_OVERLAY;
+			break;
+		default:
+			break;
 	}
 
-	if (color != PlayerColor::CANNOT_DETERMINE && scaled[scalingFactor].playerColored[1+color.getNum()] == nullptr)
+	if (bodyMode && variant.body == nullptr && scalingFactor != 1)
+		variant.body = loadOrGenerateImage(*bodyMode, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].body);
+
+	if (bodyMode && color != PlayerColor::CANNOT_DETERMINE)
 	{
-		switch(locator.layer)
-		{
-			case EImageBlitMode::OPAQUE:
-			case EImageBlitMode::COLORKEY:
-			case EImageBlitMode::SIMPLE:
-				scaled[scalingFactor].playerColored[1+color.getNum()] = loadOrGenerateImage(locator.layer, scalingFactor, color, scaled[1].playerColored[1+color.getNum()]);
-				break;
-
-			case EImageBlitMode::WITH_SHADOW_AND_SELECTION:
-			case EImageBlitMode::ONLY_BODY_HIDE_SELECTION:
-				scaled[scalingFactor].playerColored[1+color.getNum()] = loadOrGenerateImage(EImageBlitMode::ONLY_BODY_HIDE_SELECTION, scalingFactor, color, scaled[1].playerColored[1+color.getNum()]);
-				break;
-			case EImageBlitMode::WITH_SHADOW_AND_FLAG_COLOR:
-			case EImageBlitMode::ONLY_BODY_HIDE_FLAG_COLOR:
-				scaled[scalingFactor].playerColored[1+color.getNum()] = loadOrGenerateImage(EImageBlitMode::ONLY_BODY_HIDE_FLAG_COLOR, scalingFactor, color, scaled[1].playerColored[1+color.getNum()]);
-				break;
-
-			case EImageBlitMode::WITH_SHADOW:
-			case EImageBlitMode::ONLY_BODY_IGNORE_OVERLAY:
-				scaled[scalingFactor].playerColored[1+color.getNum()] = loadOrGenerateImage(EImageBlitMode::ONLY_BODY_IGNORE_OVERLAY, scalingFactor, color, scaled[1].playerColored[1+color.getNum()]);
-				break;
-		}
+		const size_t slot = 1 + color.getNum();
+		if (variant.playerColored[slot] == nullptr)
+			variant.playerColored[slot] = loadOrGenerateImage(*bodyMode, scalingFactor, color, scaled[1].playerColored[slot]);
 	}
 
 	const auto loadShadow = [&]()
 	{
-		if (scaled[scalingFactor].shadow == nullptr)
+		if (variant.shadow == nullptr)
 		{
 			std::optional<EImageBlitMode> shadowMode;
 			switch(locator.layer)
@@ -836,17 +820,17 @@ void ScalableImageShared::loadScaledImages(int8_t scalingFactor, PlayerColor col
 
 	const auto loadOverlay = [&]()
 	{
-		if (scaled[scalingFactor].overlay == nullptr)
+		if (variant.overlay == nullptr)
 		{
 			switch(locator.layer)
 			{
 				case EImageBlitMode::ONLY_FLAG_COLOR:
 				case EImageBlitMode::WITH_SHADOW_AND_FLAG_COLOR:
-					scaled[scalingFactor].overlay = loadOrGenerateImage(EImageBlitMode::ONLY_FLAG_COLOR, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].overlay);
+					variant.overlay = loadOrGenerateImage(EImageBlitMode::ONLY_FLAG_COLOR, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].overlay);
 					break;
 				case EImageBlitMode::ONLY_SELECTION:
 				case EImageBlitMode::WITH_SHADOW_AND_SELECTION:
-					scaled[scalingFactor].overlay = loadOrGenerateImage(EImageBlitMode::ONLY_SELECTION, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].overlay);
+					variant.overlay = loadOrGenerateImage(EImageBlitMode::ONLY_SELECTION, scalingFactor, PlayerColor::CANNOT_DETERMINE, scaled[1].overlay);
 					break;
 				default:
 					break;
