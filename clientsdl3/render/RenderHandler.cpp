@@ -145,7 +145,7 @@ ImagePath RenderHandler::getAnimationFrameName(const AnimationPath & path, int f
 	return ImagePath::builtin(frameName);
 }
 
-void RenderHandler::initFromJson(AnimationLayoutMap & source, const JsonNode & config, EImageBlitMode mode) const
+void RenderHandler::initFromJson(AnimationLayoutMap & source, const JsonNode & config) const
 {
 	std::string basepath;
 	basepath = config["basepath"].String();
@@ -169,7 +169,7 @@ void RenderHandler::initFromJson(AnimationLayoutMap & source, const JsonNode & c
 				toAdd["generateShadow"].Integer() = group["generateShadow"].Integer();
 			if(group["generateOverlay"].isNumber())
 				toAdd["generateOverlay"].Integer() = group["generateOverlay"].Integer();
-			source[groupID].emplace_back(toAdd, mode);
+			source[groupID].emplace_back(toAdd, EImageBlitMode::COLORKEY);
 		}
 	}
 
@@ -190,11 +190,11 @@ void RenderHandler::initFromJson(AnimationLayoutMap & source, const JsonNode & c
 		if (toAdd.Struct().count("defFile"))
 			toAdd["defFile"].String() = basepath + node["defFile"].String();
 
-		source[group][frame] = ImageLocator(toAdd, mode);
+		source[group][frame] = ImageLocator(toAdd, EImageBlitMode::COLORKEY);
 	}
 }
 
-RenderHandler::AnimationLayoutMap & RenderHandler::getAnimationLayout(const AnimationPath & path, int scalingFactor, EImageBlitMode mode)
+RenderHandler::AnimationLayoutMap & RenderHandler::getAnimationLayout(const AnimationPath & path, int scalingFactor)
 {
 	static constexpr std::array scaledSpritesPath = {
 		"", // 0x
@@ -215,27 +215,7 @@ RenderHandler::AnimationLayoutMap & RenderHandler::getAnimationLayout(const Anim
 	auto it = animationLayouts.find(actualPath);
 
 	if (it != animationLayouts.end() && (settings["video"]["useHdTextures"].Bool() || scalingFactor == 1))
-	{
-		const auto modeIt = animationLayoutModes.find(actualPath);
-		if (modeIt == animationLayoutModes.end() || modeIt->second == mode)
-			return it->second;
-
-		// locators of json animations carry the mode they were created with. The same file can be
-		// requested in several modes (e.g. shadow, body and player color layers of a map object)
-		auto & variants = animationLayoutVariants[actualPath];
-		auto variantIt = variants.find(mode);
-		if (variantIt == variants.end())
-		{
-			AnimationLayoutMap variant = it->second;
-			for (auto & group : variant)
-				for (auto & locator : group.second)
-					if (locator.layer == modeIt->second)
-						locator.layer = mode;
-
-			variantIt = variants.emplace(mode, std::move(variant)).first;
-		}
-		return variantIt->second;
-	}
+		return it->second;
 
 	AnimationLayoutMap result;
 
@@ -259,12 +239,10 @@ RenderHandler::AnimationLayoutMap & RenderHandler::getAnimationLayout(const Anim
 
 		const JsonNode config(reinterpret_cast<const std::byte*>(textData.get()), stream->getSize(), path.getOriginalName());
 
-		initFromJson(result, config, mode);
+		initFromJson(result, config);
 	}
 
 	animationLayouts[actualPath] = result;
-	animationLayoutModes[actualPath] = mode;
-	animationLayoutVariants.erase(actualPath);
 	return animationLayouts[actualPath];
 }
 
@@ -276,18 +254,19 @@ int RenderHandler::getScalingFactor() const
 ImageLocator RenderHandler::getLocatorForAnimationFrame(const AnimationPath & path, int frame, int group, int scaling, EImageBlitMode mode)
 {
 	std::lock_guard lock(animationLayoutMutex);
-	const auto & layout = getAnimationLayout(path, scaling, mode);
+	const auto & layout = getAnimationLayout(path, scaling);
 	if (!layout.count(group))
 		return ImageLocator();
 
 	if (frame >= layout.at(group).size())
 		return ImageLocator();
 
-	const auto & locator = layout.at(group).at(frame);
-	if (locator.image || locator.defFile)
-		return locator;
+	ImageLocator locator = layout.at(group).at(frame);
+	if (!locator.image && !locator.defFile)
+		return ImageLocator(path, frame, group, mode);
 
-	return ImageLocator(path, frame, group, mode);
+	locator.layer = mode;
+	return locator;
 }
 
 ImageLocator RenderHandler::withoutRepeatedFrame(const ImageLocator & locator)
@@ -329,26 +308,16 @@ ImageLocator RenderHandler::withoutRepeatedFrame(const ImageLocator & locator)
 
 std::shared_ptr<ScalableImageShared> RenderHandler::loadImageImpl(const ImageLocator & requestedLocator)
 {
-	const ImageLocator locator = withoutRepeatedFrame(requestedLocator);
+	ImageLocator locator = withoutRepeatedFrame(requestedLocator);
+	locator.layer = isSpriteMode(requestedLocator.layer) ? EImageBlitMode::WITH_SHADOW_AND_OVERLAY : EImageBlitMode::COLORKEY;
 
 	auto result = imageFiles.getOrCreate(locator, [this, &locator]()
 	{
-		return std::make_shared<ScalableImageShared>(locator, loadDecodedImage(locator));
+		return std::make_shared<ScalableImageShared>(locator, loadImageFromFileUncached(locator));
 	});
 
 	retainedAssets.store(locator, result);
 	return result;
-}
-
-std::shared_ptr<ImageLayers> RenderHandler::loadDecodedImage(const ImageLocator & locator)
-{
-	// fields unused by loadImageFromFileUncached() are reset, so that all modes with the same layers get the same key
-	SharedImageLocator key = locator;
-	key.layer = isSpriteMode(locator.layer) ? EImageBlitMode::WITH_SHADOW_AND_OVERLAY : EImageBlitMode::COLORKEY;
-	key.generateShadow.reset();
-	key.generateOverlay.reset();
-
-	return decodedImages.getOrCreate(key, [this, &locator](){ return std::make_shared<ImageLayers>(loadImageFromFileUncached(locator)); });
 }
 
 static ImageLayers createLayers(const DefFrame & frame, const SDL_Color * palette, const std::string & name)
@@ -455,6 +424,7 @@ void RenderHandler::preloadPaletteShiftedFrames()
 
 			// cache must not drop upscaled frames - they would be made again by the frame that draws them
 			loaded[tile].back()->setPermanent();
+			loaded[tile].back()->createImageReference(locator.layer); // upscales the frame
 		}
 	});
 
@@ -589,10 +559,10 @@ std::shared_ptr<IImage> RenderHandler::loadImage(const ImageLocator & locator)
 		auto scaledLocator = adjustedLocator;
 		scaledLocator.scalingFactor = getScalingFactor();
 
-		result = loadImageImpl(scaledLocator)->createImageReference();
+		result = loadImageImpl(scaledLocator)->createImageReference(locator.layer);
 	}
 	else
-		result = loadImageImpl(adjustedLocator)->createImageReference();
+		result = loadImageImpl(adjustedLocator)->createImageReference(locator.layer);
 
 	if (locator.horizontalFlip)
 		result->horizontalFlip();
@@ -644,13 +614,13 @@ std::shared_ptr<IImage> RenderHandler::createUpscalableImage(const std::shared_p
 	SharedImageLocator locator;
 	locator.layer = mode;
 
-	return std::make_shared<ScalableImageShared>(locator, std::make_shared<ImageLayers>(ImageLayers{baseImage}))->createImageReference();
+	return std::make_shared<ScalableImageShared>(locator, ImageLayers{baseImage})->createImageReference(mode);
 }
 
 std::shared_ptr<CAnimation> RenderHandler::loadAnimation(const AnimationPath & path, EImageBlitMode mode)
 {
 	std::lock_guard lock(animationLayoutMutex);
-	return std::make_shared<CAnimation>(path, getAnimationLayout(path, 1, mode), mode);
+	return std::make_shared<CAnimation>(path, getAnimationLayout(path, 1), mode);
 }
 
 void RenderHandler::addImageListEntries(const EntityService * service)
@@ -662,7 +632,7 @@ void RenderHandler::addImageListEntries(const EntityService * service)
 			if (imageName.empty())
 				return;
 
-			auto & layout = getAnimationLayout(AnimationPath::builtin("SPRITES/" + listName), 1, EImageBlitMode::COLORKEY);
+			auto & layout = getAnimationLayout(AnimationPath::builtin("SPRITES/" + listName), 1);
 
 			JsonNode entry;
 			entry["file"].String() = imageName;
@@ -764,10 +734,7 @@ void RenderHandler::onLibraryUnloading()
 	repeatedFrames.clear();
 	animationFiles.clear();
 	animationLayouts.clear();
-	animationLayoutModes.clear();
-	animationLayoutVariants.clear();
 	imageFiles.clear();
-	decodedImages.clear();
 	retainedAssets.clear();
 	fonts.clear();
 	GpuResources::get().textCache().clear();
@@ -829,9 +796,5 @@ std::shared_ptr<AssetGenerator> RenderHandler::getAssetGenerator()
 void RenderHandler::updateGeneratedAssets()
 {
 	for(const auto & [key, value] : assetGenerator->generateAllAnimations())
-	{
 		animationLayouts[key] = value;
-		animationLayoutModes.erase(key);
-		animationLayoutVariants.erase(key);
-	}
 }

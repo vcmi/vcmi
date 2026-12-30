@@ -52,9 +52,6 @@ enum class EImageBlitMode : uint8_t
 	ONLY_BODY,
 	ONLY_SHADOW,
 	ONLY_OVERLAY,
-
-	/// Grayscale body, for special effects in combat. Internal use only
-	GRAYSCALE_BODY,
 };
 
 /// Interface images are drawn as a whole, sprites consist of separate body, shadow and overlay
@@ -122,7 +119,6 @@ public:
 	virtual Rect contentRect() const = 0;
 
 	virtual void scaledDraw(SDL_Surface * where, SDL_Palette * palette, const Point & scaling, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode) const = 0;
-	virtual void draw(SDL_Surface * where, SDL_Palette * palette, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode) const = 0;
 
 	/// Returns true if this image is still loading and can't be used
 	virtual bool isLoading() const = 0;
@@ -148,8 +144,6 @@ public:
 	[[nodiscard]] virtual std::shared_ptr<const ISharedImage> scaleInteger(int factor, SDL_Palette * palette, EImageBlitMode blitMode, bool async) const = 0;
 	[[nodiscard]] virtual std::shared_ptr<const ISharedImage> scaleTo(const Point & size, SDL_Palette * palette) const = 0;
 
-	/// Same as draw(), but onto the renderer's current target. False if no texture is available.
-	virtual bool drawTexture(SDL_Renderer * renderer, SDL_Palette * palette, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode, const ImageFlip & flip) const = 0;
+	/// Same as scaledDraw(), but onto the renderer's current target. False if no texture is available.
 	virtual bool scaledDrawTexture(SDL_Renderer * renderer, SDL_Palette * palette, const Point & scaleTo, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode, const ImageFlip & flip) const = 0;
-
 };

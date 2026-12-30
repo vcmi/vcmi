@@ -373,18 +373,6 @@ bool SDLImageShared::scaledDrawTexture(SDL_Renderer * renderer, SDL_Palette * pa
 	return true;
 }
 
-bool SDLImageShared::drawTexture(SDL_Renderer * renderer, SDL_Palette * palette, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode, const ImageFlip & flip) const
-{
-	// drawing at native size is the scaled path with a scale of one, and the geometry
-	// there reduces exactly to the unscaled case
-	return scaledDrawTexture(renderer, palette, dimensions(), dest, src, colorMultiplier, alpha, mode, flip);
-}
-
-void SDLImageShared::draw(SDL_Surface * where, SDL_Palette * palette, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode) const
-{
-	scaledDraw(where, palette, dimensions(), dest, src, colorMultiplier, alpha, mode);
-}
-
 void SDLImageShared::optimizeSurface()
 {
 	assert(upscalingInProgress == false);
