@@ -102,6 +102,13 @@ void IGameInfoCallbackProxy::registerMethods(MethodRegistrar & R)
 		},
 		{"True when that player destroyed the object."},
 		"Tells whether the given player destroyed the given map object.");
+	R.function<&IGameInfoCallbackProxy::playerDestroyedObjectById>("playerDestroyedObjectById",
+		{
+			{"player", "Player to check."},
+			{"target", "Id of the map object to check, as returned by MapSetup:getObjectId. An id stays valid after the object is removed."}
+		},
+		{"True when that player destroyed the object."},
+		"Tells whether the given player destroyed the map object with the given id.");
 	R.function<&IGameInfoCallbackProxy::getObjectByName>("getObjectByName",
 		{{"objectName", "Instance name of the object, as resolved through the questObjects table."}},
 		{"The map object with that instance name, or nil when the name is empty or unknown."},
@@ -174,8 +181,13 @@ const CGHeroInstance * IGameInfoCallbackProxy::getHeroByType(const GameCb & obje
 
 bool IGameInfoCallbackProxy::playerDestroyedObject(const GameCb & object, PlayerColor player, const CGObjectInstance & target)
 {
+	return playerDestroyedObjectById(object, player, target.id);
+}
+
+bool IGameInfoCallbackProxy::playerDestroyedObjectById(const GameCb & object, PlayerColor player, ObjectInstanceID target)
+{
 	const auto * state = object.tryGetPlayerState(player);
-	return state && state->destroyedObjects.count(target.id) != 0;
+	return state && state->destroyedObjects.count(target) != 0;
 }
 
 const CGObjectInstance * IGameInfoCallbackProxy::getObjectByName(const GameCb & object, const std::string & objectName)

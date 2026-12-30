@@ -41,6 +41,9 @@ public:
 
 	std::vector<ObjectInstanceID> deletedObjectsInstances;
 
+	/// Instance names of deleted objects as read from map file, until all objects of the map are loaded. Not saved.
+	std::vector<std::string> deletedObjectsNames;
+
 	/// Name of the map-script handler to run on the owning player's turn, replacing the default event. Empty if none.
 	std::string scriptHandler;
 

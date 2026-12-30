@@ -156,7 +156,8 @@ public:
 	[[nodiscard]] virtual std::shared_ptr<const ISharedImage> scaleTo(const Point & size, SDL_Palette * palette) const = 0;
 
 	/// Same as draw(), but onto the renderer's current target. False if no texture is available.
-	virtual bool drawTexture(SDL_Renderer * renderer, SDL_Palette * palette, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode, const ImageFlip & flip) const = 0;
-	virtual bool scaledDrawTexture(SDL_Renderer * renderer, SDL_Palette * palette, const Point & scaleTo, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode, const ImageFlip & flip) const = 0;
+	/// paletteId identifies the palette for texture caching, since freed palette memory may be reused by a new one
+	virtual bool drawTexture(SDL_Renderer * renderer, SDL_Palette * palette, uint64_t paletteId, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode, const ImageFlip & flip) const = 0;
+	virtual bool scaledDrawTexture(SDL_Renderer * renderer, SDL_Palette * palette, uint64_t paletteId, const Point & scaleTo, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode, const ImageFlip & flip) const = 0;
 
 };

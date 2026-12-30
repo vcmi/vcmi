@@ -12,6 +12,8 @@
 
 #include "../json/JsonNode.h"
 
+class JsonSerializeFormat;
+
 /// Definition of a script variable: its name, initial value and campaign carry-over flags.
 /// Metadata only - live values are held in ScriptVariablesStorage.
 struct DLL_LINKAGE ScriptVariableDefinition
@@ -20,6 +22,8 @@ struct DLL_LINKAGE ScriptVariableDefinition
 	JsonNode initialValue;
 	bool persistInCampaign = false; ///< value is carried into the campaign state when the scenario is won
 	bool importFromPreviousScenario = false; ///< value is seeded from the campaign state at scenario start
+
+	void serializeJson(JsonSerializeFormat & handler);
 
 	template<typename Handler>
 	void serialize(Handler & h)

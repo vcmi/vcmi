@@ -36,18 +36,7 @@ AboutProjectView::AboutProjectView(QWidget * parent)
 	: QWidget(parent)
 	, ui(std::make_unique<Ui::AboutProjectView>())
 {
-	auto * content = new QWidget;
-	ui->setupUi(content);
-
-	auto * scrollArea = new QScrollArea;
-	scrollArea->setWidgetResizable(true);
-	scrollArea->setFrameShape(QFrame::NoFrame);
-	scrollArea->setWidget(content);
-	Helper::enableScrollBySwiping(scrollArea);
-
-	auto * mainLayout = new QVBoxLayout(this);
-	mainLayout->setContentsMargins({});
-	mainLayout->addWidget(scrollArea);
+	ui->setupUi(this);
 
 	ui->lineEditUserDataDir->setText(pathToQString(VCMIDirs::get().userDataPath()));
 	ui->lineEditGameDir->setText(pathToQString(VCMIDirs::get().binaryPath()));

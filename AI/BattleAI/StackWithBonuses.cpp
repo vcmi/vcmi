@@ -194,20 +194,7 @@ void StackWithBonuses::removeUnitBonus(const std::vector<Bonus> & bonus)
 {
 	for(auto & one : bonus)
 	{
-		CSelector selector([&one](const Bonus * b) -> bool
-		{
-			//compare everything but turnsRemain, limiter and propagator
-			return one.duration == b->duration
-				&& one.type == b->type
-				&& one.subtype == b->subtype
-				&& one.source == b->source
-				&& one.val == b->val
-				&& one.sid == b->sid
-				&& one.valType == b->valType
-				&& one.effectRange == b->effectRange;
-		});
-
-		removeUnitBonus(selector);
+		removeUnitBonus(Selector::removedWith(one));
 	}
 }
 
@@ -527,6 +514,10 @@ void HypotheticBattle::HypotheticServerCallback::apply(CPackForClient & pack)
 {
 	// battle-wide bonuses from battle event scripts rely on limiters, which hypothetical units do not evaluate
 	if(dynamic_cast<GiveBonus *>(&pack))
+		return;
+
+	// presentation only, sent by spell effect scripts
+	if(dynamic_cast<BattleAnimationPlayed *>(&pack))
 		return;
 
 	logAi->error("Package of type %s is not allowed in battle evaluation", typeid(pack).name());

@@ -16,11 +16,14 @@
 #include "../AIGateway.h"
 #include "../Behaviors/CaptureObjectsBehavior.h"
 #include "CompleteQuest.h"
+#include "ExecuteHeroChain.h"
 
 namespace NK2AI
 {
 
 using namespace Goals;
+
+static constexpr size_t MAX_PROGRESS_VISITS = 16;
 
 bool isKeyMaster(const QuestInfo & q, CCallback & cc)
 {
@@ -216,7 +219,16 @@ TGoalVec CompleteQuest::visitObjectsGranting(const Nullkiller * aiNk, const std:
 	}
 
 	// shouldVisit keeps out heroes that the object would not reward, such as a seer asking for another hero
-	return CaptureObjectsBehavior(sources).withoutForcedVisit().decompose(aiNk);
+	auto solutions = CaptureObjectsBehavior(sources).withoutForcedVisit().decompose(aiNk);
+
+	// every path blocked by this quest multiplies all of its solutions, so only nearest direct visits are kept
+	vstd::erase_if(solutions, [](const TSubgoal & goal){ return goal->goalType != Goals::EXECUTE_HERO_CHAIN; });
+
+	const auto cost = [](const TSubgoal & goal){ return static_cast<const ExecuteHeroChain &>(*goal).getPath().movementCost(); };
+	const size_t kept = std::min(solutions.size(), MAX_PROGRESS_VISITS);
+	std::ranges::partial_sort(solutions, solutions.begin() + kept, {}, cost);
+	solutions.erase(solutions.begin() + kept, solutions.end());
+	return solutions;
 }
 
 TGoalVec CompleteQuest::missionKeymaster(const Nullkiller * aiNk) const

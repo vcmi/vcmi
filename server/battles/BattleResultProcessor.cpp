@@ -65,10 +65,8 @@ CasualtiesAfterBattle::CasualtiesAfterBattle(const CBattleInfoCallback & battle,
 	bool hasPermanentUnits = false;
 	for(const CStack * st : allStacks)
 	{
-		if(st->unitSlot() == SlotID::COMMANDER_SLOT_PLACEHOLDER && st->alive())
-			hasPermanentUnits = true;
-
-		if(!st->unitSlot().validSlot() || !st->alive())
+		const bool belongsToArmy = st->unitSlot().validSlot() || st->unitSlot() == SlotID::COMMANDER_SLOT_PLACEHOLDER;
+		if(!belongsToArmy || !st->alive())
 			continue;
 
 		if(st->health.available() > static_cast<int64_t>(st->health.getResurrected()) * st->getMaxHealth())

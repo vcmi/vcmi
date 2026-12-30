@@ -44,4 +44,7 @@ public:
 	void download();
 	void checkAvailability();
 	void install(QString filename);
+
+	/// Files written by install(), relative to user data directory
+	static QStringList installedFiles();
 };

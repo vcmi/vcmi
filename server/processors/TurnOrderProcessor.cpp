@@ -316,15 +316,18 @@ void TurnOrderProcessor::doStartPlayerTurn(PlayerColor which)
 	auto startTurn = [&]()
 	{
 		// Loading from a save resumes a turn instead of starting one, so only the pause
-		// is restored
-		if(wasAlreadyActing)
+		// is restored - unless the save was made before the turn-start events ran
+		if(wasAlreadyActing && !turnStartPending.count(which))
 		{
 			if(turnPause)
 				gameHandler->activities->addActivity(turnPause);
 			return;
 		}
 
-		gameHandler->turnTimerHandler->onPlayerGetTurn(which);
+		if(!wasAlreadyActing)
+			gameHandler->turnTimerHandler->onPlayerGetTurn(which);
+
+		turnStartPending.insert(which);
 
 		// A level-up from a defensive battle in the previous turn may still be unanswered.
 		// Turn-start visits pushed above it would have to be answered first, while the client
@@ -355,12 +358,18 @@ void TurnOrderProcessor::doStartPlayerTurn(PlayerColor which)
 	assert(!actingPlayers.empty());
 }
 
+void TurnOrderProcessor::onTurnStartEventsStarted(PlayerColor which)
+{
+	turnStartPending.erase(which);
+}
+
 void TurnOrderProcessor::doEndPlayerTurn(PlayerColor which)
 {
 	assert(isPlayerMakingTurn(which));
 	assert(gameHandler->gameInfo().getPlayerStatus(which) == EPlayerStatus::INGAME);
 
 	actingPlayers.erase(which);
+	turnStartPending.erase(which);
 	actedPlayers.insert(which);
 
 	PlayerEndsTurn pet;
@@ -381,6 +390,7 @@ void TurnOrderProcessor::removePlayer(PlayerColor which)
 {
 	awaitingPlayers.erase(which);
 	actingPlayers.erase(which);
+	turnStartPending.erase(which);
 	actedPlayers.erase(which);
 }
 

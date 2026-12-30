@@ -37,8 +37,8 @@ android {
 		minSdk = qtMinSdkVersion as Integer
 		targetSdk = qtTargetSdkVersion as Integer // ANDROID_TARGET_SDK_VERSION in the CMake project
 
-		versionCode 1800
-		versionName "1.8.0"
+		versionCode 1810
+		versionName "1.8.1"
 	}
 
 	sourceSets {

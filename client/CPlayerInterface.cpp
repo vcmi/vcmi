@@ -795,10 +795,11 @@ void CPlayerInterface::activeStack(const BattleID & battleID, const CStack * sta
 
 	if (autofightingAI)
 	{
-		//FIXME: we want client rendering to proceed while AI is making actions
-		// so unlock mutex while AI is busy since this might take quite a while, especially if hero has many spells
-		auto unlockInterface = vstd::makeUnlockGuard(ENGINE->interfaceMutex);
-		autofightingAI->activeStack(battleID, stack);
+		// client rendering proceeds while AI is busy, which might take quite a while, especially if hero has many spells
+		GAME->server().runBattleAIUnlocked([ai = autofightingAI, &battleID, stack]()
+		{
+			ai->activeStack(battleID, stack);
+		});
 		return;
 	}
 
@@ -1968,8 +1969,9 @@ void CPlayerInterface::queueLevelUpDialog(QuestionID questionID, bool moreLevels
 
 	// A level-up that continues a chain goes ahead of ordinary queued dialogs, so that the
 	// chain is not interrupted. The first one of a chain does not: the reward message that
-	// granted the experience is shown before it, as in the original game.
-	if(levelUpChainPendingContinuation || (!dialogs.empty() && dialogs.front().isLevelUpDialog()))
+	// granted the experience is shown before it, as in the original game. Outside of own turn
+	// queued messages wait for the turn, while the server waits for the level-up answer.
+	if(!makingTurn || levelUpChainPendingContinuation || (!dialogs.empty() && dialogs.front().isLevelUpDialog()))
 		dialogs.insert(firstNonLevelUpDialog(), std::move(dialog));
 	else
 		dialogs.push_back(std::move(dialog));

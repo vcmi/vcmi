@@ -157,12 +157,18 @@ void WindowHandler::totalRedrawImpl()
 
 void WindowHandler::simpleRedraw()
 {
-	processPendingRedraws();
-
 	if (totalRedrawRequested)
+	{
+		// total redraw covers all pending ones
+		pendingRedraws.clear();
+		hasPendingRedraws = false;
 		totalRedrawImpl();
+	}
 	else
+	{
+		processPendingRedraws();
 		simpleRedrawImpl();
+	}
 
 	totalRedrawRequested = false;
 }

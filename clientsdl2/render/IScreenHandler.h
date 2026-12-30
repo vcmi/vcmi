@@ -108,6 +108,9 @@ public:
 	/// Offscreen canvas of the given logical size, always a software surface in this backend
 	virtual Canvas createOffscreenCanvas(const Point & size) const = 0;
 
+	/// Contents of a software surface are never lost
+	uint32_t offscreenCanvasGeneration() const { return 0; }
+
 	/// A software surface has no GPU-imposed size limit
 	int maxOffscreenCanvasSize() const { return INT_MAX; }
 

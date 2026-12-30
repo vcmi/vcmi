@@ -1650,19 +1650,24 @@ void CCastleInterface::addBuilding(BuildingID bid)
 	if (town->getTown()->buildings.at(bid)->mode != CBuilding::BUILD_AUTO)
 		ENGINE->sound().playSound(soundBase::newBuilding);
 
+	// may be called while another window is on top of town screen, which must remain inactive in this case
+	const bool wasActive = isActive();
 	deactivate();
 	builds->addBuilding(bid);
 	recreateIcons();
-	activate();
+	if(wasActive)
+		activate();
 	redraw();
 }
 
 void CCastleInterface::removeBuilding(BuildingID bid)
 {
+	const bool wasActive = isActive();
 	deactivate();
 	builds->removeBuilding(bid);
 	recreateIcons();
-	activate();
+	if(wasActive)
+		activate();
 	redraw();
 }
 

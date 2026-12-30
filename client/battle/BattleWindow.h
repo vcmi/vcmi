@@ -49,6 +49,8 @@ class BattleWindow : public InterfaceObjectConfigurable
 
 	/// button press handling functions
 	void bOptionsf();
+	/// cancels chosen spell or target, or opens options when there is nothing to cancel
+	void bCancelf();
 	void bSurrenderf();
 	void bFleef();
 

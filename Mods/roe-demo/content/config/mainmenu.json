@@ -6,8 +6,10 @@
 	"loading" :
 	{
 		"background" : ["loadbar"],
-		"x": 334, "y": 527, "size": 18, "amount": 20,
-		"name": "loadprog"
+		"loadbar" : {
+			"name": ["loadprog"],
+			"x": 334, "y": 527, "size": 18, "amount": 20
+		}
 	},
 
 	//Multiplayer selection image
@@ -30,6 +32,15 @@
 					{"x": 645, "y": 180, "center" : true, "name":"MMENULG", "shortcut" : "mainMenuLoadGame", "help": 4, "command": "load single"},
 					{"x": 645, "y": 501, "center" : true, "name":"MMENUQT", "shortcut" : "mainMenuQuit", "help": 7, "command": "exit"}
 				]
+			},
+			{
+				"name" : "load",
+				"buttons":
+				[
+					{"x": 649, "y":  74, "center" : true, "name":"GTSINGL", "shortcut" : "mainMenuSingleplayer", "help": 10, "command": "load single"},
+					{"x": 651, "y": 497, "center" : true, "name":"GTBACK",  "shortcut" : "mainMenuBack", "help": 14, "command": "to main"}
+				],
+				"images": [ {"x": 114, "y": 312, "name":"LOADGAME"} ]
 			}
 		]
 	}

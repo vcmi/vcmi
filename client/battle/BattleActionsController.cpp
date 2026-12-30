@@ -62,6 +62,7 @@ void BattleActionsController::endCastingSpell()
 		owner.stacksController->activateStack();
 	}
 	partialTarget.clear();
+	creatureCastingModeEntered = false;
 
 	if(owner.stacksController->getActiveStack())
 	{
@@ -152,6 +153,7 @@ void BattleActionsController::enterCreatureCastingMode()
 		BattleActionEntries entries = possibleActions;
 		vstd::erase_if(entries, actionFilterPredicate);
 		setEntries(entries);
+		creatureCastingModeEntered = true;
 		ENGINE->fakeMouseMove();
 		return;
 	}
@@ -183,6 +185,7 @@ void BattleActionsController::enterCreatureCastingMode()
 
 	vstd::erase_if(entries, actionFilterPredicate);
 	setEntries(entries);
+	creatureCastingModeEntered = true;
 	ENGINE->fakeMouseMove();
 }
 
@@ -406,6 +409,7 @@ void BattleActionsController::activateStack()
 	// a target that was being chosen when the turn ended some other way, e.g. by the turn timer
 	partialTarget.clear();
 	suspendedStack = nullptr;
+	creatureCastingModeEntered = false;
 
 	const CStack * s = owner.stacksController->getActiveStack();
 	if(s)
@@ -458,6 +462,11 @@ void BattleActionsController::onHexRightClicked(const BattleHex & clickedHex, co
 bool BattleActionsController::heroSpellcastingModeActive() const
 {
 	return heroSpellcasting;
+}
+
+bool BattleActionsController::hasCancellableAction() const
+{
+	return heroSpellcasting || !partialTarget.empty() || creatureCastingModeEntered;
 }
 
 bool BattleActionsController::creatureSpellcastingModeActive() const

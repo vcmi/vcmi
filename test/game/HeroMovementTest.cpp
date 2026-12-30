@@ -152,6 +152,36 @@ TEST_F(HeroMovementTest, noVisitFromWaterToHeroStandingOnObject)
 	EXPECT_FALSE(paths.getNode(island, EPathfindingLayer::LAND)->reachable());
 }
 
+/// A boat summoned onto the tile of another hero would be offered for embarking while the hero stays on top of it
+TEST_F(HeroMovementTest, summonedBoatSkipsWaterTileWithHero)
+{
+	const PlayerColor player(0);
+
+	TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
+	builder
+		.size(36, false)
+		.playerActive(player)
+		.hero(int3(10, 10, 0), HeroTypeID(0), player)
+		.hero(int3(10, 9, 0), HeroTypeID(1), player);
+	startWithMap(std::move(builder));
+
+	CGHeroInstance * caster = nullptr;
+	CGHeroInstance * sailor = nullptr;
+	for(auto * hero : findAll<CGHeroInstance>())
+		(hero->getHeroTypeID() == HeroTypeID(0) ? caster : sailor) = hero;
+	ASSERT_NE(caster, nullptr);
+	ASSERT_NE(sailor, nullptr);
+
+	// sailor stands on the first tile in the order of boat placement, the one after it is free water
+	const int3 sailorTile = caster->visitablePos() + int3(0, -1, 0);
+	const int3 freeTile = caster->visitablePos() + int3(1, -1, 0);
+	ASSERT_EQ(sailor->visitablePos(), sailorTile);
+	map()->getTile(sailorTile).terrainType = ETerrainId::WATER;
+	map()->getTile(freeTile).terrainType = ETerrainId::WATER;
+
+	EXPECT_EQ(caster->bestLocation(), freeTile);
+}
+
 TEST_F(HeroMovementTest, cursedGroundBlocksHighLevelAdventureSpells)
 {
 	const PlayerColor player(0);

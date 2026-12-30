@@ -1,6 +1,87 @@
 # VCMI Project Changelog
 
-## 1.7.5 -> 1.8.0 (in development)
+## 1.8.0 -> 1.8.1
+
+### Stability
+
+* Fixed possible crash when no heroes are available to fill a tavern slot
+* Fixed possible crash when starting or loading a game after winning a campaign scenario
+* Fixed crash when game settings can't be saved
+* Fixed possible crash on pressing a keyboard shortcut while the town screen is covered by another window
+* Fixed possible crash at the end of a battle
+* Fixed possible crash if a tile on a hero's path becomes hidden during movement
+* Fixed crash in the demo version when a battle included a creature without graphics
+* Fixed crash on loading a map with a dwelling whose creatures come from a missing mod
+* Fixed possible crash on loading mods with invalid random map templates or duplicated town buildings
+* Fixed random crashes during random map generation
+* Fixed possible crashes on iOS when writing to the system log, including on exit
+* Fixed crash on Android if the folder picker returns a result repeatedly
+* Fixed inability to start maps with non-ASCII characters in their name from the command line on Windows
+* Fixed possible crash on shutdown on Android
+* Fixed crash on hovering over a boat placed under another hero
+* Fixed possible crash on hovering over a monster that is about to be removed from the map
+* Fixed possible crash on ending or loading a game while AI is choosing its action in autocombat
+* Fixed possible crash on switching players in hotseat
+* Fixed crash on loading images with 16 bits per channel
+* Fixed possible crash on loading mods whose map objects use the same index
+* Fixed memory corruption on loading mods with old spell target conditions
+
+### Interface
+
+* Fixed images sometimes being drawn with wrong colors
+* Fixed extremely low performance of the adventure map when zoomed out on Android
+* Fixed misaligned touch input when reserved screen area is set
+* xBRZ upscaling is no longer selected automatically on iOS to avoid running out of memory
+* Escape now opens system options only when there is nothing to cancel
+* Fixed spell name not shown in Spell Scroll descriptions in some translations
+
+### Mechanics
+
+* Berserk now ends after 255 rounds, in line with H3
+* Hero who wins a battle with only a resurrected commander left now keeps the commander
+* Fixed weaker casts of the same spell remaining active after the strongest one is removed
+* Fixed level-up window received outside of the player's turn being stuck behind other messages
+* Summon Boat no longer places a boat on a tile occupied by another hero
+* Orb of Vulnerability no longer negates immunity from Anti-Magic and Power of the Dragon Father, in line with H3
+
+### HotA Support
+
+* Scripted quests now ask for confirmation before taking payment
+* Fixed completed scripted quests in Seer Huts running their script again
+* Quest Gates with scripted quests now stay closed until the script completes the quest
+* Fixed scripted quests that require destroying an object
+* Scripts now wait for the player to choose skills after granting experience
+* Fixed script checks for a specific Spell Scroll
+
+### Adventure AI
+
+* Fixed crash when an AI hero without troops could travel through a Whirlpool
+* Fixed endless AI turn if the game refuses a creature upgrade
+* Fixed extremely long AI turns when looking for experience or primary skills needed for a quest
+
+### Launcher
+
+* Importing full game data over the demo now keeps user maps and other data
+* Launcher now opens on the monitor selected for the game instead of overwriting this setting
+
+### Map Editor
+
+* Fixed cleared texts being saved as empty instead of using the default text
+* Fixed loss of HotA script links and variable values on saving to .vmap
+* Fixed timed events removing wrong objects after saving to .vmap
+* Fixed movement points overflow of rewards being loaded incorrectly from maps made in 1.7
+* Fixed crash on selecting an object in the template editor on iOS
+* Fixed drag and drop of objects on Android
+
+### Modding
+
+* Fixed obstacle spells without `clearAffected` being impossible to place on occupied hexes
+* Restored `triggerObstacles` option of the teleport spell effect
+* Restored support for retired bonus types in bonus limiters
+* Automatically visited town buildings no longer show empty messages
+* List format of commander bonuses now logs a deprecation warning
+
+## 1.7.5 -> 1.8.0
 
 ### Key Changes
 
@@ -76,6 +157,8 @@
 * Fixed possible crash when the AI plans construction in a town with mutually exclusive buildings
 * Fixed possible crash when part of a monster stack joins the hero
 * Fixed possible crash or loss of hero's helmet when merging two stacks that carry stack artifacts
+* Fixed possible crash on exit after a fatal error during game startup
+* A mod that adds a hero without a valid hero class is now reported as an error instead of causing a crash
 
 ### Performance
 
@@ -204,6 +287,7 @@
 * Added missing battle log entries for Blind, Curse, Fear, Rebirth abilities when cast by creatures
 * Fixed missing description of creature abilities in the active spell list when a spell is cast at expert level on Magic Plains
 * Battle log now shows the target of single-target attacks and spells, for example "The Arrow Tower does 42 damage to the Pikemen"
+* Fixed doubled shadow under the selection outline of units when upscaling is used
 
 ### Interface - Spell Animations
 
@@ -334,7 +418,7 @@
 * Dimension Door can no longer target a water tile the hero cannot stand on
 * Fixed handling of the daily cast limit for spells that only give bonuses to the player (modded spells only)
 * Casting spells like Water Walk second time at same mastery will no longer spend mana, in line with H3
-* Fixed bug allowing to cast adventure map spells granted by artifacts without a spellbook
+* Casting adventure map spells granted by artifacts without a spellbook is now only possible on .h3m maps, in line with H3, and is configurable via game settings
 * Summon Boat prefers boat last used by the caster, then nearest by Manhattan distance, and ignores boats owned by other players as in original H3
 * Black Knight and Dread Knight curse chance is now 25%, in line with H3
 * Mage has no wall shooting penalty as in original H3
@@ -415,6 +499,7 @@
 * NKAI will now take creatures from a reward that did not fit into the hero's army
 * NKAI heroes whose army consists only of a commander can now travel through whirlpools
 * NKAI no longer wastes its turn repeating failed actions, such as probing one-way portals
+* Reduced duration of AI turns, most notably on large maps
 
 ### Combat AI
 
@@ -460,6 +545,7 @@
 * Switching mod presets is now much faster
 * Fixed stylus input in Launcher dropdowns
 * Added Launcher shortcut to Android physical keyboard settings, for devices where a connected keyboard or mouse receiver prevents the on-screen keyboard from appearing
+* Launcher and map editor on 64-bit Android systems now use Qt 6, with improved appearance and support for modern Android versions
 
 ### Map Editor
 
@@ -514,6 +600,7 @@
 * Game configs are now only loaded from game data, and user config files are only loaded from the user config directory
 * Added support for more detailed spell target conditions
 * Added support for creature level limits in spell target conditions
+* Removed deprecated `immunity`, `absoluteImmunity`, `limit` and `absoluteLimit` spell properties, use `targetCondition` instead
 * `visitDir` in object templates is now deprecated in favour of the `visitableFromTop` flag in object type
 * It is now possible to use fused artifacts as components of combined artifacts
 * Stack experience values are no longer read from WoG CREXPMOD.TXT and are now configured as game settings
@@ -525,6 +612,7 @@
 * Boats and other transports can now define their own movement sound
 * Added `combat.maxRounds` game setting that ends overly long battles as a defender victory (disabled by default)
 * Boats can now define separate animations for low flight, ascending, high flight and descending, along with a vertical offset for elevated transports
+* Added `spells.h3BugAdventureSpellsWithoutSpellbook` game setting that allows casting adventure map spells granted by artifacts without a spellbook
 
 ### Modding - Random Map Templates
 
