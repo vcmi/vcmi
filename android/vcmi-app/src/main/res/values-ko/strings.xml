@@ -1,3 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    </resources>
+    <string name="server_name">VCMI 서버</string>
+    <string name="notification_channel_running">백그라운드에서 실행 중</string>
+    <string name="notification_channel_game">게임 이벤트</string>
+    <string name="data_folder_name">VCMI 데이터</string>
+    <string name="notification_running_title">VCMI가 실행 중입니다</string>
+    <string name="notification_game_title">VCMI</string>
+    <string name="notification_quit">종료</string>
+    <string name="quit_title">VCMI 종료</string>
+    <string name="notification_permission_title">알림이 비활성화되었습니다</string>
+    <string name="notification_permission_denied">VCMI는 게임이 백그라운드에서 실행되는 동안 플레이어의 차례가 시작되거나 채팅 메시지가 도착했을 때 알려주기 위해 알림 권한이 필요합니다. 이 권한이 없더라도 게임은 계속 실행되지만 알림은 표시되지 않습니다.</string>
+    <string name="notification_permission_settings">설정</string>
+    <string name="quit_message">실행중인 게임을 정말로 종료하시겠습니까? 저장하지 않은 진행 상황은 모두 유실됩니다.</string>
+    <string name="shortcut_play">VCMI 실행</string>
+    <string name="shortcut_editor">VCMI 편집기 열기</string>
+    <string name="notification_running_text">게임은 백그라운드에서 계속 실행됩니다</string>
+</resources>
