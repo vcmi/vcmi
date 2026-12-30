@@ -516,6 +516,10 @@ void HypotheticBattle::HypotheticServerCallback::apply(CPackForClient & pack)
 	if(dynamic_cast<GiveBonus *>(&pack))
 		return;
 
+	// presentation only, sent by spell effect scripts
+	if(dynamic_cast<BattleAnimationPlayed *>(&pack))
+		return;
+
 	logAi->error("Package of type %s is not allowed in battle evaluation", typeid(pack).name());
 }
 
