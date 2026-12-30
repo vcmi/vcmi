@@ -498,8 +498,9 @@ size_t ScalableImageShared::bytesUsed() const
 
 	for(const auto & variant : scaled)
 	{
-		for(const auto & image : {variant.shadow, variant.body, variant.overlay, variant.bodyGrayscale})
-			account(image);
+		// pointers, since copies would count as owners that share the cost of the image
+		for(const auto * image : {&variant.shadow, &variant.body, &variant.overlay, &variant.bodyGrayscale})
+			account(*image);
 
 		for(const auto & image : variant.playerColored)
 			account(image);
