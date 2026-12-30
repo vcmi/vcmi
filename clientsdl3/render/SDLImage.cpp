@@ -570,12 +570,6 @@ void SDLImageShared::releaseTexture(SDL_Palette * palette) const
 	textureCount = textures.size();
 }
 
-bool SDLImageShared::isLost() const
-{
-	const uint32_t generation = GpuResources::get().generation();
-	return pixelsReleased && std::none_of(textures.begin(), textures.end(), [generation](const PaletteTexture & entry){ return entry.generation == generation; });
-}
-
 std::shared_ptr<const ISharedImage> SDLImageShared::scaleTo(const Point & size, SDL_Palette * palette) const
 {
 	if(upscalingInProgress)

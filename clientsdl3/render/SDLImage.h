@@ -124,7 +124,6 @@ public:
 	size_t bytesUsed() const override;
 	void setAsyncUpscale(bool on) override;
 	void allowPixelRelease() const override;
-	bool isLost() const override;
 	void releaseTexture(SDL_Palette * palette) const override;
 
 	const SDL_Palette * getPalette() const override;

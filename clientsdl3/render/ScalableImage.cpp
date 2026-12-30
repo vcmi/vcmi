@@ -10,6 +10,7 @@
 #include "StdInc.h"
 #include "ScalableImage.h"
 
+#include "GpuResources.h"
 #include "SDLImage.h"
 #include "SDL_Extensions.h"
 
@@ -270,6 +271,7 @@ void ScalableImageParameters::adjustPalette(const SDL_Palette * originalPalette,
 
 ScalableImageShared::ScalableImageShared(const SharedImageLocator & locator, const std::shared_ptr<const ISharedImage> & baseImage)
 	:locator(locator)
+	,rendererGeneration(GpuResources::get().generation())
 	,upscaleShadows(settings["video"]["upscaleShadows"].Bool())
 {
 	scaled[1].body = baseImage;
@@ -323,29 +325,17 @@ bool ScalableImageShared::anyVariantLoading(int scalingFactor, const ScalableIma
 	return isLoading(variant.shadow) || isLoading(variant.body) || isLoading(variant.overlay) || isLoading(variant.bodyGrayscale);
 }
 
-bool ScalableImageShared::anyVariantLost(int scalingFactor) const
-{
-	const auto & variant = scaled.at(scalingFactor);
-
-	const auto isLost = [](const ImageType & image){ return image && image->isLost(); };
-
-	for(const auto & image : variant.playerColored)
-		if(isLost(image))
-			return true;
-
-	return isLost(variant.shadow) || isLost(variant.body) || isLost(variant.overlay) || isLost(variant.bodyGrayscale);
-}
-
 template<typename DrawScaled, typename DrawNative>
 bool ScalableImageShared::forEachLayer(int scalingFactor, const ScalableImageParameters & parameters, const DrawScaled & drawScaled, const DrawNative & drawNative)
 {
 	const ImageFlip flip{parameters.flipVertical, parameters.flipHorizontal};
 
-	// a variant can lose its texture with its pixels already freed, e.g. when the renderer is recreated
-	if(anyVariantLost(scalingFactor))
+	// textures are destroyed with the renderer, and pixels of upscaled variants may be freed already
+	const uint32_t currentGeneration = GpuResources::get().generation();
+	if(scalingFactor > 1 && !keepPixelsInMemory && rendererGeneration != currentGeneration)
 	{
+		rendererGeneration = currentGeneration;
 		dropVariants();
-		releasedVariants.set();
 	}
 
 	// Instances of different players share this image, so each player slot is generated on its own.
@@ -425,7 +415,6 @@ void ScalableImageShared::draw(SDL_Surface * where, const Point & dest, const Re
 	{
 		keepPixelsInMemory = true;
 		dropVariants();
-		releasedVariants.set();
 	}
 
 	forEachLayer(scalingFactor, parameters,
@@ -470,6 +459,7 @@ void ScalableImageShared::dropVariants()
 		variant = ScaledImage{};
 
 	scaled[1].body = source;
+	releasedVariants.set();
 }
 
 void ScalableImageShared::releaseMemory()
@@ -478,7 +468,6 @@ void ScalableImageShared::releaseMemory()
 		return;
 
 	dropVariants();
-	releasedVariants.set();
 }
 
 size_t ScalableImageShared::bytesUsed() const

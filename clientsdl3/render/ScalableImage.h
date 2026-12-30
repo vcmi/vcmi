@@ -86,18 +86,17 @@ class ScalableImageShared final : public ICacheableAsset, public std::enable_sha
 	/// If set, releaseMemory() keeps everything
 	bool permanent = false;
 
+	/// Generation of the renderer that textures of upscaled variants belong to
+	uint32_t rendererGeneration;
+
 	/// If not set, shadows are kept in their original size and stretched when drawn
 	const bool upscaleShadows;
 
-	/// Set once the image was drawn upscaled onto a surface - software rendering, or a texture the driver refused -
-	/// which needs the pixels of upscaled variants. Until then upscaled variants free their pixels once uploaded to a texture.
+	/// Set on first upscaled draw onto a surface (e.g. software rendering), which needs the pixels of upscaled variants. Disables freeing them after upload
 	bool keepPixelsInMemory = false;
 
-	/// Drops everything except the 1x body
+	/// Drops everything except the 1x body. Dropped variants are generated again when drawn
 	void dropVariants();
-
-	/// True if a variant of this scale freed its pixels and lost its texture, e.g. because the renderer was recreated
-	bool anyVariantLost(int scalingFactor) const;
 
 	std::shared_ptr<const ISharedImage> loadOrGenerateImage(EImageBlitMode mode, int8_t scalingFactor, PlayerColor color, ImageType upscalingSource) const;
 	std::shared_ptr<const ISharedImage> generateImage(EImageBlitMode mode, int8_t scalingFactor, PlayerColor color, ImageType upscalingSource) const;
