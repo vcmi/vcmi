@@ -13,6 +13,8 @@
 #include "../../AI/Nullkiller2/AIGateway.h"
 #include "../../AI/Nullkiller2/Engine/Nullkiller.h"
 
+#include <shared_mutex>
+
 namespace NK2AI
 {
 /// Exposes private Nullkiller steps of makeTurn to tests
@@ -71,4 +73,8 @@ protected:
 	{
 		return makeGateway(makeCallback(player, client));
 	}
+
+private:
+	/// AI code expects its caller to hold this lock, and releases it while waiting for the server
+	std::shared_lock<std::shared_mutex> gsLock{CGameState::mutex};
 };
