@@ -19,7 +19,6 @@
 struct SDL_Palette;
 
 class ScalableImageInstance;
-class CanvasImage;
 
 struct ScalableImageParameters : boost::noncopyable
 {

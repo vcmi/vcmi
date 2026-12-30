@@ -32,7 +32,7 @@ class RenderHandler final : public IRenderHandler
 	std::map<AnimationPath, std::map<int, std::map<int, std::pair<std::string, CDefFile::SSpriteDef>>>> animationSpriteDefs;
 	/// See CDefFile::getRepeatedFrames()
 	std::map<AnimationPath, std::map<CDefFile::FrameID, CDefFile::FrameID>> repeatedFrames;
-	WeakCache<AnimationPath, CDefFile> animationFiles{256};
+	WeakCache<AnimationPath, CDefFile> animationFiles;
 
 	/// The weak maps only find an asset while somebody else still holds it. This keeps the
 	/// most recently used ones alive so they are not decoded again on the next frame.
@@ -42,9 +42,9 @@ class RenderHandler final : public IRenderHandler
 	std::map<AnimationPath, EImageBlitMode> animationLayoutModes;
 	/// Copies of animationLayouts with locators of the original mode switched to the requested one
 	std::map<AnimationPath, std::map<EImageBlitMode, AnimationLayoutMap>> animationLayoutVariants;
-	WeakCache<SharedImageLocator, ScalableImageShared> imageFiles{1024};
+	WeakCache<SharedImageLocator, ScalableImageShared> imageFiles;
 	/// Decoded images by source, shared by all layers of a sprite - layers differ only in the palette they are drawn with
-	WeakCache<SharedImageLocator, ISharedImage> decodedImages{1024};
+	WeakCache<SharedImageLocator, ISharedImage> decodedImages;
 	std::map<EFonts, std::shared_ptr<const IFont>> fonts;
 	std::shared_ptr<AssetGenerator> assetGenerator;
 	std::shared_ptr<HdImageLoader> hdImageLoader;
@@ -56,6 +56,9 @@ class RenderHandler final : public IRenderHandler
 
 	std::pair<std::string, CDefFile::SSpriteDef> getAnimationSpriteDef(const AnimationPath & path, int frame, int group);
 	ImagePath getAnimationFrameName(const AnimationPath & path, int frame, int group);
+	/// Returns full path to an animation file, which can be given with or without "SPRITES/" directory
+	static AnimationPath withSpritesPrefix(const AnimationPath & path);
+
 	std::shared_ptr<CDefFile> getAnimationFile(const AnimationPath & path);
 	AnimationLayoutMap & getAnimationLayout(const AnimationPath & path, int scalingFactor, EImageBlitMode mode);
 	void initFromJson(AnimationLayoutMap & layout, const JsonNode & config, EImageBlitMode mode) const;

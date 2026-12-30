@@ -93,9 +93,14 @@ RenderHandler::RenderHandler()
 
 RenderHandler::~RenderHandler() = default;
 
+AnimationPath RenderHandler::withSpritesPrefix(const AnimationPath & path)
+{
+	return boost::starts_with(path.getName(), "SPRITES") ? path : path.addPrefix("SPRITES/");
+}
+
 std::shared_ptr<CDefFile> RenderHandler::getAnimationFile(const AnimationPath & path)
 {
-	AnimationPath actualPath = boost::starts_with(path.getName(), "SPRITES") ? path : path.addPrefix("SPRITES/");
+	AnimationPath actualPath = withSpritesPrefix(path);
 
 	if (!CResourceHandler::get()->existsResource(actualPath))
 		return nullptr;
@@ -119,7 +124,7 @@ std::shared_ptr<CDefFile> RenderHandler::getAnimationFile(const AnimationPath & 
 
 std::pair<std::string, CDefFile::SSpriteDef> RenderHandler::getAnimationSpriteDef(const AnimationPath & path, int frame, int group)
 {
-	AnimationPath actualPath = boost::starts_with(path.getName(), "SPRITES") ? path : path.addPrefix("SPRITES/");
+	AnimationPath actualPath = withSpritesPrefix(path);
 
 	std::lock_guard lock(animationCacheMutex);
 	return animationSpriteDefs[actualPath][group][frame];
@@ -291,10 +296,9 @@ ImageLocator RenderHandler::withoutRepeatedFrame(const ImageLocator & locator)
 	ImageLocator result = locator;
 
 	{
-		const AnimationPath & path = *locator.defFile;
 		std::lock_guard lock(animationCacheMutex);
 
-		const auto frames = repeatedFrames.find(boost::starts_with(path.getName(), "SPRITES") ? path : path.addPrefix("SPRITES/"));
+		const auto frames = repeatedFrames.find(withSpritesPrefix(*locator.defFile));
 		if(frames == repeatedFrames.end())
 			return locator;
 
@@ -399,7 +403,7 @@ void RenderHandler::preloadPaletteShiftedFrames()
 	const auto & tiles = assetGenerator->getPaletteShiftedFrames();
 	std::vector<std::vector<std::shared_ptr<ScalableImageShared>>> loaded(tiles.size());
 
-	// One task takes all frames of a tile: those are drawn from the same source image, which can't be used by several threads at once
+	// One task takes all frames of a tile: those are drawn from the same source image, which would be decoded by several threads otherwise
 	tbb::parallel_for(size_t(0), tiles.size(), [&](size_t tile)
 	{
 		for(ImageLocator locator : tiles[tile])
@@ -416,7 +420,6 @@ void RenderHandler::preloadPaletteShiftedFrames()
 	for(const auto & tile : loaded)
 		paletteShiftedFrames.insert(paletteShiftedFrames.end(), tile.begin(), tile.end());
 }
-
 
 std::shared_ptr<SDLImageShared> RenderHandler::loadScaledImage(const ImageLocator & locator)
 {
@@ -597,7 +600,7 @@ std::shared_ptr<CanvasImage> RenderHandler::createImage(const Point & size, Canv
 std::shared_ptr<IImage> RenderHandler::createUpscalableImage(const std::shared_ptr<CanvasImage> & source, EImageBlitMode mode)
 {
 	auto baseImage = source->toSharedImage();
-	baseImage->setAsyncUpscale(false); // composed images are usually shown right away, a stand-in would flicker
+	baseImage->setAsyncUpscale(false); // composed images are usually shown right away, a 1x placeholder would be visible as flicker
 
 	SharedImageLocator locator;
 	locator.layer = mode;
