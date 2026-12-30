@@ -38,21 +38,13 @@ struct HitMapNode
 	HitMapInfo maximumDanger = HitMapInfo::NoThreat;
 	// threat = path.getHeroStrength() * (1 - path.movementCost() / 2.0); danger = path.getHeroStrength()
 	HitMapInfo fastestDanger = HitMapInfo::NoThreat;
-
-	void reset()
-	{
-		maximumDanger = HitMapInfo::NoThreat;
-		fastestDanger = HitMapInfo::NoThreat;
-	}
 };
-
-class DangerHitMapAnalyzer;
 
 /// Threats on every tile as seen by one AI player. One instance is shared by all players, see NullkillerSharedState
 struct HitMap
 {
 	boost::multi_array<HitMapNode, 3> nodes; ///< [w][h][level]
-	const DangerHitMapAnalyzer * owner = nullptr; ///< analyzer whose threats the nodes hold
+	uint32_t generation = 1; ///< increased whenever threats are computed for any player
 };
 
 struct EnemyHeroAccessibleObject
@@ -66,12 +58,13 @@ struct EnemyHeroAccessibleObject
 	}
 };
 
-class DangerHitMapAnalyzer : boost::noncopyable
+class DangerHitMapAnalyzer
 {
 private:
 	/// Town that is closest to each tile, [w][h][level]
 	boost::multi_array<const CGTownInstance *, 3> closestTowns;
 	tbb::concurrent_vector<EnemyHeroAccessibleObject> enemyHeroAccessibleObjects;
+	uint32_t hitMapGeneration = 0; ///< generation of the shared hit map that was computed for this player
 	bool hitMapUpToDate = false;
 	bool tileOwnersUpToDate = false;
 	const Nullkiller * aiNk;
@@ -82,7 +75,6 @@ private:
 
 public:
 	DangerHitMapAnalyzer(const Nullkiller * aiNk) :aiNk(aiNk) {}
-	~DangerHitMapAnalyzer();
 
 	void updateHitMap();
 	void calculateTileOwners();
