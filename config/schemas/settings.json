@@ -215,8 +215,7 @@
 				"asyncUpscaling",
 				"useHdTextures",
 				"assetCacheSize",
-				"lowMemoryMode",
-				"xbrzColorDistanceTable"
+				"lowMemoryMode"
 			],
 			"properties" : {
 				"resolution" : {
@@ -340,11 +339,6 @@
 					"type" : "boolean",
 					"description" : "Shadows are not upscaled, but drawn stretched from their original size. Applies to images loaded after the change, restart to apply it to all images",
 					"default" : true
-				},
-				"xbrzColorDistanceTable" : {
-					"type" : "boolean",
-					"description" : "xBRZ takes color distances from a table of 64 MiB instead of computing them. Upscaled images are the same either way. Restart to apply",
-					"default" : false
 				}
 			}
 		},
