@@ -76,7 +76,9 @@ An image that can't be loaded is reported once in the log and is not drawn.
 4. Depth of field, light shafts, bloom, tone mapping
 5. Temporal anti-aliasing and sharpening
 
-Before that, `client/lib/hd2d/poses.cpp` can draw poses between two images of a creature animation (setting "Smoother creatures", off by default): the motion between the images is estimated per block of 8 x 8 pixels, and both images are moved along it and blended.
+The ground is composed from the terrain images first, one texel per original pixel, and again when the camera has moved by two tiles. A height is derived from the brightness of this picture, and stones, ripples or cracks are added by terrain (`client/lib/hd2d/relief.h`). The height texture wraps around, so scrolling only draws the part that comes into view. The shader of the ground follows the view ray through this height for the parallax and a second ray toward the sun for the shadows of the bumps. The map and battlefields have separate settings for it.
+
+`client/lib/hd2d/poses.cpp` can draw poses between two images of a creature animation (setting "Smoother creatures", off by default): the motion between the images is estimated per block of 8 x 8 pixels, and both images are moved along it and blended.
 
 Shaders are written in GLSL. `gl_program` in `client/lib/hd2d/gl.cpp` adds the header for OpenGL or OpenGL ES. For iOS they are translated, see above.
 
