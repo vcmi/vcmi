@@ -82,6 +82,4 @@ public:
 
 	void setMargins(const Point & newMargins);
 	void setFullSize(const Point & newSize);
-
-	friend class SDLImageLoader;
 };
