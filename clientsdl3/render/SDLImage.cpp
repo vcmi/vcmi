@@ -119,7 +119,7 @@ void SDLImageShared::scaledDraw(SDL_Surface * where, SDL_Palette * palette, cons
 	if(upscalingInProgress)
 		throw std::runtime_error("Attempt to access images that is still being loaded!");
 
-	if (!surf)
+	if (!surf || surf->w == 0 || surf->h == 0)
 		return;
 
 	Rect sourceRect(0, 0, surf->w, surf->h);
@@ -149,28 +149,35 @@ void SDLImageShared::scaledDraw(SDL_Surface * where, SDL_Palette * palette, cons
 
 	destShift += dest;
 
+	if(sourceRect.w <= 0 || sourceRect.h <= 0 || destScale.x <= 0 || destScale.y <= 0)
+		return;
+
 	auto view = createView(palette);
+	const bool isIndexed = CSDL_Ext::getPalette(surf) != nullptr;
 
 	SDL_SetSurfaceColorMod(view.get(), colorMultiplier.r, colorMultiplier.g, colorMultiplier.b);
 	SDL_SetSurfaceAlphaMod(view.get(), alpha);
 
-	if (alpha != SDL_ALPHA_OPAQUE || shadowMask || (mode != EImageBlitMode::OPAQUE && CSDL_Ext::getFormat(surf)->Amask != 0))
+	if (alpha != SDL_ALPHA_OPAQUE || (mode != EImageBlitMode::OPAQUE && (isIndexed || CSDL_Ext::getFormat(surf)->Amask != 0)))
 		SDL_SetSurfaceBlendMode(view.get(), SDL_BLENDMODE_BLEND);
 	else
 		SDL_SetSurfaceBlendMode(view.get(), SDL_BLENDMODE_NONE);
 
+	// alpha of palette colors covers the transparent color as well, and SDL ignores that alpha if there is a color key
+	if (isIndexed && mode != EImageBlitMode::OPAQUE)
+		SDL_SetSurfaceColorKey(view.get(), false, 0);
+
 	SDL_Rect srcRect = CSDL_Ext::toSDL(sourceRect);
 	SDL_Rect dstRect = CSDL_Ext::toSDL(Rect(destShift, destScale));
 
-	if (sourceRect.dimensions() * scaleTo / dimensions() != destScale)
-		logGlobal->info("???");
+	bool result;
+	if (sourceRect.dimensions() == destScale)
+		result = SDL_BlitSurface(view.get(), &srcRect, where, &dstRect);
+	else
+		result = SDL_BlitSurfaceScaled(view.get(), &srcRect, where, &dstRect, SDL_SCALEMODE_NEAREST);
 
-	SDL_Surface * tempSurface = SDL_ConvertSurface(view.get(), where->format);
-	bool result = SDL_BlitSurfaceScaled(tempSurface, &srcRect, where, &dstRect, SDL_SCALEMODE_NEAREST);
-
-	SDL_DestroySurface(tempSurface);
 	if (!result)
-		logGlobal->error("SDL_BlitSurfaceScaled failed! %s", SDL_GetError());
+		logGlobal->error("Failed to blit image '%s'! %s", sourceName, SDL_GetError());
 }
 
 void SDLImageShared::destroyTexture(const PaletteTexture & entry)
@@ -380,51 +387,7 @@ bool SDLImageShared::drawTexture(SDL_Renderer * renderer, SDL_Palette * palette,
 
 void SDLImageShared::draw(SDL_Surface * where, SDL_Palette * palette, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode) const
 {
-	if(upscalingInProgress)
-		throw std::runtime_error("Attempt to access images that is still being loaded!");
-
-	if (!surf)
-		return;
-
-	Rect sourceRect(0, 0, surf->w, surf->h);
-
-	Point destShift(0, 0);
-
-	if(src)
-	{
-		if(src->x < margins.x)
-			destShift.x += margins.x - src->x;
-
-		if(src->y < margins.y)
-			destShift.y += margins.y - src->y;
-
-		sourceRect = Rect(*src).intersect(Rect(margins.x, margins.y, surf->w, surf->h));
-
-		sourceRect -= margins;
-	}
-	else
-		destShift = margins;
-
-	destShift += dest;
-
-	auto view = createView(palette);
-
-	SDL_SetSurfaceColorMod(view.get(), colorMultiplier.r, colorMultiplier.g, colorMultiplier.b);
-	SDL_SetSurfaceAlphaMod(view.get(), alpha);
-
-	if (alpha != SDL_ALPHA_OPAQUE || (mode != EImageBlitMode::OPAQUE && CSDL_Ext::getFormat(surf)->Amask != 0))
-		SDL_SetSurfaceBlendMode(view.get(), SDL_BLENDMODE_BLEND);
-	else
-		SDL_SetSurfaceBlendMode(view.get(), SDL_BLENDMODE_NONE);
-
-	if(CSDL_Ext::getPalette(surf) && mode != EImageBlitMode::OPAQUE && mode != EImageBlitMode::COLORKEY)
-	{
-		CSDL_Ext::blit8bppAlphaTo24bpp(view.get(), sourceRect, where, destShift, alpha);
-	}
-	else
-	{
-		CSDL_Ext::blitSurface(view.get(), sourceRect, where, destShift);
-	}
+	scaledDraw(where, palette, dimensions(), dest, src, colorMultiplier, alpha, mode);
 }
 
 void SDLImageShared::optimizeSurface()

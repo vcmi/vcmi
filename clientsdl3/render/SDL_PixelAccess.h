@@ -116,7 +116,6 @@ struct ColorPutter
 {
 	static inline void PutColor(uint8_t *&ptr, const uint8_t & R, const uint8_t & G, const uint8_t & B);
 	static inline void PutColor(uint8_t *&ptr, const uint8_t & R, const uint8_t & G, const uint8_t & B, const uint8_t & A);
-	static inline void PutColorAlphaSwitch(uint8_t *&ptr, const uint8_t & R, const uint8_t & G, const uint8_t & B, const uint8_t & A);
 	static inline void PutColorAlpha(uint8_t *&ptr, const SDL_Color & Color);
 };
 
@@ -124,28 +123,6 @@ template<int bpp>
 inline void ColorPutter<bpp>::PutColorAlpha(uint8_t *&ptr, const SDL_Color & Color)
 {
 	PutColor(ptr, Color.r, Color.g, Color.b, Color.a);
-}
-
-template<int bpp>
-inline void ColorPutter<bpp>::PutColorAlphaSwitch(uint8_t *&ptr, const uint8_t & R, const uint8_t & G, const uint8_t & B, const uint8_t & A)
-{
-	switch (A)
-	{
-	case 0:
-		return;
-	case 255:
-		PutColor(ptr, R, G, B);
-		return;
-	case 128:  // optimized
-		PutColor(ptr,
-				 ((uint16_t)R + Channels::px<bpp>::r.get(ptr)) >> 1,
-				 ((uint16_t)G + Channels::px<bpp>::g.get(ptr)) >> 1,
-				 ((uint16_t)B + Channels::px<bpp>::b.get(ptr)) >> 1);
-		return;
-	default:
-		PutColor(ptr, R, G, B, A);
-		return;
-	}
 }
 
 template<int bpp>

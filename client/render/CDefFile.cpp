@@ -81,6 +81,7 @@ void CDefFile::loadHeader()
 		palette[i].b = paletteData[i * 3 + 2];
 		palette[i].a = SDL_ALPHA_OPAQUE;
 	}
+	palette[0].a = SDL_ALPHA_TRANSPARENT;
 	it += 256 * 3;
 
 	for (ui32 i=0; i<totalBlocks; i++)
