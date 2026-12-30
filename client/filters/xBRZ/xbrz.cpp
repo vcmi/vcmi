@@ -301,9 +301,9 @@ struct Kernel_3x3
 struct Kernel_4x4 //kernel for preprocessing step
 {
     uint32_t
-    a, b, c, //
-    e, f, g, // support reinterpret_cast from Kernel_4x4 => Kernel_3x3
-    i, j, k, //
+    a, b, c,
+    e, f, g,
+    i, j, k,
     m, n, o,
     d, h, l, p;
 };
@@ -749,7 +749,8 @@ void scaleImage(const uint32_t* src, uint32_t* trg, int srcWidth, int srcHeight,
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wstrict-aliasing"
 #endif
-                const auto& ker3 = reinterpret_cast<const Kernel_3x3&>(ker4); //"The Things We Do for Perf"
+                //copied, since reinterpret_cast of the original library breaks strict aliasing and gives wrong pixels with gcc -O2
+                const Kernel_3x3 ker3 = {ker4.a, ker4.b, ker4.c, ker4.e, ker4.f, ker4.g, ker4.i, ker4.j, ker4.k};
                 blendPixel<Scaler, ColorDistance, ROT_0  >(ker3, out, trgWidth, blend_xy, cfg);
                 blendPixel<Scaler, ColorDistance, ROT_90 >(ker3, out, trgWidth, blend_xy, cfg);
                 blendPixel<Scaler, ColorDistance, ROT_180>(ker3, out, trgWidth, blend_xy, cfg);
