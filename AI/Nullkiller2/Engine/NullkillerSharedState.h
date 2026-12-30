@@ -22,7 +22,6 @@ class AIPathNodePool;
 /// Data of another player is detected by generation, or is recomputed at turn start.
 class NullkillerSharedState : boost::noncopyable
 {
-	std::mutex mutex;
 	std::shared_ptr<AIPathNodePool> nodePool;
 
 public:

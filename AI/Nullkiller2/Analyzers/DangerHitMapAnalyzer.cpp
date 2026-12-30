@@ -354,13 +354,6 @@ const std::vector<HitMapInfo> & DangerHitMapAnalyzer::getTownThreats(const CGTow
 	return result == townThreats.end() ? empty : result->second;
 }
 
-PlayerColor DangerHitMapAnalyzer::getTileOwner(const int3 & tile) const
-{
-	const auto *town = getClosestTown(tile);
-
-	return town ? town->getOwner() : PlayerColor::NEUTRAL;
-}
-
 const CGTownInstance * DangerHitMapAnalyzer::getClosestTown(const int3 & tile) const
 {
 	if(!containsTile(closestTowns, tile))

@@ -89,7 +89,6 @@ public:
 	bool isHitMapUpToDate() const;
 	void resetTileOwners() { tileOwnersUpToDate = false; }
 	bool isTileOwnersUpToDate() const { return tileOwnersUpToDate; }
-	PlayerColor getTileOwner(const int3 & tile) const;
 	const CGTownInstance * getClosestTown(const int3 & tile) const;
 	const std::vector<HitMapInfo> & getTownThreats(const CGTownInstance * town) const;
 };

@@ -19,16 +19,6 @@ class CGameState;
 class CPathfinderHelper;
 struct TerrainTile;
 
-template<typename N>
-struct DLL_LINKAGE NodeComparer
-{
-	inline
-	bool operator()(const N * lhs, const N * rhs) const
-	{
-		return lhs->getCost() > rhs->getCost();
-	}
-};
-
 enum class EPathAccessibility : ui8
 {
 	NOT_SET,

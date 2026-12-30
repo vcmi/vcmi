@@ -1663,7 +1663,7 @@ void AINodeStorage::calculateTownPortalTeleportations(std::vector<CGPathNode *> 
 			maskMap[basicActor->hero] = basicActor->chainMask;
 	}
 
-	std::ranges::sort(initialNodes, NodeComparer<CGPathNode>());
+	std::ranges::sort(initialNodes, std::ranges::greater(), &CGPathNode::getCost);
 
 	std::vector<const ChainActor *> actorsVector(actorsOfInitial.begin(), actorsOfInitial.end());
 	tbb::concurrent_vector<CGPathNode *> output;
