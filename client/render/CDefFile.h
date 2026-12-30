@@ -68,7 +68,8 @@ public:
 	size_t bytesUsed() const override;
 	~CDefFile() override;
 
-	/// If splitLayers is not set, the entire frame is loaded as body
+	/// If splitLayers is not set, the entire frame is loaded as body.
+	/// Mismatch with H3: it does not draw special colors of interface images, which leaves holes in some of them, e.g. TBCSUP_5 or TwCrPort
 	DefFrame loadFrame(size_t frame, size_t group, bool splitLayers) const;
 	/// 256 colors used by body of all frames of this file
 	const SDL_Color * getPalette() const;

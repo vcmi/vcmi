@@ -106,7 +106,7 @@ void CDefFile::loadHeader()
 {
 	size_t it = 0;
 
-	//ui32 type = read_le_u32(data.get() + it);
+	const auto type = static_cast<DefType>(read_le_u32(dataAt(it, 4)));
 	it+=4;
 	//int width  = read_le_u32(data + it); it+=4;//not used
 	//int height = read_le_u32(data + it); it+=4;
@@ -124,9 +124,9 @@ void CDefFile::loadHeader()
 	}
 	palette[0] = {0, 0, 0, SDL_ALPHA_TRANSPARENT}; // has to be equal to pixels outside of the image, which are read when it is upscaled
 
-	// for frames that are not split into layers, e.g. fog of war
+	// for frames that are not split into layers, e.g. fog of war. Interface images use these colors as they are
 	for (size_t i = 1; i < specialColors.size(); ++i)
-		if (specialColors[i].shadowAlpha != 0 && specialColors[i].matches(palette[i]))
+		if (type != DefType::INTERFACE && specialColors[i].shadowAlpha != 0 && specialColors[i].matches(palette[i]))
 			palette[i] = {0, 0, 0, specialColors[i].shadowAlpha};
 	it += 256 * 3;
 
