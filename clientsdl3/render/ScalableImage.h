@@ -56,7 +56,7 @@ class ScalableImageShared final : public ICacheableAsset, public std::enable_sha
 	/// Mirrored images are drawn from these by mirroring during the draw
 	struct ScaledImage
 	{
-		/// Upscaled shadow of our image, may be null
+		/// Shadow of our image, may be null. Can be of a lower scale if upscaleShadows is not set
 		ImageType shadow;
 
 		/// Upscaled main part of our image, may be null
@@ -86,8 +86,8 @@ class ScalableImageShared final : public ICacheableAsset, public std::enable_sha
 	/// If set, releaseMemory() keeps everything
 	bool permanent = false;
 
-	/// Shadows are kept at 1x and stretched when drawn, see "lowMemoryMode" setting
-	const bool unscaledShadows;
+	/// If not set, shadows are kept in their original size and stretched when drawn
+	const bool upscaleShadows;
 
 	/// Set once the image was drawn upscaled onto a surface - software rendering, or a texture the driver refused -
 	/// which needs the pixels of upscaled variants. Until then upscaled variants free their pixels once uploaded to a texture.
@@ -101,14 +101,12 @@ class ScalableImageShared final : public ICacheableAsset, public std::enable_sha
 
 	std::shared_ptr<const ISharedImage> loadOrGenerateImage(EImageBlitMode mode, int8_t scalingFactor, PlayerColor color, ImageType upscalingSource) const;
 	std::shared_ptr<const ISharedImage> generateImage(EImageBlitMode mode, int8_t scalingFactor, PlayerColor color, ImageType upscalingSource) const;
-	/// Shadow of the given layer at 1x
-	ImageType loadUnscaledShadow(EImageBlitMode mode) const;
 
 	/// Returns a temporary mirrored copy of the image, for drawing onto a surface
 	static ImageType flippedCopy(const ImageType & image, const ImageFlip & flip);
 
-	/// Walks the composed layers back to front: drawScaled while an upscale is pending, drawNative
-	/// otherwise. Both take (const ImageType &, const ColorRGBA &, uint8_t, const ImageFlip &) -> bool, conjoined.
+	/// Walks the composed layers back to front: drawScaled for images that can be of another scale (the 1x image while an upscale
+	/// is pending, shadows), drawNative otherwise. Both take (const ImageType &, const ColorRGBA &, uint8_t, const ImageFlip &) -> bool, conjoined.
 	template<typename DrawScaled, typename DrawNative>
 	bool forEachLayer(int scalingFactor, const ScalableImageParameters & parameters, const DrawScaled & drawScaled, const DrawNative & drawNative);
 
