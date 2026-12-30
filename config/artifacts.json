@@ -2084,7 +2084,8 @@
 			"immunity" : {
 				"type" : "LEVEL_SPELL_IMMUNITY",
 				"val" : 4,
-				"valueType" : "AT_LEAST"
+				"valueType" : "AT_LEAST",
+				"addInfo" : 1
 			},
 			"attack" : {
 				"subtype" : "attack",

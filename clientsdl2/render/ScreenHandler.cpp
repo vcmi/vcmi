@@ -424,15 +424,9 @@ EUpscalingFilter ScreenHandler::loadUpscalingFilter() const
 		return filter;
 
 	// else - autoselect
-	Point outputResolution = getRenderResolution();
-	Point logicalResolution = getPreferredLogicalResolution();
-
-	float scaleX = static_cast<float>(outputResolution.x) / logicalResolution.x;
-	float scaleY = static_cast<float>(outputResolution.x) / logicalResolution.x;
-	float scaling = std::min(scaleX, scaleY);
 	int systemMemoryMb = SDL_GetSystemRAM();
 
-	if (scaling <= 1.001f)
+	if (getInterfaceScalingPercentage() <= 100)
 		return EUpscalingFilter::NONE; // running at original resolution or even lower than that - no need for xbrz
 
 	if (systemMemoryMb <= 4096)

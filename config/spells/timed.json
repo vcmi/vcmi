@@ -440,6 +440,7 @@
 								"val" : 3,
 								"type" : "LEVEL_SPELL_IMMUNITY",
 								"valueType" : "AT_LEAST",
+								"addInfo" : 1, // absolute, not negated by Orb of Vulnerability
 								"duration" : "N_TURNS"
 							}
 						}
