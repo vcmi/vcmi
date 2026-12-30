@@ -1020,6 +1020,8 @@ struct BattleGatherer
 
 		makeHills(*m, kit.hills, siege && siege->getWallPieceExistence(EWallVisual::MOAT));
 		makePlants(*m, static_cast<int>(hd::now() * 1000));
+		if(m->deck)
+			m->land[0].floor = 0;
 		logGlobal->info(
 			"3D graphics: battlefield %s: ground %d, special %d, siege %d, deck %d, %d things around",
 			name,
