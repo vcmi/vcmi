@@ -72,7 +72,7 @@ TEST(Hd2dTest, CameraStaysOnMap)
 	for(int x = -500; x <= 72 * 32 + 500; x += 10)
 	{
 		Camera camera = camera_for(x, 1000, 0, 1600, 900);
-		camera_edges(camera, 72, 72);
+		camera_edges(camera, 72, 72, 0);
 		EXPECT_GT(camera.tx, 0);
 		EXPECT_LT(camera.tx, 72 * 32);
 		if(x > -500)
@@ -97,7 +97,7 @@ TEST(Hd2dTest, CameraTurnsWithoutJumps)
 				{
 					Camera camera = camera_for(x, y, 0, 1600, 900);
 					camera.pitch = (28 + i * .1f) / 57.29578f;
-					camera_edges(camera, width, height);
+					camera_edges(camera, width, height, 0);
 					if(i > 0)
 					{
 						ASSERT_NEAR(camera.tx, last.tx, 32);
@@ -114,6 +114,44 @@ TEST(Hd2dTest, CameraTurnsWithoutJumps)
 					ASSERT_NEAR(v, .5f, .501f);
 				}
 			}
+}
+
+TEST(Hd2dTest, CameraHoldsHero)
+{
+	for(int size : {36, 72, 252})
+		for(int height : {400, 900, 2400})
+			for(float room : {0.4f, 0.6f, 1.f})
+				for(float hero : {16.f, 300.f, size * 16.f, size * 32.f - 16})
+				{
+					const auto limited = [size, height, room](float v)
+					{
+						Camera camera = camera_for(v, v, 0, height * 16 / 9, height);
+						camera_edges(camera, size, size, room);
+						return camera;
+					};
+					const Camera onHero = limited(hero);
+					EXPECT_NEAR(camera_held(hero, onHero.tx, hero, onHero.tx), hero, .1f);
+					EXPECT_NEAR(camera_held(hero, onHero.ty, hero, onHero.ty), hero, .1f);
+
+					// Scrolling across the map, the camera neither jumps nor moves backwards
+					float lastX = 0;
+					float lastY = 0;
+					for(int v = 0; v <= size * 32; v += 4)
+					{
+						const Camera camera = limited(v);
+						const float x = camera_held(v, camera.tx, hero, onHero.tx);
+						const float y = camera_held(v, camera.ty, hero, onHero.ty);
+						if(v > 0)
+						{
+							ASSERT_GE(x, lastX - .01f);
+							ASSERT_GE(y, lastY - .01f);
+							ASSERT_LE(x, lastX + 7);
+							ASSERT_LE(y, lastY + 7);
+						}
+						lastX = x;
+						lastY = y;
+					}
+				}
 }
 
 TEST(Hd2dTest, SettingsAreClamped)

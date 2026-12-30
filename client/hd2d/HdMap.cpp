@@ -655,7 +655,18 @@ static std::shared_ptr<hd::World> gather(IMapRendererContext & context, const Ma
 	const float cx = model.getMapViewCenter().x * scale;
 	const float cy = model.getMapViewCenter().y * scale;
 	hd::Camera camera = hd::camera_for(cx, cy, hd::land_height(w->map->land[0], cx, cy), w->rw, w->rh);
-	hd::camera_edges(camera, map.width, map.height);
+	hd::camera_edges(camera, map.width, map.height, hd::cfg.edge_room);
+	const CArmedInstance * selected = GAME->interface()->localState->getCurrentArmy(); // Hero or town
+	if(hd::cfg.hero_center && selected && selected->visitablePos().z == level)
+	{
+		const CGHeroInstance * hero = GAME->interface()->localState->getCurrentHero();
+		const CGObjectInstance * moving = hero && hero->inBoat() ? static_cast<const CGObjectInstance *>(hero->getBoat()) : selected;
+		const Point at = Point(selected->visitablePos()) * 32 + Point(16, 16) + context.objectImageOffset(moving->id, moving->anchorPos());
+		hd::Camera centred = hd::camera_for(at.x, at.y, 0, w->rw, w->rh);
+		hd::camera_edges(centred, map.width, map.height, hd::cfg.edge_room);
+		camera.tx = hd::camera_held(cx, camera.tx, at.x, centred.tx);
+		camera.ty = hd::camera_held(cy, camera.ty, at.y, centred.ty);
+	}
 	w->cx = camera.tx;
 	w->cy = camera.ty;
 
