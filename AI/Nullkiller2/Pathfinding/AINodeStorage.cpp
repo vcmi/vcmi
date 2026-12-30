@@ -312,7 +312,6 @@ std::vector<CGPathNode *> AINodeStorage::getInitialNodes()
 		}
 
 		AIPathNode * initialNode = allocated.value();
-		initialNode->queued = false;
 		initialNode->turns = actor->initialTurn;
 		initialNode->moveRemains = actor->initialMovement;
 		initialNode->danger = 0;
