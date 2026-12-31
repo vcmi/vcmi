@@ -14,8 +14,6 @@
 #include "render/Canvas.h"
 #include "render/Colors.h"
 #include "render/EFont.h"
-#include "render/IFont.h"
-#include "render/IRenderHandler.h"
 #include "../GameEngine.h"
 #include "../GameInstance.h"
 #include "../gui/TextAlignment.h"
@@ -89,20 +87,18 @@ void CResDataBar::showAll(Canvas & to)
 	CIntObject::showAll(to);
 
 	//TODO: all this should be labels, but they require proper text update on change
-	// Keep the original small-font row centered when the user scales text.
 	constexpr int rowHeight = 16;
-	const int lineHeight = ENGINE->renderHandler().loadFont(FONT_SMALL)->getLineHeight();
-	const Point origin = pos.topLeft() + Point(0, rowHeight / 2 - lineHeight / 2);
+	const Point origin = pos.topLeft() + Point(0, rowHeight / 2);
 
 	for (auto & entry : resourcePositions)
 	{
 		std::string text = std::to_string(GAME->interface()->cb->getResourceAmount(entry.first));
 
-		to.drawText(origin + entry.second, FONT_SMALL, Colors::WHITE, ETextAlignment::TOPLEFT, text);
+		to.drawText(origin + entry.second, FONT_SMALL, Colors::WHITE, ETextAlignment::CENTERLEFT, text);
 	}
 
 	if (datePosition)
-		to.drawText(origin + *datePosition, FONT_SMALL, Colors::WHITE, ETextAlignment::TOPLEFT, buildDateString());
+		to.drawText(origin + *datePosition, FONT_SMALL, Colors::WHITE, ETextAlignment::CENTERLEFT, buildDateString());
 }
 
 void CResDataBar::setPlayerColor(PlayerColor player)
