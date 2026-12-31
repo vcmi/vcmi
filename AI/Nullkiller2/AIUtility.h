@@ -208,8 +208,6 @@ uint64_t timeElapsed(std::chrono::time_point<std::chrono::high_resolution_clock>
 // todo: move to obj manager
 bool shouldVisit(const Nullkiller * aiNk, const CGHeroInstance * hero, const CGObjectInstance * obj);
 int getDuplicatingSlots(const CArmedInstance * army);
-/// Weakest stack of a full army that is worth less than given recruits, or invalid slot if there is none
-SlotID findStackToReplace(const CCreatureSet & army, const CreatureID & recruit, int count);
 const CGObjectInstance * findObjectOfType(const std::vector<const CGObjectInstance *> & objects, Obj type);
 /// True if this is the only hero of a player that has no towns left
 bool isSoleNoTownHero(const CGHeroInstance * hero, const Nullkiller * aiNk);

@@ -14,7 +14,6 @@
 #include "Goals/Goals.h"
 
 #include "../../lib/UnlockGuard.h"
-#include "../../lib/battle/CombatValue.h"
 #include "../../lib/CConfigHandler.h"
 #include "../../lib/CPlayerState.h"
 #include "../../lib/entities/artifact/CArtifact.h"
@@ -666,17 +665,6 @@ int getDuplicatingSlots(const CArmedInstance * army)
 	return duplicatingSlots;
 }
 
-SlotID findStackToReplace(const CCreatureSet & army, const CreatureID & recruit, int count)
-{
-	const auto weakest = std::ranges::min_element(army.Slots(), {}, [](const auto & slot)
-	{
-		return slot.second->estimateCombatValue();
-	});
-	const uint64_t recruitsValue = LIBRARY->creh->getCombatValue().getAIValue(recruit.toCreature()) * static_cast<uint64_t>(count);
-
-	return weakest->second->estimateCombatValue() < recruitsValue ? weakest->first : SlotID();
-}
-
 // todo: move to obj manager
 bool shouldVisit(const Nullkiller * aiNk, const CGHeroInstance * hero, const CGObjectInstance * obj)
 {
@@ -749,7 +737,7 @@ bool shouldVisit(const Nullkiller * aiNk, const CGHeroInstance * hero, const CGO
 				return true;
 
 			// level 1 creatures are added without a recruitment window, and only into a free slot
-			if(recruit.toCreature()->getLevel() != 1 && findStackToReplace(*hero, recruit, affordable).validSlot())
+			if(recruit.toCreature()->getLevel() != 1 && aiNk->armyManager->findStackToReplace(*hero, recruit, affordable).validSlot())
 				return true;
 		}
 

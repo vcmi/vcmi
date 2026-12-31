@@ -1148,7 +1148,7 @@ void AIGateway::recruitCreatures(const CGDwelling * d, const CArmedInstance * re
 				if(d->ID == Obj::TOWN)
 					continue;
 
-				const SlotID replaced = findStackToReplace(*recruiter, creID, count);
+				const SlotID replaced = nullkiller->armyManager->findStackToReplace(*recruiter, creID, count);
 				if(!replaced.validSlot())
 					continue;
 

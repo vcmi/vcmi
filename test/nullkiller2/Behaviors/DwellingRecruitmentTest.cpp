@@ -63,7 +63,7 @@ class Nullkiller2_Behaviors_DwellingRecruitment : public NullkillerTest
 {
 protected:
 	/// Hero without free slots and own dwelling with five dragons; the second stack is the weakest one
-	void startGame(uint16_t weakestCount = 1, uint16_t otherCount = 1000)
+	void startGame(uint16_t weakestCount = 1, uint16_t otherCount = 100)
 	{
 		TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
 		builder
@@ -135,17 +135,29 @@ TEST_F(Nullkiller2_Behaviors_DwellingRecruitment, fullArmyKeepsStacksWorthMoreTh
 	EXPECT_TRUE(client.recruited.empty());
 }
 
+TEST_F(Nullkiller2_Behaviors_DwellingRecruitment, fullArmyKeepsMoraleInsteadOfFewRecruits)
+{
+	ASSERT_NO_FATAL_FAILURE(startGame(1, 1000));
+	setFunds(2);
+
+	EXPECT_FALSE(shouldVisitDwelling()) << "dragons are worth more than the pikeman, but less than morale of an army of one faction";
+	gateway->recruitCreatures(dwelling, hero);
+
+	EXPECT_TRUE(client.dismissed.empty());
+	EXPECT_TRUE(client.recruited.empty());
+}
+
 TEST_F(Nullkiller2_Behaviors_DwellingRecruitment, creaturesBoughtDuringVisitAreNotDismissed)
 {
 	ASSERT_NO_FATAL_FAILURE(startGame());
 	setFunds(10);
-	const CreatureID dwarf(16);
-	dwelling->creatures = {{5, {dwarf}}, {5, {DRAGON}}};
+	const CreatureID royalGriffin(5);
+	dwelling->creatures = {{5, {royalGriffin}}, {5, {DRAGON}}};
 
 	gateway->recruitCreatures(dwelling, hero);
 
 	EXPECT_EQ(client.dismissed, std::vector<SlotID>{SlotID(1)});
-	EXPECT_EQ(client.recruited, (std::vector<std::pair<CreatureID, int>>{{DRAGON, 5}})) << "dwarves would take the only slot worth replacing";
+	EXPECT_EQ(client.recruited, (std::vector<std::pair<CreatureID, int>>{{DRAGON, 5}})) << "griffins would take the only slot worth replacing";
 }
 
 // level 1 creatures are added without a recruitment window, so no stack is dismissed for them
