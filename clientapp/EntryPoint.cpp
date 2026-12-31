@@ -44,6 +44,11 @@
 #include <boost/program_options.hpp>
 #include <vstd/StringUtils.h>
 
+#ifdef VCMI_WINDOWS
+#include <windows.h>
+#include <shellapi.h>
+#endif
+
 #ifdef VCMI_SDL3
 // SDL_main.h is header-only in SDL3 and emits the platform entry point here.
 // When VCMI supplies its own wmain() below, SDL must not generate one.
@@ -98,6 +103,20 @@ static void init(GameLibrary & library)
 	//ClientCommandManager commandController;
 	//commandController.processCommand("translate maps", false);
 }
+
+#ifdef VCMI_WINDOWS
+/// Arguments after program name, in UTF-8. Narrow argv uses ANSI codepage, which can not hold every map name
+static std::vector<std::string> getCommandLineArguments()
+{
+	int count = 0;
+	LPWSTR * arguments = CommandLineToArgvW(GetCommandLineW(), &count);
+	std::vector<std::string> result;
+	for(int i = 1; i < count; ++i)
+		result.push_back(TextOperations::filesystemPathToUtf8(arguments[i]));
+	LocalFree(arguments);
+	return result;
+}
+#endif
 
 static void prog_version()
 {
@@ -175,7 +194,11 @@ int main(int argc, char * argv[])
 	{
 		try
 		{
+#ifdef VCMI_WINDOWS
+			po::store(po::command_line_parser(getCommandLineArguments()).options(opts).style(po_style::unix_style|po_style::case_insensitive).run(), vm);
+#else
 			po::store(po::parse_command_line(argc, argv, opts, po_style::unix_style|po_style::case_insensitive), vm);
+#endif
 		}
 		catch(boost::program_options::error &e)
 		{
@@ -211,7 +234,7 @@ int main(int argc, char * argv[])
 	setThreadNameLoggingOnly("MainGUI");
 	boost::filesystem::path logPath = VCMIDirs::get().userLogsPath() / "VCMI_Client_log.txt";
 	if(vm.count("logLocation"))
-		logPath = vm["logLocation"].as<std::string>() + "/VCMI_Client_log.txt";
+		logPath = TextOperations::Utf8TofilesystemPath(vm["logLocation"].as<std::string>()) / "VCMI_Client_log.txt";
 
 #ifndef VCMI_IOS
 

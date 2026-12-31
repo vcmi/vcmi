@@ -1598,8 +1598,7 @@ Warning: levels cannot be removed once added.</source>
         <source>
 
 Do you want to do that now ?</source>
-        <translation type="unfinished">
-
+        <translation>
 
 지금 실행하시겠습니까?</translation>
     </message>
@@ -5319,7 +5318,7 @@ Guard: %3</source>
     <message>
         <location filename="../validator.cpp" line="336"/>
         <source>The map is valid and has no issues.</source>
-        <translation type="unfinished">맵이 유효하며 문제가 없습니다</translation>
+        <translation>맵이 유효하며 문제가 없습니다.</translation>
     </message>
     <message>
         <location filename="../validator.cpp" line="281"/>

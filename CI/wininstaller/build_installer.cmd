@@ -4,7 +4,7 @@ setlocal enabledelayedexpansion
 cls
 
 REM Define variables dynamically relative to the normalized base directory
-set "AppVersion=1.7.0"
+set "AppVersion=1.8.1"
 set "AppBuild="
 set "InstallerArch=x64compatible"
 set "VCMIFolder=VCMI"

@@ -33,14 +33,15 @@
 
 MetaString CGCreature::getHoverText(PlayerColor player) const
 {
+	MetaString ms;
+
+	// monster stays on the map without army after losing a battle or joining a hero, until the visit ends
 	if(stacks.empty())
 	{
-		//should not happen...
-		logGlobal->error("Invalid stack at tile %s: subID=%d; id=%d", anchorPos().toString(), getCreature(), id.getNum());
-		return MetaString::createFromRawString("INVALID_STACK");
+		ms.appendNamePlural(getCreatureID());
+		return ms;
 	}
 
-	MetaString ms;
 	CCreature::CreatureQuantityId monsterQuantityId = stacks.begin()->second->getQuantityID();
 	int quantityTextIndex = 172 + 3 * (int)monsterQuantityId;
 	if(settings["gameTweaks"]["numericCreaturesQuantities"].Bool())
@@ -55,7 +56,7 @@ MetaString CGCreature::getHoverText(PlayerColor player) const
 
 MetaString CGCreature::getHoverText(const CGHeroInstance * hero) const
 {
-	if(hero->hasVisions(this, BonusCustomSubtype::visionsMonsters))
+	if(!stacks.empty() && hero->hasVisions(this, BonusCustomSubtype::visionsMonsters))
 	{
 		MetaString ms;
 		ms.appendNumber(stacks.begin()->second->getCount());
@@ -85,7 +86,7 @@ MetaString CGCreature::getMonsterLevelText() const
 MetaString CGCreature::getPopupText(const CGHeroInstance * hero) const
 {
 	MetaString hoverName;
-	if(hero->hasVisions(this, BonusCustomSubtype::visionsMonsters))
+	if(!stacks.empty() && hero->hasVisions(this, BonusCustomSubtype::visionsMonsters))
 	{
 		MetaString ms;
 		ms.append(getHoverText(hero));

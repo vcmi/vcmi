@@ -185,6 +185,7 @@ set(test_SRCS
 		server/ArmyManagementTest.cpp
 		server/NeutralTownEventsTest.cpp
 		server/TavernRumorsTest.cpp
+		server/TurnStartSaveTest.cpp
 
 		texts/TextOperationsTest.cpp
 

@@ -563,6 +563,9 @@ void ApplyOnServerNetPackVisitor::visitLobbyNextCampaignScenario(LobbyNextCampai
 	if(!campaign || !campaign->currentScenario() || !campaign->isConquered(*campaign->currentScenario()) || campaign->isCampaignFinished())
 	{
 		logNetwork->error("Rejecting next campaign scenario: current scenario is not won or campaign is finished");
+		// game of the host is already destroyed, so the session can not continue
+		connection->getConnection()->close();
+		srv.clientDisconnected(connection);
 		result = false;
 		return;
 	}

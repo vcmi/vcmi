@@ -95,6 +95,7 @@ private:
 	std::shared_ptr<MapProxy> mapProxy;
 
 	Zones zones;
+	mutable std::mutex zoneCountMutex; // towns are registered by zones that are filled in parallel
 	std::map<FactionID, ui32> zonesPerFaction;
 	ui32 zonesTotal; //zones that have their main town only
 	const CMapGenOptions& mapGenOptions;

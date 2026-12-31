@@ -359,8 +359,9 @@ void Canvas::drawScaled(const Canvas & image, const Point & pos, const Point & t
 		return;
 	}
 
+	SDL_Rect sourceRect = CSDL_Ext::toSDL(image.renderArea);
 	SDL_Rect targetRect = CSDL_Ext::toSDL(targetArea);
-	SDL_BlitSurfaceScaled(image.surface, nullptr, surface, &targetRect, SDL_SCALEMODE_NEAREST);
+	SDL_BlitSurfaceScaled(image.surface, &sourceRect, surface, &targetRect, SDL_SCALEMODE_NEAREST);
 }
 
 void Canvas::drawPoint(const Point & dest, const ColorRGBA & color)

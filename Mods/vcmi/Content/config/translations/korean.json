@@ -1,1 +1,12 @@
-{}
+{
+	"artifact.core.orbOfVulnerability.bonus.noResistance": "{취약의 보주}\n전장에 있는 모든 유닛의 기본 마법 저항력을 무효화합니다.",
+	"core.bonus.ADDITIONAL_ATTACK.description": "{추가 공격}\n이 유닛은 ${val}회 추가로 공격할 수 있습니다.",
+	"vcmi.controllerPrompt.attack": "공격",
+	"vcmi.controllerPrompt.attackDirection": "공격 방향",
+	"vcmi.controllerPrompt.cancel": "취소",
+	"vcmi.controllerPrompt.cursorMode": "커서 모드",
+	"vcmi.controllerPrompt.inspect": "정보 보기",
+	"vcmi.controllerPrompt.move": "이동",
+	"vcmi.controllerPrompt.quickInspect": "빠른 정보 보기",
+	"vcmi.controllerPrompt.shoot": "발사"
+}

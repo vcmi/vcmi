@@ -26,6 +26,12 @@ True if the spell targets all valid targets simultaneously.
 
 - returns `boolean`
 
+### requiresClearTiles
+
+True if the spell can only target hexes free of units and obstacles.
+
+- returns `boolean`
+
 ### alwaysHitFirstTarget
 
 True if the first selected target is always considered hit, ignoring magic resistance.

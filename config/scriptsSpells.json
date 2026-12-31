@@ -243,7 +243,8 @@
 				"ignoreImmunity" : { "type" : "boolean" },
 				"chainLength" : { "type" : "number" },
 				"isWallPassable" : { "type" : "boolean" },
-				"isMoatPassable" : { "type" : "boolean" }
+				"isMoatPassable" : { "type" : "boolean" },
+				"triggerObstacles" : { "type" : "boolean" }
 			},
 			"additionalProperties" : false
 		}

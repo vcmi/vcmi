@@ -18,6 +18,7 @@
 
 enum class MouseButton;
 struct SDL_TouchFingerEvent;
+union SDL_Event;
 
 /// Enumeration that describes current state of gesture recognition
 enum class TouchState
@@ -135,6 +136,9 @@ class InputSourceTouch
 
 public:
 	InputSourceTouch();
+
+	/// Converts touch event from normalized window to normalized interface coordinates. Ignores any other event.
+	static void convertToInterfaceCoordinates(SDL_Event & event);
 
 	void handleEventFingerMotion(const SDL_TouchFingerEvent & current);
 	void handleEventFingerDown(const SDL_TouchFingerEvent & current);

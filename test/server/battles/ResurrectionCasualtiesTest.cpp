@@ -84,3 +84,27 @@ TEST_F(ResurrectionCasualtiesTest, ResurrectedUnitsDieWhenOtherStackSurvives)
 	EXPECT_TRUE(attackerSideHero->slotEmpty(SlotID(0)));
 	EXPECT_EQ(attackerSideHero->getStackCount(SlotID(1)), 10);
 }
+
+TEST_F(ResurrectionCasualtiesTest, ResurrectedCommanderSurvivesWhenNothingElseIsLeft)
+{
+	overrideSettingBeforeInit(EGameSettings::MODULE_COMMANDERS, true);
+	startGame();
+	attackerSideHero->setCreature(SlotID(0), first, 10);
+	ASSERT_NE(attackerSideHero->getCommander(), nullptr);
+	teachSpell(attackerSideHero, SpellID::RESURRECTION);
+	startBattle();
+
+	const CStack * commander = nullptr;
+	for(const auto & unit : battle()->stacks)
+		if(unit->unitSide() == BattleSide::ATTACKER && unit->unitSlot() == SlotID::COMMANDER_SLOT_PLACEHOLDER)
+			commander = unit.get();
+	ASSERT_NE(commander, nullptr);
+
+	auto * stack = findStack(first);
+	injure(stack, stack->getAvailableHealth());
+	killAndResurrect(commander);
+	applyCasualties();
+
+	EXPECT_EQ(attackerSideHero->stacksCount(), 0);
+	EXPECT_TRUE(attackerSideHero->getCommander()->alive);
+}

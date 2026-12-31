@@ -10,6 +10,7 @@
 #pragma once
 
 #include "abstractsettings.h"
+#include "../../lib/mapping/MapDifficulty.h"
 
 namespace Ui {
 class EventSettings;
@@ -18,9 +19,13 @@ class EventSettings;
 QString toQString(const PlayerColor & player);
 QVariant toVariant(const TResources & resources);
 QVariant toVariant(const std::set<PlayerColor> & players);
+QVariant toVariant(const MapDifficultySet & difficulties);
+QVariant toVariant(std::vector<ObjectInstanceID> objects);
 
 TResources resourcesFromVariant(const QVariant & v);
 std::set<PlayerColor> playersFromVariant(const QVariant & v);
+MapDifficultySet difficultiesFromVariant(const QVariant & v);
+std::vector<ObjectInstanceID> deletedObjectsIdsFromVariant(const QVariant & v);
 
 class EventSettings : public AbstractSettings
 {

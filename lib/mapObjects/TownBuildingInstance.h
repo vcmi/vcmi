@@ -59,6 +59,7 @@ class TownRewardableBuildingInstance : public TownBuildingInstance, public Rewar
 	bool wasVisited(PlayerColor player) const override;
 	void markAsVisited(IGameEventCallback & gameEvents, const CGHeroInstance * hero) const override;
 	void markAsScouted(IGameEventCallback & gameEvents, const CGHeroInstance * hero) const override;
+	bool isVisitedDeliberately() const override;
 public:
 	void setProperty(ObjProperty what, ObjPropertyID identifier) override;
 	void onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const override;

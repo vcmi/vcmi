@@ -17,6 +17,7 @@
 #include "../../lib/mapObjects/TownBuildingInstance.h"
 #include "../../lib/networkPacks/PacksForClient.h"
 #include "../CGameHandler.h"
+#include "../processors/TurnOrderProcessor.h"
 #include "../processors/NewTurnProcessor.h"
 #include "ActivityProcessor.h"
 
@@ -79,6 +80,7 @@ void MapObjectVisitActivity::startVisit()
 
 	// The object continues from here. A dialog or battle that it starts is pushed on top
 	// of this routine, which resumes once that child is done.
+	object->onVisitStarted(*gh);
 	std::string scriptHandler = object->getVisitScriptHandler();
 	auto * dispatcher = gh->gameState().getMapEventDispatcher();
 
@@ -236,6 +238,7 @@ StepResult TurnStartRoutine::advance()
 
 	// Set in advance, since advance() is called again after a dialog opened by an event
 	eventsHandled = true;
+	gh->turnOrder->onTurnStartEventsStarted(getPlayers().front());
 	gh->newTurnProcessor->handleTurnStartEvents(getPlayers().front());
 	return StepResult::Continue;
 }

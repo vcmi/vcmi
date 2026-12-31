@@ -17,6 +17,7 @@
 #include "../../lib/GameLibrary.h"
 #include "../../lib/json/JsonBonus.h"
 #include "../../lib/modding/IdentifierResolver.h"
+#include "../../lib/modding/IdentifierStorage.h"
 #include "../../lib/modding/ModScope.h"
 
 namespace test
@@ -378,6 +379,25 @@ TEST(BonusValueTypeTest, AtLeastAndAtMostBounds)
 	EXPECT_EQ(total({parse(3, "AT_LEAST"), parse(7, "AT_MOST")}), 5);
 	EXPECT_EQ(total({parse(3, "AT_LEAST"), parse(6, "AT_MOST")}), 4);
 	EXPECT_EQ(total({parse(8, "AT_LEAST"), parse(4, "AT_MOST")}), 4);
+}
+
+TEST(BonusLimiterTest, RetiredBonusInLimiterIsConverted)
+{
+	JsonNode json;
+	json["type"].String() = "HAS_ANOTHER_BONUS_LIMITER";
+	json["parameters"].Vector().emplace_back("LIFE_DRAIN");
+	json.setModScope(ModScope::scopeGame());
+
+	InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+	auto limiter = std::dynamic_pointer_cast<const HasAnotherBonusLimiter>(JsonUtils::parseLimiter(json, resolver));
+	ASSERT_TRUE(limiter);
+
+	auto lifeDrain = LIBRARY->identifiers()->getIdentifier(ModScope::scopeBuiltin(), "script", "lifeDrain", true);
+	ASSERT_TRUE(lifeDrain.has_value());
+
+	EXPECT_EQ(limiter->type, BonusType::BATTLE_EVENT_TRIGGER);
+	EXPECT_TRUE(limiter->isSubtypeRelevant);
+	EXPECT_EQ(limiter->subtype.getNum(), *lifeDrain);
 }
 
 }

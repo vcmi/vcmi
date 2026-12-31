@@ -20,6 +20,7 @@
 #include "gui/EventDispatcher.h"
 #include "gui/MouseButton.h"
 #include "gui/WindowHandler.h"
+#include "../render/GpuResources.h"
 #include "../render/IScreenHandler.h"
 
 #if defined(VCMI_ANDROID)
@@ -30,6 +31,7 @@
 
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_hints.h>
+#include <SDL3/SDL_render.h>
 #include <SDL3/SDL_timer.h>
 #include <SDL3/SDL_touch.h>
 
@@ -71,6 +73,29 @@ InputSourceTouch::InputSourceTouch()
 	// both pen mirrors stay on, InputHandler picks one per event so a tap does not arrive twice
 	SDL_SetHint(SDL_HINT_PEN_MOUSE_EVENTS, "1");
 	SDL_SetHint(SDL_HINT_PEN_TOUCH_EVENTS, "1");
+}
+
+void InputSourceTouch::convertToInterfaceCoordinates(SDL_Event & event)
+{
+	if(GpuResources::get().renderer() == nullptr)
+		return;
+
+	switch(event.type)
+	{
+		case SDL_EVENT_FINGER_MOTION:
+		case SDL_EVENT_FINGER_DOWN:
+		case SDL_EVENT_FINGER_UP:
+		{
+			Point interfaceSize = ENGINE->screenDimensions() * ENGINE->screenHandler().getScalingFactor();
+			SDL_ConvertEventToRenderCoordinates(GpuResources::get().renderer(), &event);
+
+			event.tfinger.x /= interfaceSize.x;
+			event.tfinger.y /= interfaceSize.y;
+			event.tfinger.dx /= interfaceSize.x;
+			event.tfinger.dy /= interfaceSize.y;
+			break;
+		}
+	}
 }
 
 void InputSourceTouch::handleEventFingerMotion(const SDL_TouchFingerEvent & tfinger)
@@ -389,8 +414,15 @@ void InputSourceTouch::emitPinchEvent(const SDL_TouchFingerEvent & tfinger)
 
 		if (finger && finger->id != tfinger.fingerID)
 		{
-			otherX = finger->x * ENGINE->screenDimensions().x;
-			otherY = finger->y * ENGINE->screenDimensions().y;
+			// SDL_GetTouchFingers returns coordinates relative to window
+			SDL_Event other{};
+			other.type = SDL_EVENT_FINGER_MOTION;
+			other.tfinger.x = finger->x;
+			other.tfinger.y = finger->y;
+			convertToInterfaceCoordinates(other);
+
+			otherX = other.tfinger.x * ENGINE->screenDimensions().x;
+			otherY = other.tfinger.y * ENGINE->screenDimensions().y;
 			otherFingerFound = true;
 			break;
 		}

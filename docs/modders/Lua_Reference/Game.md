@@ -105,6 +105,15 @@ Tells whether the given player destroyed the given map object.
 
 - returns `boolean` — True when that player destroyed the object.
 
+### playerDestroyedObjectById
+
+Tells whether the given player destroyed the map object with the given id.
+
+- param `player`: `integer` — Player to check.
+- param `target`: `integer` — Id of the map object to check, as returned by MapSetup:getObjectId. An id stays valid after the object is removed.
+
+- returns `boolean` — True when that player destroyed the object.
+
 ### getObjectByName
 
 Looks up a map object by its instance name.

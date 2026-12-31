@@ -376,18 +376,20 @@ float RmgMap::getNearestObjectDistance(const int3 &tile) const
 
 void RmgMap::registerZone(FactionID faction)
 {
-	//FIXME: Protect with lock guard?
+	std::lock_guard lock(zoneCountMutex);
 	zonesPerFaction[faction]++;
 	zonesTotal++;
 }
 
 ui32 RmgMap::getZoneCount(FactionID faction)
 {
+	std::lock_guard lock(zoneCountMutex);
 	return zonesPerFaction[faction];
 }
 
 ui32 RmgMap::getTotalZoneCount() const
 {
+	std::lock_guard lock(zoneCountMutex);
 	return zonesTotal;
 }
 
