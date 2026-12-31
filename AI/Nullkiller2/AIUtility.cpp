@@ -171,7 +171,7 @@ bool isSafeToVisit(const CGHeroInstance * h, uint64_t dangerStrength, float safe
 	return isSafeToVisit(h, h, dangerStrength, safeAttackRatio);
 }
 
-bool isObjectRemovable(const CGObjectInstance * obj)
+bool isObjectRemovable(const Nullkiller * aiNk, const CGObjectInstance * obj)
 {
 	//FIXME: move logic to object property!
 	switch (obj->ID)
@@ -183,12 +183,14 @@ bool isObjectRemovable(const CGObjectInstance * obj)
 	case Obj::ARTIFACT:
 	case Obj::BORDERGUARD:
 	case Obj::FLOTSAM:
-	case Obj::PANDORAS_BOX:
 	case Obj::OCEAN_BOTTLE:
 	case Obj::SEA_CHEST:
 	case Obj::SHIPWRECK_SURVIVOR:
 	case Obj::SPELL_SCROLL:
 		return true;
+	case Obj::PANDORAS_BOX:
+		// map script may keep the box after a visit, e.g. if it is meant for human players only
+		return obj->getVisitScriptHandler().empty() || !aiNk->memory->wasVisited(obj);
 	default:
 		return false;
 	}
