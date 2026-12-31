@@ -119,10 +119,15 @@ public:
 		const CGObjectInstance * upgrader,
 		const TResources & availableResources) const override;
 
+	/// Weakest stack of a full army whose replacement with given recruits makes the army stronger, or invalid slot if army is better as it is
+	SlotID findStackToReplace(const CCreatureSet & army, const CreatureID & recruit, int count) const;
+
 	/// True if the army takes every creature type of the source, leaving the source empty
 	static bool takesWholeSource(const CCreatureSet * source, const std::vector<SlotInfo> & army);
 
 private:
+	/// AI value of all stacks, adjusted by the chance of good or bad morale
+	uint64_t evaluateArmyStrength(const CCreatureSet & army) const;
 	std::vector<SlotInfo> convertToSlots(const CCreatureSet * army) const;
 	std::vector<StackUpgradeInfo> getPossibleUpgrades(const CCreatureSet * army, const CGObjectInstance * upgrader) const;
 	std::vector<StackUpgradeInfo> getHillFortUpgrades(const CCreatureSet * army) const;

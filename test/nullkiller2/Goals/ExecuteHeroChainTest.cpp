@@ -10,6 +10,7 @@
 
 #include "AI/Nullkiller2/AIGateway.h"
 #include "AI/Nullkiller2/Goals/ExecuteHeroChain.h"
+#include "AI/Nullkiller2/Pathfinding/Actions/BattleAction.h"
 
 #include "mock/GameHandlerTestClient.h"
 #include "mock/TinyH3MBuilder.h"
@@ -134,19 +135,27 @@ TEST_F(ExecuteHeroChainMovementTest, multiTurnNodeLocksHeroWithoutMovementPoints
 	ASSERT_NE(hero, nullptr);
 	hero->setMovementPoints(10); // not enough for a single step
 
-	MoveCountingClient client(gameState(), PLAYER);
-	auto gateway = makeGateway(PLAYER, &client);
+	const int3 destination(20, 5, 0);
+	const std::shared_ptr<const NK2AI::SpecialAction> battle = std::make_shared<NK2AI::AIPathfinding::BattleAction>(destination);
 
-	auto node = pathNode(*hero, int3(20, 5, 0));
-	node.turns = 1;
+	for(const auto & action : {std::shared_ptr<const NK2AI::SpecialAction>(), battle})
+	{
+		SCOPED_TRACE(action ? "battle" : "movement");
+		MoveCountingClient client(gameState(), PLAYER);
+		auto gateway = makeGateway(PLAYER, &client);
 
-	NK2AI::AIPath path;
-	path.targetHero = hero;
-	path.heroArmy = hero;
-	path.chainMask = 1;
-	path.nodes.push_back(node);
+		auto node = pathNode(*hero, destination);
+		node.turns = 1;
+		node.specialAction = action;
 
-	EXPECT_NO_THROW(NK2AI::Goals::ExecuteHeroChain(path).accept(gateway.get()));
-	EXPECT_TRUE(gateway->nullkiller->isHeroLocked(hero)) << "the hero must wait for the next turn instead of failing the route";
-	EXPECT_EQ(client.movementRequests, 0);
+		NK2AI::AIPath path;
+		path.targetHero = hero;
+		path.heroArmy = hero;
+		path.chainMask = 1;
+		path.nodes.push_back(node);
+
+		EXPECT_NO_THROW(NK2AI::Goals::ExecuteHeroChain(path).accept(gateway.get()));
+		EXPECT_TRUE(gateway->nullkiller->isHeroLocked(hero)) << "the hero must wait for the next turn instead of failing the route";
+		EXPECT_EQ(client.movementRequests, 0);
+	}
 }

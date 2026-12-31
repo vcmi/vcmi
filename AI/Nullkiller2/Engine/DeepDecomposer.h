@@ -38,6 +38,9 @@ public:
 	void decompose(Goals::TGoalVec & results, Goals::TSubgoal behavior, int depthLimit);
 
 private:
+	/// Adds goal to the next depth, keeping only the cheapest route to each intermediate goal
+	void addAbstractGoal(Goals::TGoalVec & nextGoals, const Goals::TSubgoal & subgoal);
+	float getMovementCost(const Goals::TSubgoal & goal) const;
 	Goals::TSubgoal aggregateGoals(int startDepth, Goals::TSubgoal last);
 	Goals::TSubgoal unwrapComposition(Goals::TSubgoal goal);
 	bool isCompositionLoop(Goals::TSubgoal goal);

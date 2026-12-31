@@ -66,6 +66,9 @@ public:
 	using ScriptingApiName = CGHeroInstance;
 
 private:
+	/// Takes settings of this hero type from the instance customized in map header, unless map object overrides them
+	void adoptPredefinedSettings(CMap & map, CGHeroInstance & predefined);
+
 	// We serialize heroes into JSON for crossover
 	friend class CampaignState;
 	friend class CMapLoaderH3M;

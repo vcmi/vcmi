@@ -106,6 +106,8 @@ public:
 	virtual int3 bestLocation() const; //returns location where the boat should be placed
 	/// Location where the boat would be placed if the object stood at the given position
 	int3 bestLocationFrom(const int3 & origin) const;
+	/// True if a tile that already has a boat or a hero on it is still the boat location
+	virtual bool allowsOccupiedLocation() const { return false; }
 
 	enum EGeneratorState {GOOD, BOAT_ALREADY_BUILT, TILE_BLOCKED, NO_WATER, UNKNOWN};
 	virtual EGeneratorState shipyardStatus() const;
@@ -115,6 +117,8 @@ public:
 class DLL_LINKAGE IShipyard : public IBoatGenerator
 {
 public:
+	/// Shipyard with a boat or a hero on this tile is reported as BOAT_ALREADY_BUILT
+	bool allowsOccupiedLocation() const override { return true; }
 	virtual void getBoatCost(ResourceSet & cost) const;
 	virtual std::string getShipyardDialogTitleTextID() const = 0;
 	virtual std::string getShipyardBuildButtonTooltipTextID() const = 0;

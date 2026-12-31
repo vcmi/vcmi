@@ -89,7 +89,8 @@ void AIMemory::markObjectVisited(const CGObjectInstance * obj)
 		return;
 
 	// first visit only reveals the quest, the object stays a target until the quest is completed
-	if(obj->asQuestSource())
+	// unless its condition is hidden in the map script, then there is no way to tell when to return
+	if(obj->asQuestSource() && obj->getVisitScriptHandler().empty())
 		return;
 
 	alreadyVisited.insert(obj->id);
@@ -349,6 +350,48 @@ void AIMemory::saveOneWayPortalState(JsonNode & destination) const
 		value["hero"].Integer() = hero.getNum();
 		saveObjectSet(value["entrances"], entrances);
 		destination["unreturnedEntrances"].Vector().push_back(std::move(value));
+	}
+}
+
+void AIMemory::rememberHiddenGuard(const int3 & tile, uint64_t strength)
+{
+	hiddenGuards[tile] = strength;
+}
+
+void AIMemory::forgetHiddenGuard(const int3 & tile)
+{
+	hiddenGuards.erase(tile);
+}
+
+uint64_t AIMemory::getHiddenGuardStrength(const int3 & tile) const
+{
+	const auto guard = hiddenGuards.find(tile);
+	return guard != hiddenGuards.end() ? guard->second : 0;
+}
+
+void AIMemory::loadHiddenGuards(const JsonNode & source)
+{
+	hiddenGuards.clear();
+
+	for(const auto & value : source.Vector())
+	{
+		const int3 tile(value["x"].Integer(), value["y"].Integer(), value["z"].Integer());
+		hiddenGuards[tile] = value["strength"].Integer();
+	}
+}
+
+void AIMemory::saveHiddenGuards(JsonNode & destination) const
+{
+	destination.clear();
+
+	for(const auto & [tile, strength] : hiddenGuards)
+	{
+		JsonNode value;
+		value["x"].Integer() = tile.x;
+		value["y"].Integer() = tile.y;
+		value["z"].Integer() = tile.z;
+		value["strength"].Integer() = strength;
+		destination.Vector().push_back(std::move(value));
 	}
 }
 

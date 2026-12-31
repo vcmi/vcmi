@@ -207,6 +207,10 @@ bool OpenWindowActivity::blocksPack(const CPackForServer * pack) const
 		// If hero has no free slots, he might get some stacks merged automatically
 		if(dynamic_cast<const ArrangeStacks*>(pack) != nullptr)
 			return false;
+
+		// or dismiss a stack to make room for recruits
+		if(dynamic_cast<const DisbandCreature*>(pack) != nullptr)
+			return false;
 	}
 
 	if (mode == EOpenWindowMode::TAVERN_WINDOW)

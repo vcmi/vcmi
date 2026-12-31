@@ -179,7 +179,8 @@ public:
 	bool canRetreatFromBattle(const BattleID & battleID, const CGHeroInstance * hero) const;
 
 	void makeTurn();
-	void saveOneWayPortalState();
+	/// Stores the part of AI memory that can not be restored from the map after loading a save
+	void saveMemory();
 
 	void buildArmyIn(const CGTownInstance * t);
 	void endTurn();

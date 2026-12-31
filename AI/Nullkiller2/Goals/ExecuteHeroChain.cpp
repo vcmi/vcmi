@@ -11,6 +11,7 @@
 #include "ExecuteHeroChain.h"
 #include "../AIGateway.h"
 #include "../Engine/Nullkiller.h"
+#include "../Pathfinding/Actions/BattleAction.h"
 #include "../Pathfinding/Actions/BoatActions.h"
 #include "../Pathfinding/Actions/DimensionDoorAction.h"
 #include "../Pathfinding/Actions/QuestAction.h"
@@ -252,7 +253,12 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 			{
 				aiGw->nullkiller->setActive(hero, node->coord);
 
-				if(node->specialAction)
+				// battle or quest visit of a later day is only approached today, like any other node
+				const bool isLaterVisit = node->turns > 0 && !node->actionIsBlocked
+					&& (dynamic_cast<const AIPathfinding::BattleAction *>(node->specialAction.get())
+						|| dynamic_cast<const AIPathfinding::QuestAction *>(node->specialAction.get()));
+
+				if(node->specialAction && !isLaterVisit)
 				{
 					if(node->actionIsBlocked)
 					{
@@ -283,7 +289,7 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 					if(node->coord == heroPtr->visitablePos())
 						continue;
 				}
-				else if(i > 0 && aiGw->nullkiller->isObjectGraphAllowed())
+				else if(!node->specialAction && i > 0 && aiGw->nullkiller->isObjectGraphAllowed())
 				{
 					auto chainMask = i < chainPath.nodes.size() - 1 ? chainPath.nodes[i + 1].chainMask : node->chainMask;
 
@@ -394,7 +400,14 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 
 								// e.g. quest guard that is still closed or own hero standing on a teleport exit
 								if(aiGw->nullkiller->repeatsIdleInteraction(hero, node->coord))
+								{
+									// army exchange never moves the hero, so a repeated one is not an error
+									const auto * occupant = aiGw->cc->getTopObj(node->coord);
+									if(occupant && occupant->ID == Obj::HERO && occupant->getOwner() == aiGw->playerID)
+										throw unreachableTargetException("Heroes have already met this turn.");
+
 									throw cannotFulfillGoalException("Repeated interaction did not move the hero.");
+								}
 
 								// picked up resource or defeated monster no longer blocks an intermediate node, retry it
 								if(i > 0 && aiGw->cc->getVisitableObjs(node->coord).empty())
@@ -434,7 +447,7 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 								hero->getNameTextID(),
 								node->coord.toString());
 
-							throw cannotFulfillGoalException("Hero cannot reach hero chain target.");
+							throw unreachableTargetException("Hero cannot reach hero chain target.");
 						}
 					}
 					catch(const cannotFulfillGoalException &)

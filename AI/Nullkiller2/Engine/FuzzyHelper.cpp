@@ -27,7 +27,7 @@ ui64 FuzzyHelper::evaluateDanger(const int3 & tile, const CGHeroInstance * visit
 		return 190000000; //MUCH
 
 	ui64 objectDanger = 0;
-	ui64 guardDanger = 0;
+	ui64 guardDanger = aiNk->memory->getHiddenGuardStrength(tile);
 
 	auto visitableObjects = cb->getVisitableObjs(tile);
 	// in some scenarios hero happens to be "under" the object (eg town). Then we consider ONLY the hero.

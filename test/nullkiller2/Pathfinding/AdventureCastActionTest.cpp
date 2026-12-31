@@ -17,6 +17,7 @@
 
 #include "lib/mapObjects/CGHeroInstance.h"
 #include "lib/mapping/CMap.h"
+#include "lib/spells/CSpell.h"
 
 namespace
 {
@@ -84,4 +85,45 @@ TEST_F(Nullkiller2_Pathfinding_AdventureCastAction, heroOnCursedGroundCastsFlyAf
 		}
 		EXPECT_TRUE(castsFly) << path.toString();
 	}
+}
+
+TEST_F(Nullkiller2_Pathfinding_AdventureCastAction, manaSpentOnTownPortalIsNotAvailableForNextSpell)
+{
+	const SpellID townPortal(SpellID::decode("core:townPortal"));
+	const SpellID waterWalk(SpellID::decode("core:waterWalk"));
+
+	// target can be reached only with Water Walk from the town, which can be reached only with Town Portal
+	TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
+	builder
+		.size(36, false)
+		.playerActive(PLAYER)
+		.town({6, 10, 0}, FactionID::CASTLE, PLAYER)
+		.hero({30, 10, 0}, HeroTypeID(0), PLAYER)
+		.heroGarrison({{CreatureID::ARCHER, 10}})
+		.heroSpells({townPortal, waterWalk})
+		.heroEquipped({{ArtifactPosition::SPELLBOOK, ArtifactID::SPELLBOOK}});
+	for(int y = 0; y < 36; ++y)
+	{
+		for(int x = WATER_BEGIN_X; x <= WATER_END_X; ++x)
+			builder.terrain({x, y, 0}, TerrainId::WATER);
+		builder.terrain({24, y, 0}, TerrainId::ROCK);
+	}
+	startWithMap(std::move(builder));
+	revealMap(PLAYER);
+
+	auto * hero = findHeroByOwner(PLAYER);
+	ASSERT_NE(hero, nullptr);
+	hero->setMovementPoints(3000);
+	const int manaForBothSpells = hero->getSpellCost(townPortal.toSpell()) + hero->getSpellCost(waterWalk.toSpell());
+
+	auto gateway = makeGateway(PLAYER);
+	auto & ai = *gateway->nullkiller;
+
+	hero->mana = manaForBothSpells;
+	NK2AI::NullkillerTestAccess::prepareState(ai);
+	EXPECT_FALSE(ai.pathfinder->getPathInfo(TARGET).empty());
+
+	hero->mana = manaForBothSpells - 1;
+	NK2AI::NullkillerTestAccess::prepareState(ai);
+	EXPECT_TRUE(ai.pathfinder->getPathInfo(TARGET).empty());
 }

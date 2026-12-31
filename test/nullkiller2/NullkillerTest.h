@@ -9,6 +9,7 @@
 #pragma once
 
 #include "../mock/TinyMapGameTest.h"
+#include "../mock/mock_Environment.h"
 
 #include "../../AI/Nullkiller2/AIGateway.h"
 #include "../../AI/Nullkiller2/Engine/Nullkiller.h"
@@ -24,6 +25,11 @@ public:
 	static bool executeTask(Nullkiller & ai, const Goals::TTask & task)
 	{
 		return ai.executeTask(task);
+	}
+
+	static void updateState(Nullkiller & ai)
+	{
+		ai.updateState();
 	}
 
 	static void prepareState(Nullkiller & ai)
@@ -65,7 +71,12 @@ protected:
 	std::unique_ptr<NK2AI::AIGateway> makeGateway(const std::shared_ptr<CCallback> & callback)
 	{
 		auto gateway = std::make_unique<NK2AI::AIGateway>();
-		gateway->initGameInterface(std::shared_ptr<Environment>(), callback);
+		// battle AI created by the gateway reads game difficulty from its environment
+		auto environment = std::make_shared<::testing::NiceMock<EnvironmentMock>>();
+		ON_CALL(*environment, services()).WillByDefault(::testing::Return(LIBRARY));
+		ON_CALL(*environment, game()).WillByDefault(::testing::Return(gameState().get()));
+
+		gateway->initGameInterface(environment, callback);
 		return gateway;
 	}
 

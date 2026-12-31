@@ -281,7 +281,7 @@ void BuildAnalyzer::updateOtherBuildings(TownDevelopmentInfo & developmentInfo,
 
 	std::vector<std::vector<BuildingID>> otherBuildings = {
 		{BuildingID::TOWN_HALL, BuildingID::CITY_HALL, BuildingID::CAPITOL},
-		{BuildingID::MAGES_GUILD_3, BuildingID::MAGES_GUILD_5}
+		{BuildingID::MAGES_GUILD_3, BuildingID::MAGES_GUILD_4, BuildingID::MAGES_GUILD_5}
 	};
 
 	if(developmentInfo.built.size() >= 2 && cc->getCalendar().getDayOfWeek() > cc->getCalendar().getDaysInWeek() / 2)
@@ -297,6 +297,10 @@ void BuildAnalyzer::updateOtherBuildings(TownDevelopmentInfo & developmentInfo,
 	otherBuildings.push_back({ BuildingID::SPECIAL_3 });
 	otherBuildings.push_back({ BuildingID::SPECIAL_4 });
 	otherBuildings.push_back({ BuildingID::MARKETPLACE });
+
+	// cost of a shipyard that can never be built would still count towards development of the town
+	if(cc->canBuildStructure(developmentInfo.town, BuildingID::SHIPYARD) != EBuildingState::NO_WATER)
+		otherBuildings.push_back({ BuildingID::SHIPYARD });
 
 	for(auto & buildingSet : otherBuildings)
 	{

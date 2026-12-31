@@ -358,8 +358,12 @@ void AINodeStorage::commit(CDestinationNodeInfo & destination, const PathNodeInf
 			&& (!isTeleport || source.isInitialPosition)
 			&& !isWhirlpoolProtected(*dstNode->actor);
 
+		// last SAIL node must stay in the path, its tile is checked in LayerTransitionRule
+		const bool leavesBoat = destination.action == EPathNodeAction::DISEMBARK;
+
 		if(srcNode->specialAction
 			|| srcNode->chainOther
+			|| leavesBoat
 			|| entersUnprotectedWhirlpool)
 		{
 			// there is some action on source tile which should be performed before we can bypass it
@@ -779,6 +783,10 @@ void HeroChainCalculationTask::calculateHeroChain(
 		{
 			continue;
 		}
+
+		// tile is occupied by the carrier until the exchange, so a boat can not be summoned or built here
+		if(node->action == EPathNodeAction::EMBARK && node->specialAction)
+			continue;
 
 		if(node->turns > heroChainTurn
 			|| (node->action == EPathNodeAction::UNKNOWN && node->actor->hero)
@@ -1515,6 +1523,7 @@ struct TownPortalFinder
 			if(aiNode->actor->baseActor != actor
 				|| node->layer != EPathfindingLayer::LAND
 				|| node->moveRemains < movementNeeded
+				|| aiNode->manaCost + hero->getSpellCost(townPortal) > hero->mana
 				|| nodeStorage->isSpellLevelBlockedAt(hero, townPortal, node->coord))
 			{
 				continue;
@@ -1563,6 +1572,7 @@ struct TownPortalFinder
 				DO_NOT_SAVE_TO_COMMITTED_TILES);
 
 			node->theNodeBefore = bestNode;
+			node->manaCost += hero->getSpellCost(townPortal);
 			node->addSpecialAction(std::make_shared<AIPathfinding::TownPortalAction>(targetTown, spellID));
 		}
 

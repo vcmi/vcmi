@@ -102,9 +102,8 @@ int3 IBoatGenerator::bestLocationFrom(const int3 & origin) const
 
 		if (tile->visitable())
 		{
-			// boat and hero are blocking objects, so a tile with either one is still the boat location
 			const auto * topObject = getObject()->cb->getObj(tile->topVisitableObj());
-			if (topObject->ID != Obj::BOAT && topObject->ID != Obj::HERO)
+			if (!allowsOccupiedLocation() || (topObject->ID != Obj::BOAT && topObject->ID != Obj::HERO))
 				continue;
 		}
 		else if (tile->blocked())

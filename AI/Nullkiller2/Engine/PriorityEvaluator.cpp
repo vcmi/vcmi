@@ -185,10 +185,11 @@ uint64_t getDwellingArmyValue(CCallback * cb, const CGObjectInstance * target, b
 		{
 			auto creature = creLevel.second.back().toCreature();
 			auto creaturesAreFree = creature->getLevel() == 1;
-			if(!creaturesAreFree && checkGold && !cb->getResourceAmount().canAfford(creature->getFullRecruitCost() * creLevel.first))
-				continue;
+			uint64_t count = creLevel.first;
+			if(!creaturesAreFree && checkGold)
+				vstd::amin(count, cb->getResourceAmount().affordableCount(creature->getFullRecruitCost()));
 
-			score += LIBRARY->creh->getCombatValue().getAIValue(creature) * creLevel.first;
+			score += LIBRARY->creh->getCombatValue().getAIValue(creature) * count;
 		}
 	}
 
@@ -222,7 +223,7 @@ uint64_t getDwellingArmyGrowth(CCallback * cb, const CGObjectInstance * target, 
 	return score;
 }
 
-int getDwellingArmyCost(const CGObjectInstance * target)
+int getDwellingArmyCost(CCallback * cb, const CGObjectInstance * target)
 {
 	auto dwelling = dynamic_cast<const CGDwelling *>(target);
 	int cost = 0;
@@ -234,7 +235,10 @@ int getDwellingArmyCost(const CGObjectInstance * target)
 			auto creature = creLevel.second.back().toCreature();
 			auto creaturesAreFree = creature->getLevel() == 1;
 			if(!creaturesAreFree)
-				cost += creature->getFullRecruitCost().marketValue() * creLevel.first;
+			{
+				const auto unitCost = creature->getFullRecruitCost();
+				cost += unitCost.marketValue() * std::min<int>(creLevel.first, cb->getResourceAmount().affordableCount(unitCost));
+			}
 		}
 	}
 
@@ -384,7 +388,7 @@ int RewardEvaluator::getGoldCost(const CGObjectInstance * target, const CGHeroIn
 	case Obj::CREATURE_GENERATOR2:
 	case Obj::CREATURE_GENERATOR3:
 	case Obj::CREATURE_GENERATOR4:
-		return getDwellingArmyCost(target);
+		return getDwellingArmyCost(aiNk->cc.get(), target);
 	default:
 		return 0;
 	}

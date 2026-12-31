@@ -589,7 +589,7 @@ void DefenceBehavior::evaluateDefence(Goals::TGoalVec & tasks, const CGTownInsta
 
 			// main without army and visiting scout with army, very specific case
 			if(visitingHero && town->getUpperArmy()->stacksCount() == 0 && path.targetHero != visitingHero && path.exchangeCount == 1
-			   && path.turn() == 0 && aiNk->heroManager->evaluateHero(path.targetHero) > aiNk->heroManager->evaluateHero(visitingHero)
+			   && path.turn() == 0 && !path.getFirstBlockedAction() && aiNk->heroManager->evaluateHero(path.targetHero) > aiNk->heroManager->evaluateHero(visitingHero)
 			   && 10 * path.targetHero->estimateHeroCombatValue() < visitingHero->estimateHeroCombatValue())
 			{
 				path.heroArmy = visitingHero;
