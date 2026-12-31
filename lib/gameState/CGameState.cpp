@@ -760,6 +760,8 @@ void CGameState::initHeroes(IGameRandomizer & gameRandomizer)
 	for (auto heroID : map->getHeroesOnMap())
 	{
 		auto hero = getHero(heroID);
+		// campaign heroes have settings of their own, so the instance customized in map header would remain in the pool as a duplicate
+		map->tryTakeFromHeroPool(hero->getHeroTypeID());
 		if (hero->getOwner() == PlayerColor::UNFLAGGABLE)
 		{
 			logGlobal->warn("Hero with uninitialized owner!");
