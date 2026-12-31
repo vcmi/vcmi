@@ -242,8 +242,8 @@ Internal plumbing for the blocking showQuestion / showRewardsMessage helpers: sh
 
 - param `player`: `integer` — Player who must answer the dialog.
 - param `text`: [`MetaString`](MetaString.md) — The dialog text, built with MetaString.
-- param `mode`: `integer` — 0 shows a plain acknowledge box; any other value shows a yes/no question.
-- param `components`: [`Component[]?`](Component.md) — Optional icons shown under the text.
+- param `mode`: `integer` — 0 shows an OK button. 1 asks a yes/no question. 2 requires a choice between two icons. 3 also allows the player to cancel.
+- param `components`: [`Component[]?`](Component.md) — The two choices for modes 2 and 3, or optional icons for modes 0 and 1.
 
 ### spawnBattle
 

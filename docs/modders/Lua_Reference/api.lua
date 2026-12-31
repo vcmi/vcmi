@@ -208,8 +208,8 @@ function AdventureServer:showMessage(player, text, components, soundID, windowTy
 ---Internal plumbing for the blocking showQuestion / showRewardsMessage helpers: shows a modal dialog and registers the question whose answer resumes the paused script. Scripts should call showQuestion / showRewardsMessage instead.
 ---@param player integer # Player who must answer the dialog.
 ---@param text MetaString # The dialog text, built with MetaString.
----@param mode integer # 0 shows a plain acknowledge box; any other value shows a yes/no question.
----@param components Component[]? # Optional icons shown under the text.
+---@param mode integer # 0 shows an OK button. 1 asks a yes/no question. 2 requires a choice between two icons. 3 also allows the player to cancel.
+---@param components Component[]? # The two choices for modes 2 and 3, or optional icons for modes 0 and 1.
 function AdventureServer:spawnDialog(player, text, mode, components) end
 
 ---Internal plumbing for the startBattle helper: replaces the host object's garrison with the given creatures and starts a battle against the visiting hero. Scripts should call startBattle instead.

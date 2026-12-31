@@ -6,20 +6,27 @@
 
 local threads = {}
 local nextId = 0
+local YES_NO, SELECT, SELECT_OR_CANCEL = 1, 2, 3
 
 -- host is the visited object of an object visit, town is the town of a town event; both are nil for player events
 local function wrapServer(raw, player, host, town)
 	local server = {}
 	function server:showQuestion(opts)
-		-- A HotA SHOW_QUESTION is always a yes/no prompt (mode 1), regardless of its image/exit code.
-		raw:spawnDialog(player, opts.text, 1, opts.components or {})
+		local mode = YES_NO
+		if opts.onCancel then
+			mode = SELECT_OR_CANCEL
+		elseif opts.selection then
+			mode = SELECT
+		end
+		raw:spawnDialog(player, opts.text, mode, opts.components or {})
 		local answer = coroutine.yield()
+		local secondAnswer = mode == YES_NO and 0 or 2
 		if answer == 1 then
 			if opts.onYes then opts.onYes() end
-		elseif answer == 0 then
+		elseif answer == secondAnswer then
 			if opts.onNo then opts.onNo() end
-		else
-			if opts.onCancel then opts.onCancel() end
+		elseif answer == 0 and opts.onCancel then
+			opts.onCancel()
 		end
 	end
 	function server:showRewardsMessage(messagePlayer, text, reward)
