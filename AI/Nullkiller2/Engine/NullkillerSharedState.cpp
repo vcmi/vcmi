@@ -40,8 +40,6 @@ std::shared_ptr<NullkillerSharedState> NullkillerSharedState::get()
 
 std::shared_ptr<AIPathNodePool> NullkillerSharedState::getNodePool(const int3 & mapSize, size_t capacity)
 {
-	std::lock_guard lock(mutex);
-
 	if(!nodePool || !nodePool->fits(mapSize, capacity))
 		nodePool = std::make_shared<AIPathNodePool>(mapSize, capacity);
 

@@ -18,12 +18,10 @@ namespace NK2AI
 
 class AIPathNodePool;
 
-/// Working memory that only the AI player making its turn needs. Only one AI player acts at a time,
-/// so all players of the process share one copy instead of each keeping its own. Data left by one
-/// player is either detected as stale through generations and owners, or recomputed at turn start.
+/// Buffers used only during an AI turn, shared since only one Nullkiller player of the process acts at a time.
+/// Data of another player is detected by generation, or is recomputed at turn start.
 class NullkillerSharedState : boost::noncopyable
 {
-	std::mutex mutex;
 	std::shared_ptr<AIPathNodePool> nodePool;
 
 public:

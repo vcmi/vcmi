@@ -18,7 +18,7 @@ class PathfinderConfig;
 struct CPathsInfo;
 
 /// Path buffers no longer in use, reused for the next requested hero instead of allocating new ones.
-/// Can be shared between caches, so that only the buffers in use by any of them take memory.
+/// Can be shared between caches that are used one after another, which then need only one set of buffers.
 class DLL_LINKAGE PathsInfoPool : boost::noncopyable
 {
 	std::mutex mutex;

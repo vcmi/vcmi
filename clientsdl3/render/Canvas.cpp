@@ -502,7 +502,7 @@ void Canvas::drawText(const Point & position, const EFonts & font, const ColorRG
 		{
 			bindRenderTarget();
 			Point topLeft = transformPos(position) + TextTextureCache::getAlignmentOffset(font, alignment, text);
-			if(!image->drawTexture(GpuResources::get().renderer(), nullptr, topLeft, nullptr, colorDest, SDL_ALPHA_OPAQUE, EImageBlitMode::SIMPLE, ImageFlip{}))
+			if(!image->scaledDrawTexture(GpuResources::get().renderer(), nullptr, image->dimensions(), topLeft, nullptr, colorDest, SDL_ALPHA_OPAQUE, EImageBlitMode::COLORKEY, ImageFlip{}))
 				logGpuIssueOnce("rendered text has no texture representation");
 		}
 		return;

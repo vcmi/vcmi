@@ -80,13 +80,6 @@ static void updateThreat(HitMapNode & node, const HitMapInfo & newThreat)
 	}
 }
 
-DangerHitMapAnalyzer::~DangerHitMapAnalyzer()
-{
-	// an analyzer allocated later at the same address would match the owner and read stale threats
-	if(aiNk->sharedState && sharedHitMap().owner == this)
-		sharedHitMap().owner = nullptr;
-}
-
 HitMap & DangerHitMapAnalyzer::sharedHitMap() const
 {
 	return aiNk->sharedState->hitMap;
@@ -94,7 +87,7 @@ HitMap & DangerHitMapAnalyzer::sharedHitMap() const
 
 bool DangerHitMapAnalyzer::isHitMapUpToDate() const
 {
-	return hitMapUpToDate && sharedHitMap().owner == this;
+	return hitMapUpToDate && sharedHitMap().generation == hitMapGeneration;
 }
 
 static void resizeTileArray(auto & array, const int3 & mapSize)
@@ -127,9 +120,8 @@ void DangerHitMapAnalyzer::updateHitMap()
 
 	// threats are computed from enemy heroes the player sees now, so those left on fogged tiles would be stale
 	resizeTileArray(hitMap, mapSize);
-	for(auto * node = hitMap.data(); node != hitMap.data() + hitMap.num_elements(); ++node)
-		node->reset();
-	sharedHitMap().owner = this;
+	std::fill_n(hitMap.data(), hitMap.num_elements(), HitMapNode());
+	hitMapGeneration = ++sharedHitMap().generation;
 
 	enemyHeroAccessibleObjects.clear();
 	townThreats.clear();
@@ -362,13 +354,6 @@ const std::vector<HitMapInfo> & DangerHitMapAnalyzer::getTownThreats(const CGTow
 	return result == townThreats.end() ? empty : result->second;
 }
 
-PlayerColor DangerHitMapAnalyzer::getTileOwner(const int3 & tile) const
-{
-	const auto *town = getClosestTown(tile);
-
-	return town ? town->getOwner() : PlayerColor::NEUTRAL;
-}
-
 const CGTownInstance * DangerHitMapAnalyzer::getClosestTown(const int3 & tile) const
 {
 	if(!containsTile(closestTowns, tile))
@@ -404,7 +389,7 @@ const HitMapNode & DangerHitMapAnalyzer::getTileThreat(const int3 & tile) const
 {
 	const auto & hitMap = sharedHitMap().nodes;
 
-	if(sharedHitMap().owner != this)
+	if(sharedHitMap().generation != hitMapGeneration)
 		throw std::logic_error("Danger hit map of player " + aiNk->playerID.toString() + " is read after it was recomputed for another player");
 
 	if(!containsTile(hitMap, tile))

@@ -19,16 +19,6 @@ class CGameState;
 class CPathfinderHelper;
 struct TerrainTile;
 
-template<typename N>
-struct DLL_LINKAGE NodeComparer
-{
-	inline
-	bool operator()(const N * lhs, const N * rhs) const
-	{
-		return lhs->getCost() > rhs->getCost();
-	}
-};
-
 enum class EPathAccessibility : ui8
 {
 	NOT_SET,
@@ -59,7 +49,7 @@ struct DLL_LINKAGE CGPathNode
 	using ELayer = EPathfindingLayer;
 
 	/// Generations of CPathsInfo wrap around before they reach this value
-	static constexpr uint32_t GENERATION_LIMIT = 1u << 30;
+	static constexpr uint32_t GENERATION_LIMIT = 1u << 29;
 
 	CGPathNode * theNodeBefore;
 
@@ -68,9 +58,10 @@ struct DLL_LINKAGE CGPathNode
 
 	float cost; //total cost of the path to this tile measured in turns with fractions
 	int moveRemains; //remaining movement points after hero reaches the tile
-	uint32_t generation : 30 = 0;
+	uint32_t generation : 29 = 0;
 	uint32_t locked : 1; ///< node was taken from the pathfinder queue, its cost is final
-	uint32_t queued : 1; ///< node has an entry with its current cost in the pathfinder queue
+	uint32_t queued : 1; ///< node is in the pathfinder queue
+	uint32_t costChanged : 1; ///< cost differs from the one of the last entry in the pathfinder queue
 	ui8 turns; //how many turns we have to wait before reaching the tile - 0 means current turn
 	EPathAccessibility accessible;
 	EPathNodeAction action;
@@ -87,6 +78,7 @@ struct DLL_LINKAGE CGPathNode
 	{
 		locked = false;
 		queued = false;
+		costChanged = false;
 		accessible = EPathAccessibility::NOT_SET;
 		moveRemains = 0;
 		cost = std::numeric_limits<float>::max();
@@ -109,6 +101,7 @@ struct DLL_LINKAGE CGPathNode
 			return;
 
 		cost = value;
+		costChanged = true;
 	}
 
 	inline
@@ -180,8 +173,7 @@ private:
 	uint32_t currentGeneration = 1;
 	CGPathNode unreachableNode;
 
-	/// [layer][level][w][h]. Zero-filled memory from calloc, whose pages the OS provides only once
-	/// written - most layers stay untouched, since a hero without flying or water walking never enters them
+	/// [layer][level][w][h]. Allocated with calloc, so layers that are never written take no physical memory
 	std::unique_ptr<CGPathNode[], FreeDeleter> nodes;
 
 	void allocateNodes();

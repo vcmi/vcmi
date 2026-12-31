@@ -82,12 +82,12 @@ CPathfinder::CPathfinder(const IGameInfoCallback & gameInfo, std::shared_ptr<Pat
 
 void CPathfinder::push(CGPathNode * node)
 {
-	if(!node)
+	if(!node || (node->queued && !node->costChanged))
 		return;
 
-	// an entry with the current cost may already be there, e.g. if the cost did not change
 	pq.push(QueueEntry{node->getCost(), node});
 	node->queued = true;
+	node->costChanged = false;
 }
 
 CGPathNode * CPathfinder::topAndPop()
@@ -202,11 +202,11 @@ void CPathfinder::calculatePaths()
 						break;
 				}
 
-				// a rule may commit a lower cost before another one blocks the node - a queued node is pushed again so that its entry matches the new cost
+				// a rule may lower the cost of a queued node before another one blocks it
 				if(!destination.blocked || destination.node->queued)
 					push(destination.node);
 
-				// a rule may commit the neighbour and then continue with another node, e.g. one for fighting the guards
+				// destination.node can be replaced after the neighbour was committed, e.g. by a node for fighting the guards
 				if(neighbour != destination.node && neighbour->queued)
 					push(neighbour);
 
@@ -244,7 +244,6 @@ void CPathfinder::calculatePaths()
 				destination.action = getTeleportDestAction();
 				config->nodeStorage->commit(destination, source);
 
-				// a queued node is pushed again so that its entry matches the new cost
 				if(destination.node->action == EPathNodeAction::TELEPORT_NORMAL || destination.node->queued)
 					push(destination.node);
 			}

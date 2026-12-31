@@ -20,6 +20,14 @@ struct SDL_Palette;
 class ScalableImageInstance;
 class CanvasImage;
 
+/// Layers of an image in its original size. Shadow and overlay may be null
+struct ImageLayers
+{
+	std::shared_ptr<ISharedImage> body;
+	std::shared_ptr<ISharedImage> shadow = nullptr;
+	std::shared_ptr<ISharedImage> overlay = nullptr;
+};
+
 struct ScalableImageParameters : boost::noncopyable
 {
 	SDL_Palette * palette = nullptr;
@@ -29,6 +37,7 @@ struct ScalableImageParameters : boost::noncopyable
 	ColorRGBA effectColorMultiplier = Colors::TRANSPARENCY;
 
 	PlayerColor player = PlayerColor::CANNOT_DETERMINE;
+	const EImageBlitMode blitMode;
 	uint8_t alphaValue = 255;
 
 	bool flipVertical = false;
@@ -37,43 +46,43 @@ struct ScalableImageParameters : boost::noncopyable
 	ScalableImageParameters(const SDL_Palette * originalPalette, EImageBlitMode blitMode);
 	~ScalableImageParameters();
 
-	void setShadowTransparency(const SDL_Palette * originalPalette, float factor);
 	void shiftPalette(const SDL_Palette * originalPalette, uint32_t firstColorID, uint32_t colorsToMove, uint32_t distanceToMove);
 	void playerColored(PlayerColor player);
-	void setOverlayColor(const SDL_Palette * originalPalette, const ColorRGBA & color, bool includeShadow);
-	void preparePalette(const SDL_Palette * originalPalette, EImageBlitMode blitMode);
-	void adjustPalette(const SDL_Palette * originalPalette, EImageBlitMode blitMode, const ColorFilter & shifter, uint32_t colorsToSkipMask);
+	void adjustPalette(const SDL_Palette * originalPalette, const ColorFilter & shifter, uint32_t colorsToSkipMask);
 };
 
 class ScalableImageShared final : public std::enable_shared_from_this<ScalableImageShared>, boost::noncopyable
 {
 	static constexpr int scalingSize = 5; // 0-4 range. TODO: switch to 1-4 since there is no '0' scaling
-	static constexpr int maxFlips = 4;
 
 	using ImageType = std::shared_ptr<const ISharedImage>;
-	using FlippedImages = std::array<ImageType, maxFlips>;
 	using PlayerColoredImages = std::array<ImageType, PlayerColor::PLAYER_LIMIT_I + 1>; // all valid colors+neutral
 
 	struct ScaledImage
 	{
 		/// Upscaled shadow of our image, may be null
-		FlippedImages shadow;
+		ImageType shadow;
 
 		/// Upscaled main part of our image, may be null
-		FlippedImages body;
+		ImageType body;
 
 		/// Upscaled overlay (player color, selection highlight) of our image, may be null
-		FlippedImages overlay;
+		ImageType overlay;
 
 		/// Upscaled grayscale version of body, for special effects in combat (e.g clone / petrify / berserk)
-		FlippedImages bodyGrayscale;
+		ImageType bodyGrayscale;
 
-		/// player-colored images of this particular scale, mostly for UI. These are never flipped in h3
+		/// player-colored images of this particular scale, mostly for UI
 		PlayerColoredImages playerColored;
 	};
 
 	/// 1x-4x images. body for 1x scaling is guaranteed to be loaded
 	std::array<ScaledImage, scalingSize> scaled;
+
+	/// Layers that instances of this image draw. Only these are upscaled
+	bool bodyRequested = false;
+	bool shadowRequested = false;
+	bool overlayRequested = false;
 
 	/// Locator of this image, for loading additional (e.g. upscaled) images
 	const SharedImageLocator locator;
@@ -81,9 +90,11 @@ class ScalableImageShared final : public std::enable_shared_from_this<ScalableIm
 	std::shared_ptr<const ISharedImage> loadOrGenerateImage(EImageBlitMode mode, int8_t scalingFactor, PlayerColor color, ImageType upscalingSource) const;
 
 	void loadScaledImages(int8_t scalingFactor, PlayerColor color);
+	/// Makes this image prepare layers that are drawn in given mode
+	void requestLayers(EImageBlitMode mode);
 
 public:
-	ScalableImageShared(const SharedImageLocator & locator, const std::shared_ptr<const ISharedImage> & baseImage);
+	ScalableImageShared(const SharedImageLocator & locator, const ImageLayers & layers);
 
 	Point dimensions() const;
 	void exportBitmap(const boost::filesystem::path & path, const ScalableImageParameters & parameters) const;
@@ -93,7 +104,7 @@ public:
 
 	const SDL_Palette * getPalette() const;
 
-	std::shared_ptr<ScalableImageInstance> createImageReference();
+	std::shared_ptr<ScalableImageInstance> createImageReference(EImageBlitMode mode);
 
 	void prepareEffectImage();
 	void preparePlayerColoredImage(PlayerColor color);
@@ -107,7 +118,6 @@ class ScalableImageInstance final : public IImage
 	std::shared_ptr<CanvasImage> scaledImage;
 
 	ScalableImageParameters parameters;
-	EImageBlitMode blitMode;
 
 public:
 	ScalableImageInstance(const std::shared_ptr<ScalableImageShared> & image, EImageBlitMode blitMode);

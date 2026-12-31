@@ -181,64 +181,11 @@ double distYCbCr(uint32_t pix1, uint32_t pix2, double lumaWeight)
 }
 
 
+//like distYCbCr(), but with differences between channels rounded towards zero to an even number
+//the original code uses a 64 MB table of these distances, which makes scaling only 1.3 times faster
 inline
-double distYCbCrBuffered(uint32_t pix1, uint32_t pix2)
+double distYCbCrReduced(uint32_t pix1, uint32_t pix2)
 {
-    //30% perf boost compared to plain distYCbCr()!
-    //consumes 64 MB memory; using double is only 2% faster, but takes 128 MB
-    static const std::vector<float> diffToDist = []
-    {
-        std::vector<float> tmp;
-
-        for (uint32_t i = 0; i < 256 * 256 * 256; ++i) //startup time: 114 ms on Intel Core i5 (four cores)
-        {
-            const int r_diff = static_cast<signed char>(getByte<2>(i)) * 2;
-            const int g_diff = static_cast<signed char>(getByte<1>(i)) * 2;
-            const int b_diff = static_cast<signed char>(getByte<0>(i)) * 2;
-
-            const double k_b = 0.0593; //ITU-R BT.2020 conversion
-            const double k_r = 0.2627; //
-            const double k_g = 1 - k_b - k_r;
-
-            const double scale_b = 0.5 / (1 - k_b);
-            const double scale_r = 0.5 / (1 - k_r);
-
-            const double y   = k_r * r_diff + k_g * g_diff + k_b * b_diff; //[!], analog YCbCr!
-            const double c_b = scale_b * (b_diff - y);
-            const double c_r = scale_r * (r_diff - y);
-
-            tmp.push_back(static_cast<float>(std::sqrt(square(y) + square(c_b) + square(c_r))));
-        }
-        return tmp;
-    }();
-
-    //if (pix1 == pix2) -> 8% perf degradation!
-    //    return 0;
-    //if (pix1 < pix2)
-    //    std::swap(pix1, pix2); -> 30% perf degradation!!!
-
-    const int r_diff = static_cast<int>(getRed  (pix1)) - getRed  (pix2);
-    const int g_diff = static_cast<int>(getGreen(pix1)) - getGreen(pix2);
-    const int b_diff = static_cast<int>(getBlue (pix1)) - getBlue (pix2);
-
-    const size_t index = (static_cast<unsigned char>(r_diff / 2) << 16) | //slightly reduce precision (division by 2) to squeeze value into single byte
-                         (static_cast<unsigned char>(g_diff / 2) <<  8) |
-                         (static_cast<unsigned char>(b_diff / 2));
-
-#if 0 //attention: the following calculation creates an asymmetric color distance!!! (e.g. r_diff=46 will be unpacked as 45, but r_diff=-46 unpacks to -47
-    const size_t index = (((r_diff + 0xFF) / 2) << 16) | //slightly reduce precision (division by 2) to squeeze value into single byte
-                         (((g_diff + 0xFF) / 2) <<  8) |
-                         (( b_diff + 0xFF) / 2);
-#endif
-    return diffToDist[index];
-}
-
-
-//same result as distYCbCrBuffered(), but without its table
-inline
-double distYCbCrDirect(uint32_t pix1, uint32_t pix2)
-{
-    //same precision reduction as in the index of the table
     const int r_diff = (static_cast<int>(getRed  (pix1)) - getRed  (pix2)) / 2 * 2;
     const int g_diff = (static_cast<int>(getGreen(pix1)) - getGreen(pix2)) / 2 * 2;
     const int b_diff = (static_cast<int>(getBlue (pix1)) - getBlue (pix2)) / 2 * 2;
@@ -254,15 +201,8 @@ double distYCbCrDirect(uint32_t pix1, uint32_t pix2)
     const double c_b = scale_b * (b_diff - y);
     const double c_r = scale_r * (r_diff - y);
 
-    //calculated as double and rounded to float: otherwise distances that should be equal may differ, which changes the blending
+    //rounded to float: otherwise distances that should be equal may differ, which changes the blending
     return static_cast<float>(std::sqrt(square(y) + square(c_b) + square(c_r)));
-}
-
-
-inline
-double distYCbCrReduced(uint32_t pix1, uint32_t pix2, const xbrz::ScalerCfg& cfg)
-{
-    return cfg.colorDistanceTable ? distYCbCrBuffered(pix1, pix2) : distYCbCrDirect(pix1, pix2);
 }
 
 
@@ -301,9 +241,9 @@ struct Kernel_3x3
 struct Kernel_4x4 //kernel for preprocessing step
 {
     uint32_t
-    a, b, c, //
-    e, f, g, // support reinterpret_cast from Kernel_4x4 => Kernel_3x3
-    i, j, k, //
+    a, b, c,
+    e, f, g,
+    i, j, k,
     m, n, o,
     d, h, l, p;
 };
@@ -336,7 +276,7 @@ BlendResult preProcessCorners(const Kernel_4x4& ker, const xbrz::ScalerCfg& cfg)
          ker.g == ker.k))
         return result;
 
-    auto dist = [&](uint32_t pix1, uint32_t pix2) { return ColorDistance::dist(pix1, pix2, cfg); };
+    auto dist = [&](uint32_t pix1, uint32_t pix2) { return ColorDistance::dist(pix1, pix2, cfg.luminanceWeight); };
 
     double jg = dist(ker.i, ker.f) + dist(ker.f, ker.c) + dist(ker.n, ker.k) + dist(ker.k, ker.h) + cfg.centerDirectionBias * dist(ker.j, ker.g);
     double fk = dist(ker.e, ker.j) + dist(ker.j, ker.o) + dist(ker.b, ker.g) + dist(ker.g, ker.l) + cfg.centerDirectionBias * dist(ker.f, ker.k);
@@ -447,8 +387,8 @@ void blendPixel(const Kernel_3x3& ker,
 
     if (getBottomR(blend) >= BLEND_NORMAL)
     {
-        auto eq   = [&](uint32_t pix1, uint32_t pix2) { return ColorDistance::dist(pix1, pix2, cfg) < cfg.equalColorTolerance; };
-        auto dist = [&](uint32_t pix1, uint32_t pix2) { return ColorDistance::dist(pix1, pix2, cfg); };
+        auto eq   = [&](uint32_t pix1, uint32_t pix2) { return ColorDistance::dist(pix1, pix2, cfg.luminanceWeight) < cfg.equalColorTolerance; };
+        auto dist = [&](uint32_t pix1, uint32_t pix2) { return ColorDistance::dist(pix1, pix2, cfg.luminanceWeight); };
 
         const bool doLineBlend = [&]() -> bool
         {
@@ -749,7 +689,8 @@ void scaleImage(const uint32_t* src, uint32_t* trg, int srcWidth, int srcHeight,
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wstrict-aliasing"
 #endif
-                const auto& ker3 = reinterpret_cast<const Kernel_3x3&>(ker4); //"The Things We Do for Perf"
+                //copied, since reinterpret_cast of the original library breaks strict aliasing and gives wrong pixels with gcc -O2
+                const Kernel_3x3 ker3 = {ker4.a, ker4.b, ker4.c, ker4.e, ker4.f, ker4.g, ker4.i, ker4.j, ker4.k};
                 blendPixel<Scaler, ColorDistance, ROT_0  >(ker3, out, trgWidth, blend_xy, cfg);
                 blendPixel<Scaler, ColorDistance, ROT_90 >(ker3, out, trgWidth, blend_xy, cfg);
                 blendPixel<Scaler, ColorDistance, ROT_180>(ker3, out, trgWidth, blend_xy, cfg);
@@ -1127,9 +1068,9 @@ struct Scaler6x : public ColorGradient
 
 struct ColorDistanceRGB
 {
-    static double dist(uint32_t pix1, uint32_t pix2, const xbrz::ScalerCfg& cfg)
+    static double dist(uint32_t pix1, uint32_t pix2, double luminanceWeight)
     {
-        return distYCbCrReduced(pix1, pix2, cfg);
+        return distYCbCrReduced(pix1, pix2);
 
         //if (pix1 == pix2) //about 4% perf boost
         //    return 0;
@@ -1139,7 +1080,7 @@ struct ColorDistanceRGB
 
 struct ColorDistanceARGB
 {
-    static double dist(uint32_t pix1, uint32_t pix2, const xbrz::ScalerCfg& cfg)
+    static double dist(uint32_t pix1, uint32_t pix2, double luminanceWeight)
     {
         const double a1 = getAlpha(pix1) / 255.0 ;
         const double a2 = getAlpha(pix2) / 255.0 ;
@@ -1151,27 +1092,27 @@ struct ColorDistanceARGB
             3. if a1 = 1,  ??? maybe: 255 * (1 - a2) + a2 * distYCbCr()
         */
 
-        //return std::min(a1, a2) * distYCbCrBuffered(pix1, pix2) + 255 * abs(a1 - a2);
+        //return std::min(a1, a2) * distYCbCrReduced(pix1, pix2) + 255 * abs(a1 - a2);
         //=> following code is 15% faster:
-        const double d = distYCbCrReduced(pix1, pix2, cfg);
+        const double d = distYCbCrReduced(pix1, pix2);
         if (a1 < a2)
             return a1 * d + 255 * (a2 - a1);
         else
             return a2 * d + 255 * (a1 - a2);
 
-        //alternative? return std::sqrt(a1 * a2 * square(distYCbCrBuffered(pix1, pix2)) + square(255 * (a1 - a2)));
+        //alternative? return std::sqrt(a1 * a2 * square(distYCbCrReduced(pix1, pix2)) + square(255 * (a1 - a2)));
     }
 };
 
 
 struct ColorDistanceUnbufferedARGB
 {
-    static double dist(uint32_t pix1, uint32_t pix2, const xbrz::ScalerCfg& cfg)
+    static double dist(uint32_t pix1, uint32_t pix2, double luminanceWeight)
     {
         const double a1 = getAlpha(pix1) / 255.0 ;
         const double a2 = getAlpha(pix2) / 255.0 ;
 
-        const double d = distYCbCr(pix1, pix2, cfg.luminanceWeight);
+        const double d = distYCbCr(pix1, pix2, luminanceWeight);
         if (a1 < a2)
             return a1 * d + 255 * (a2 - a1);
         else
@@ -1284,12 +1225,12 @@ bool xbrz::equalColorTest(uint32_t col1, uint32_t col2, ColorFormat colFmt, doub
     switch (colFmt)
     {
         case ColorFormat::RGB:
-            return ColorDistanceRGB::dist(col1, col2, ScalerCfg{luminanceWeight}) < equalColorTolerance;
+            return ColorDistanceRGB::dist(col1, col2, luminanceWeight) < equalColorTolerance;
         case ColorFormat::ARGB:
         case ColorFormat::ARGB_CLAMPED:
-            return ColorDistanceARGB::dist(col1, col2, ScalerCfg{luminanceWeight}) < equalColorTolerance;
+            return ColorDistanceARGB::dist(col1, col2, luminanceWeight) < equalColorTolerance;
         case ColorFormat::ARGB_UNBUFFERED:
-            return ColorDistanceUnbufferedARGB::dist(col1, col2, ScalerCfg{luminanceWeight}) < equalColorTolerance;
+            return ColorDistanceUnbufferedARGB::dist(col1, col2, luminanceWeight) < equalColorTolerance;
     }
     assert(false);
     return false;

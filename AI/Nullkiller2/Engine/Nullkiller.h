@@ -115,7 +115,6 @@ private:
 public:
 	static std::unique_ptr<ObjectGraph> baseGraph;
 
-	/// Declared before everything that uses it, so that it is destroyed after them
 	std::shared_ptr<NullkillerSharedState> sharedState;
 	std::unique_ptr<DangerHitMapAnalyzer> dangerHitMap;
 	std::unique_ptr<BuildAnalyzer> buildAnalyzer;

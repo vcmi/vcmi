@@ -19,6 +19,7 @@ class EntityService;
 class CDefFile;
 class SDLImageShared;
 class ScalableImageShared;
+struct ImageLayers;
 class AssetGenerator;
 class HdImageLoader;
 
@@ -32,19 +33,13 @@ class RenderHandler final : public IRenderHandler
 	std::map<AnimationPath, std::map<int, std::map<int, std::pair<std::string, CDefFile::SSpriteDef>>>> animationSpriteDefs;
 	/// See CDefFile::getRepeatedFrames()
 	std::map<AnimationPath, std::map<CDefFile::FrameID, CDefFile::FrameID>> repeatedFrames;
-	WeakCache<AnimationPath, CDefFile> animationFiles{256};
+	WeakCache<AnimationPath, CDefFile> animationFiles;
 
 	/// The weak maps only find an asset while somebody else still holds it. This keeps the
 	/// most recently used ones alive so they are not decoded again on the next frame.
 	MemoryBudgetedCache retainedAssets;
 	std::map<AnimationPath, AnimationLayoutMap> animationLayouts;
-	/// Mode the locators of animationLayouts were created with. Missing for generated layouts
-	std::map<AnimationPath, EImageBlitMode> animationLayoutModes;
-	/// Copies of animationLayouts with locators of the original mode switched to the requested one
-	std::map<AnimationPath, std::map<EImageBlitMode, AnimationLayoutMap>> animationLayoutVariants;
-	WeakCache<SharedImageLocator, ScalableImageShared> imageFiles{1024};
-	/// Decoded images by source, shared by all layers of a sprite - layers differ only in the palette they are drawn with
-	WeakCache<SharedImageLocator, ISharedImage> decodedImages{1024};
+	WeakCache<SharedImageLocator, ScalableImageShared> imageFiles;
 	std::map<EFonts, std::shared_ptr<const IFont>> fonts;
 	std::shared_ptr<AssetGenerator> assetGenerator;
 	std::shared_ptr<HdImageLoader> hdImageLoader;
@@ -56,13 +51,18 @@ class RenderHandler final : public IRenderHandler
 
 	std::pair<std::string, CDefFile::SSpriteDef> getAnimationSpriteDef(const AnimationPath & path, int frame, int group);
 	ImagePath getAnimationFrameName(const AnimationPath & path, int frame, int group);
+	/// Returns full path to an animation file, which can be given with or without "SPRITES/" directory
+	static AnimationPath withSpritesPrefix(const AnimationPath & path);
+
 	std::shared_ptr<CDefFile> getAnimationFile(const AnimationPath & path);
-	AnimationLayoutMap & getAnimationLayout(const AnimationPath & path, int scalingFactor, EImageBlitMode mode);
-	void initFromJson(AnimationLayoutMap & layout, const JsonNode & config, EImageBlitMode mode) const;
+	/// Layout is shared by all modes, so mode has to be set in its locators before use
+	AnimationLayoutMap & getAnimationLayout(const AnimationPath & path, int scalingFactor);
+	void initFromJson(AnimationLayoutMap & layout, const JsonNode & config) const;
 
 	void addImageListEntry(size_t index, size_t group, const std::string & listName, const std::string & imageName);
 	void addImageListEntries(const EntityService * service);
 
+	/// Returns image that is shared by all modes, except that sprites are different from interface images
 	std::shared_ptr<ScalableImageShared> loadImageImpl(const ImageLocator & config);
 
 	/// Replaces a frame that repeats an earlier one with that earlier frame, so that they share one image
@@ -73,9 +73,7 @@ class RenderHandler final : public IRenderHandler
 
 	std::vector<std::shared_ptr<ScalableImageShared>> paletteShiftedFrames;
 
-	std::shared_ptr<ISharedImage> loadImageFromFileUncached(const ImageLocator & locator);
-	/// Returns image decoded from the source of the locator, shared with other layers of the same source
-	std::shared_ptr<ISharedImage> loadDecodedImage(const ImageLocator & locator);
+	ImageLayers loadImageFromFileUncached(const ImageLocator & locator);
 
 	ImageLocator getLocatorForAnimationFrame(const AnimationPath & path, int frame, int group, int scaling, EImageBlitMode mode);
 

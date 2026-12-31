@@ -215,8 +215,7 @@
 				"asyncUpscaling",
 				"useHdTextures",
 				"assetCacheSize",
-				"lowMemoryMode",
-				"xbrzColorDistanceTable"
+				"upscaleShadows"
 			],
 			"properties" : {
 				"resolution" : {
@@ -336,14 +335,9 @@
 					"description" : "Memory budget in MiB for cached images and def files; 0 derives it from system RAM",
 					"default" : 0
 				},
-				"lowMemoryMode" : {
+				"upscaleShadows" : {
 					"type" : "boolean",
-					"description" : "Shadows are not upscaled, but drawn stretched from their original size. Applies to images loaded after the change, restart to apply it to all images",
-					"default" : true
-				},
-				"xbrzColorDistanceTable" : {
-					"type" : "boolean",
-					"description" : "xBRZ takes color distances from a table of 64 MiB instead of computing them. Upscaled images are the same either way. Restart to apply",
+					"description" : "SDL3 client only. When disabled, shadows are drawn stretched from their original size, which takes less memory. Applies to images loaded after the change, restart to apply it to all images",
 					"default" : false
 				}
 			}
