@@ -45,12 +45,14 @@ void ButtonBase::update()
 
 	if (image)
 	{
-		// checkbox - has only have two frames: normal and pressed/highlighted
+		// checkbox - has only have two frames: normal and pressed/highlighted. Once blocked it keeps showing whether it is selected
 		// hero movement speed buttons: only three frames: normal, pressed and blocked/highlighted
+		const size_t frame = stateToIndex[vstd::to_underlying(state)];
+
 		if (state == EButtonState::HIGHLIGHTED && image->size() < 4)
 			image->setFrame(image->size()-1);
-		else
-			image->setFrame(stateToIndex[vstd::to_underlying(state)]);
+		else if (state != EButtonState::BLOCKED || frame < image->size())
+			image->setFrame(frame);
 	}
 
 	if (isActive())
