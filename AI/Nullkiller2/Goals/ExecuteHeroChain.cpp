@@ -334,6 +334,11 @@ void ExecuteHeroChain::accept(AIGateway * aiGw)
 				{
 					if(hero->visitablePos() != node->coord)
 						logAi->trace("AI exited whirlpool at %s but expected at %s", hero->visitablePos().toString(), node->coord.toString());
+
+					// path may count on garrison of the town or upgrades of the hill fort that hero already stands on
+					const auto * visitedObject = vstd::frontOrNull(aiGw->cc->getVisitableObjs(hero->visitablePos()));
+					if(heroAlreadyOnNode && visitedObject && visitedObject != hero)
+						aiGw->performObjectInteraction(visitedObject, heroPtr);
 					continue;
 				}
 

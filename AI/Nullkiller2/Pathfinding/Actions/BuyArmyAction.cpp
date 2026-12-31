@@ -26,6 +26,8 @@ namespace AIPathfinding
 				hero->getNameTextID() + " being at " + hero->visitablePos().toString() + " has no town to recruit creatures.");
 		}
 
+		// planned army consists of both garrison and recruits
+		aiGw->moveCreaturesToHero(hero->getVisitedTown());
 		aiGw->recruitCreatures(hero->getVisitedTown(), hero);
 	}
 
