@@ -274,6 +274,9 @@ void AIGateway::tileRevealed(const FowTilesType & pos)
 
 	for(int3 tile : pos)
 	{
+		// enemy met there while the tile was hidden is now either visible or gone
+		nullkiller->memory->forgetHiddenGuard(tile);
+
 		for(const CGObjectInstance * obj : cc->getVisitableObjs(tile))
 			memorizeVisitableObj(obj, nullkiller->memory, nullkiller->dangerHitMap, playerID, cc);
 	}
@@ -805,6 +808,11 @@ void AIGateway::showTeleportDialog(const CGHeroInstance * hero, TeleportChannelI
 			// whirlpools are excluded since every probe through them costs units
 			auto obj = cc->tryGetObj(exit.first);
 			const bool exitTileHidden = obj && obj->ID != Obj::WHIRLPOOL && !cc->isVisible(obj->visitablePos());
+
+			// enemy that already killed a hero there is likely to kill this one too
+			if(!isSafeToVisit(hero, nullkiller->memory->getHiddenGuardStrength(exit.second), nullkiller->settings->getSafeAttackRatio()))
+				continue;
+
 			if((obj == nullptr || exitTileHidden) && !vstd::contains(teleportChannelProbingList, exit.first))
 			{
 				if(exit.first != destinationTeleport)
@@ -1178,10 +1186,20 @@ void AIGateway::battleStart(const BattleID & battleID, const CCreatureSet * army
 	const CGObjectInstance * presumedEnemy = cc->isVisible(tile) ? vstd::backOrNull(cc->getVisitableObjs(tile)) : nullptr;
 	battlename = boost::str(boost::format("Starting battle of %s attacking %s at %s") % (hero1 ? hero1->getNameTextID() : "a army") % (presumedEnemy ? presumedEnemy->getObjectNameTextID() : "unknown enemy") % tile.toString());
 
-	// map events are not visible to players, so their guards are known only after a battle
 	const auto * defender = dynamic_cast<const CArmedInstance *>(army2);
 	if(defender && defender->ID == Obj::EVENT)
+	{
+		// map events are not visible to players, so their guards are known only after a battle
 		nullkiller->memory->rememberHiddenGuard(tile, defender->estimateCombatValue());
+	}
+	else if(side == BattleSide::ATTACKER && hero1 && defender && !cc->isVisible(tile))
+	{
+		// enemy on a hidden tile is known only while the battle lasts
+		const double defenderSkill = hero2 ? nullkiller->heroManager->getFightingStrengthCached(hero2) : 1;
+		const auto defenderStrength = static_cast<uint64_t>(nullkiller->dangerEvaluator->evaluateDanger(defender) * defenderSkill);
+		// estimate may be too low, but if this hero loses then an equal one would lose too
+		nullkiller->memory->rememberHiddenGuard(tile, std::max(defenderStrength, getHeroFightingStrength(hero1, hero1)));
+	}
 
 	CAdventureAI::battleStart(battleID, army1, army2, tile, hero1, hero2, side, replayAllowed);
 }
