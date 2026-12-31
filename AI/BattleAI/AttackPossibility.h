@@ -22,6 +22,7 @@ private:
 	std::map<BattleHex, std::unordered_map<uint32_t, int64_t>> obstacleDamage;
 	DamageCache * parent;
 
+	float computeDamagePerCreature(const battle::Unit * attacker, const battle::Unit * defender, std::shared_ptr<CBattleInfoCallback> hb) const;
 	void buildObstacleDamageCache(std::shared_ptr<HypotheticBattle> hb, BattleSide side);
 
 public:
@@ -31,13 +32,14 @@ public:
 	DamageCache() : parent(nullptr) {}
 	DamageCache(DamageCache * parent) : parent(parent) {}
 
-	void cacheDamage(const battle::Unit * attacker, const battle::Unit * defender, std::shared_ptr<CBattleInfoCallback> hb);
-	int64_t getDamage(const battle::Unit * attacker, const battle::Unit * defender, std::shared_ptr<CBattleInfoCallback> hb);
-	int64_t getObstacleDamage(const BattleHex & hex, const battle::Unit * defender);
-	int64_t getOriginalDamage(const battle::Unit * attacker, const battle::Unit * defender, std::shared_ptr<CBattleInfoCallback> hb);
+	/// Values missing from the cache are computed on every call, since the cache may be shared between threads
+	int64_t getDamage(const battle::Unit * attacker, const battle::Unit * defender, std::shared_ptr<CBattleInfoCallback> hb) const;
+	int64_t getObstacleDamage(const BattleHex & hex, const battle::Unit * defender) const;
+	int64_t getOriginalDamage(const battle::Unit * attacker, const battle::Unit * defender, std::shared_ptr<CBattleInfoCallback> hb) const;
     /// Value of a single creature of this unit, as it was when the cache was built
 	float getOriginalValue(const battle::Unit * unit) const;
-	void buildDamageCache(std::shared_ptr<HypotheticBattle> hb, BattleSide side);
+	/// Estimates damage between opposing units. With onlyChanged, values of units that are not changed in hb are copied from the parent cache
+	void buildDamageCache(std::shared_ptr<HypotheticBattle> hb, BattleSide side, bool onlyChanged = false);
 };
 
 /// <summary>
@@ -71,7 +73,7 @@ public:
 	static AttackPossibility evaluate(
 		const BattleAttackInfo & attackInfo,
 		BattleHex hex,
-		DamageCache & damageCache,
+		const DamageCache & damageCache,
 		std::shared_ptr<CBattleInfoCallback> state);
 
 	static float calculateDamageReduce(
@@ -83,6 +85,6 @@ private:
 	static int64_t evaluateBlockedShootersDmg(
 		const BattleAttackInfo & attackInfo,
 		BattleHex hex,
-		DamageCache & damageCache,
+		const DamageCache & damageCache,
 		std::shared_ptr<CBattleInfoCallback> state);
 };

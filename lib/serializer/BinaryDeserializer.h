@@ -41,8 +41,9 @@ public:
 
 	void clear()
 	{
-		loadedPointers.clear();
-		loadedSharedPointers.clear();
+		// clear() keeps buckets allocated for the game state and resets all of them on every call
+		loadedPointers = decltype(loadedPointers)();
+		loadedSharedPointers = decltype(loadedSharedPointers)();
 	}
 
 	bool hasFeature(Version v) const

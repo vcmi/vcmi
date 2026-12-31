@@ -374,7 +374,7 @@ void BAI::activeStack(const BattleID & bid, const CStack * astack)
 	catch(const std::exception & e) // NOSONAR
 	{
 		logger.error("Falling back to BattleAI due to MMAI error: " + std::string(e.what()));
-		auto evaluator = BattleEvaluator(env, cb, astack, cb->getPlayerID().value(), bid, battle->battleGetMySide(), 1.0f, 2);
+		auto evaluator = BattleEvaluator(env, cb, astack, cb->getPlayerID().value(), bid, battle->battleGetMySide(), 1.0f, BattleAISettings());
 		cb->battleMakeUnitAction(bid, evaluator.selectStackAction(astack));
 		return;
 	}
@@ -476,7 +476,7 @@ BattleEvaluator * BAI::getBattleAIEvaluator(const CStack * stack, const BattleID
 	if(battleAIEvaluator)
 		return battleAIEvaluator.get();
 	const auto ratio = CBattleAI::getStrengthRatio(battle, battle->battleGetMySide());
-	battleAIEvaluator = std::make_unique<BattleEvaluator>(env, cb, stack, cb->getPlayerID().value(), bid, battle->battleGetMySide(), ratio, 2);
+	battleAIEvaluator = std::make_unique<BattleEvaluator>(env, cb, stack, cb->getPlayerID().value(), bid, battle->battleGetMySide(), ratio, BattleAISettings());
 	return battleAIEvaluator.get();
 }
 
