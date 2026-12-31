@@ -20,6 +20,7 @@
 #include "../Behaviors/ClusterBehavior.h"
 #include "../Goals/Invalid.h"
 #include "../Goals/Composition.h"
+#include "../Goals/ExecuteHeroChain.h"
 
 namespace NK2AI
 {
@@ -94,14 +95,7 @@ void DeepDecomposer::decompose(TGoalVec & results, TSubgoal behavior, int depthL
 #endif
 				if(!isCompositionLoop(subgoal))
 				{
-					// depth 0 gives reward, deepest goal - task to execute, all the rest is not important
-					// so avoid details to reduce decomposition complexity but they can give some negative effect so
-					auto goalToAdd = depth >= 1 ? unwrapComposition(subgoal) : subgoal; 
-
-					if(!vstd::contains(goals[depth + 1], goalToAdd))
-					{
-						goals[depth + 1].push_back(subgoal);
-					}
+					addAbstractGoal(goals[depth + 1], subgoal);
 				}
 			}
 		}
@@ -123,11 +117,37 @@ void DeepDecomposer::decompose(TGoalVec & results, TSubgoal behavior, int depthL
 	}
 }
 
+void DeepDecomposer::addAbstractGoal(TGoalVec & nextGoals, const TSubgoal & subgoal)
+{
+	// goals of depth 0 carry the reward, so all of them stay. Goals in between only lead to the task to execute:
+	// keeping every route to them would multiply all solutions of the same goal
+	const auto innerGoal = depth >= 1 ? unwrapComposition(subgoal) : subgoal;
+	const auto known = std::ranges::find_if(nextGoals, [&](const TSubgoal & goal)
+	{
+		return (depth >= 1 ? unwrapComposition(goal) : goal) == innerGoal;
+	});
+
+	if(known == nextGoals.end())
+		nextGoals.push_back(subgoal);
+	else if(getMovementCost(subgoal) < getMovementCost(*known))
+		*known = subgoal;
+}
+
+float DeepDecomposer::getMovementCost(const TSubgoal & goal) const
+{
+	float result = 0;
+	for(const auto & part : goal->goalType == Goals::COMPOSITION ? goal->decompose(aiNk) : TGoalVec{goal})
+		if(const auto * chain = dynamic_cast<const ExecuteHeroChain *>(part.get()))
+			result += chain->getPath().movementCost();
+
+	return result;
+}
+
 Goals::TSubgoal DeepDecomposer::aggregateGoals(int startDepth, TSubgoal last)
 {
 	Goals::Composition composition;
 
-	for(int i = 0; i <= depth; i++)
+	for(int i = startDepth; i <= depth; i++)
 	{
 		composition.addNext(goals[i].back());
 	}

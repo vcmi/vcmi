@@ -89,7 +89,8 @@ void AIMemory::markObjectVisited(const CGObjectInstance * obj)
 		return;
 
 	// first visit only reveals the quest, the object stays a target until the quest is completed
-	if(obj->asQuestSource())
+	// unless its condition is hidden in the map script, then there is no way to tell when to return
+	if(obj->asQuestSource() && obj->getVisitScriptHandler().empty())
 		return;
 
 	alreadyVisited.insert(obj->id);

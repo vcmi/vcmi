@@ -45,7 +45,8 @@ namespace AIPathfinding
 			return quest->checkQuest(hero);
 		}
 
-		auto notActivated = (!object || !object->wasVisited(aiNk->playerID))
+		// map script may handle the visit without marking the quest as known
+		auto notActivated = (!object || (!object->wasVisited(aiNk->playerID) && !aiNk->memory->wasVisited(object)))
 			&& !quest->isKnownTo(hero->getOwner());
 		
 		// condition of a scripted quest lives in the map script, its empty mission always passes
