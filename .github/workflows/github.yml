@@ -1112,6 +1112,8 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           path: dl
+          # Windows packages are .zip files themselves and would be unpacked otherwise
+          skip-decompress: true
 
       - name: Stage release assets
         run: |
@@ -1121,9 +1123,6 @@ jobs:
             name=$(basename "$d")
             case "$name" in
               partial-json-*) continue ;;
-              *-msvc-x64-symbols)   (cd "$d" && zip -qr9 "$GITHUB_WORKSPACE/release/VCMI-Windows-x64-symbols.zip" .) ;;
-              *-msvc-x86-symbols)   (cd "$d" && zip -qr9 "$GITHUB_WORKSPACE/release/VCMI-Windows-x86-symbols.zip" .) ;;
-              *-msvc-arm64-symbols) (cd "$d" && zip -qr9 "$GITHUB_WORKSPACE/release/VCMI-Windows-arm64-symbols.zip" .) ;;
               *)
                 for f in "$d"*; do
                   [ -f "$f" ] || continue
@@ -1131,7 +1130,12 @@ jobs:
                     *-intel.dmg)       mv "$f" release/VCMI-macOS-intel.dmg ;;
                     *-arm.dmg)         mv "$f" release/VCMI-macOS-arm.dmg ;;
                     *.ipa)             mv "$f" release/VCMI-iOS.ipa ;;
-                    *-x64.zip)         mv "$f" release/VCMI-Windows.zip ;;
+                    *-x64.zip)         mv "$f" release/VCMI-Windows-x64.zip ;;
+                    *-x86.zip)         mv "$f" release/VCMI-Windows-x86.zip ;;
+                    *-arm64.zip)       mv "$f" release/VCMI-Windows-arm64.zip ;;
+                    *-msvc-x64-symbols.zip) mv "$f" release/VCMI-Windows-x64-symbols.zip ;;
+                    *-msvc-x86-symbols.zip) mv "$f" release/VCMI-Windows-x86-symbols.zip ;;
+                    *-msvc-arm64-symbols.zip) mv "$f" release/VCMI-Windows-arm64-symbols.zip ;;
                     *-x64.exe)         mv "$f" release/VCMI-Windows-x64.exe ;;
                     *-x86.exe)         mv "$f" release/VCMI-Windows-x86.exe ;;
                     *-arm64.exe)       mv "$f" release/VCMI-Windows-arm64.exe ;;
