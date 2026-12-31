@@ -417,7 +417,8 @@ QStringList StartGameTab::stageUnreadableFiles(const QStringList & files)
 		modView->showExternalProgress(progressText, index, files.size());
 		qApp->processEvents();
 
-		if(Helper::getRealPath(file).endsWith(".zip", Qt::CaseInsensitive))
+		const QString path = Helper::getRealPath(file);
+		if(path.endsWith(".zip", Qt::CaseInsensitive) || path.endsWith(".json", Qt::CaseInsensitive))
 		{
 			preparedFiles << file;
 			continue;
@@ -427,7 +428,7 @@ QStringList StartGameTab::stageUnreadableFiles(const QStringList & files)
 		QFile sourceFile(file);
 		if(!sourceFile.open(QIODevice::ReadOnly))
 		{
-			QString baseName = QFileInfo(Helper::getRealPath(file)).fileName();
+			QString baseName = QFileInfo(path).fileName();
 			if(baseName.isEmpty())
 				baseName = QStringLiteral("import_%1").arg(index + 1);
 
@@ -455,27 +456,6 @@ QStringList StartGameTab::stageUnreadableFiles(const QStringList & files)
 	return preparedFiles;
 }
 
-void StartGameTab::importPreparedFiles(const QStringList & files)
-{
-	QStringList chroniclesInstallers;
-
-	for(const auto & file : files)
-	{
-		logGlobal->info("Importing file %s", file.toStdString());
-		if(file.endsWith(".exe", Qt::CaseInsensitive))
-			chroniclesInstallers.push_back(file);
-		else
-			Helper::getMainWindow()->manualInstallFile(file);
-	}
-
-	if(!chroniclesInstallers.empty())
-	{
-		auto * mainWindow = Helper::getMainWindow();
-		mainWindow->switchToModsTab();
-		mainWindow->getModView()->installFiles(chroniclesInstallers);
-	}
-}
-
 void StartGameTab::on_buttonImportFiles_clicked()
 {
 	const auto & importFunctor = [this]
@@ -485,7 +465,7 @@ void StartGameTab::on_buttonImportFiles_clicked()
 			return;
 
 		Helper::getMainWindow()->switchToModsTab();
-		importPreparedFiles(stageUnreadableFiles(files));
+		Helper::getMainWindow()->getModView()->installFiles(stageUnreadableFiles(files));
 	};
 
 	// iOS can't display modal dialogs when called directly on button press
@@ -581,7 +561,7 @@ void StartGameTab::on_buttonHelpImportFiles_clicked()
 		"<li>Maps: <code>.h3m</code>, <code>.vmap</code></li>"
 		"<li>Campaigns: <code>.h3c</code>, <code>.vcmp</code></li>"
 		"<li>Heroes Chronicles GOG installers: <code>.exe</code></li>"
-		"<li>Mod packages and exported save archives: <code>.zip</code></li>"
+		"<li>Mods, maps, saves and configuration backups: <code>.zip</code></li>"
 		"<li>Saved games: <code>.vsgm1</code></li>"
 		"<li>Configuration files: <code>.json</code></li>"
 		"</ul>"

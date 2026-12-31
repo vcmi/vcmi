@@ -34,12 +34,7 @@ ConfigEditorDialog::ConfigEditorDialog(QWidget *parent):
 	show();
 #endif
 
-	QStringList files = {
-		"settings.json",
-		"persistentStorage.json",
-		"modSettings.json",
-		"keyBindingsConfig.json",
-	};
+	const auto & files = Helper::userConfigFiles;
 	ui->comboBox->addItems(files);
 
 	QFont font("Monospace");

@@ -93,7 +93,6 @@ public:
 	void dragEnterEvent(QDragEnterEvent* event) override;
 	void dropEvent(QDropEvent *event) override;
 
-	void manualInstallFile(QString filePath);
 	ETranslationStatus getTranslationStatus();
 
 protected:

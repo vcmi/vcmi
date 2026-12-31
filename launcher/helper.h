@@ -9,17 +9,49 @@
  */
 #pragma once
 
-#include <QString>
+#include <QCoreApplication>
+#include <QDir>
+#include <QMap>
 
 class QObject;
 class MainWindow;
+class ZipArchive;
 
 namespace Helper
 {
+	inline const QStringList userConfigFiles = {
+		"settings.json",
+		"persistentStorage.json",
+		"modSettings.json",
+		"keyBindingsConfig.json",
+	};
+
 	void loadSettings();
 	void reLoadSettings();
+
+	/// Collect configuration backups for one import before replacing any files.
+	class ConfigImport
+	{
+		Q_DECLARE_TR_FUNCTIONS(Helper::ConfigImport)
+		const QDir directory;
+		const QStringList existing = directory.entryList(QDir::Files);
+		QMap<QString, QByteArray> files;
+		QMap<QString, QByteArray> replacements;
+		QStringList failed;
+
+		void readFile(const QString & path, const QString & name, bool fromArchive);
+
+	public:
+		ConfigImport();
+		void addFile(const QString & path, const QString & fileName);
+		bool addArchive(ZipArchive & archive, const std::vector<std::string> & entries, const QStringList & excludedDirs);
+		bool confirm(QWidget * parent, bool hasOtherData);
+		void apply(QWidget * parent);
+	};
+
 	void enableScrollBySwiping(QObject * scrollTarget);
 	QString getRealPath(QString path);
+	bool isSafeArchivePath(const std::string & path);
 	bool performNativeCopy(QString src, QString dst);
 	QString createFile(QString target, QString fileName, QString mime);
 	void revealDirectoryInFileBrowser(QString path);

@@ -10,15 +10,20 @@
 #include "StdInc.h"
 #include "helper.h"
 
+#include "EnhancedMessageBox.h"
 #include "mainwindow_moc.h"
 #include "settingsView/csettingsview_moc.h"
 #include "modManager/cmodlistview_moc.h"
 
 #include "../lib/CConfigHandler.h"
+#include "../lib/VCMIDirs.h"
+#include "../lib/filesystem/CZipLoader.h"
+#include "../lib/filesystem/Filesystem.h"
 
 #include <QObject>
 #include <QScroller>
 #include <QFileDialog>
+#include <QSaveFile>
 
 #ifdef VCMI_ANDROID
 #	include "android/androidutils.h"
@@ -72,6 +77,7 @@ void loadSettings()
 
 void reLoadSettings()
 {
+	CResourceHandler::get("config")->updateFilteredFiles([](const std::string &){ return true; });
 	loadSettings();
 	for(const auto widget : qApp->allWidgets())
 		if(auto settingsView = qobject_cast<CSettingsView *>(widget))
@@ -81,6 +87,131 @@ void reLoadSettings()
 		}
 	getMainWindow()->updateTranslation();
 	getMainWindow()->getModView()->reload();
+}
+
+ConfigImport::ConfigImport()
+	: directory(pathToQString(VCMIDirs::get().userConfigPath()))
+{
+}
+
+static QString findName(const QStringList & names, const QString & fileName)
+{
+	for(const auto & name : names)
+		if(name.compare(fileName, Qt::CaseInsensitive) == 0)
+			return name;
+	return {};
+}
+
+static bool isValidConfig(const QByteArray & data, const QString & name)
+{
+	try
+	{
+		return JsonNode(data.constData(), data.size(), JsonParsingSettings{.strict = true}, name.toStdString()).isStruct();
+	}
+	catch(const std::runtime_error & e)
+	{
+		logGlobal->warn("Invalid config file '%s': %s", name.toStdString(), e.what());
+		return false;
+	}
+}
+
+void ConfigImport::readFile(const QString & path, const QString & name, bool fromArchive)
+{
+	QFile file(path);
+	if(!file.open(QIODevice::ReadOnly))
+	{
+		failed.push_back(name);
+		return;
+	}
+	const auto data = file.readAll();
+	if(file.error() != QFile::NoError || (fromArchive && !isValidConfig(data, name)))
+		failed.push_back(name);
+	else if(existing.contains(name) || files.contains(name))
+		replacements.insert(name, data);
+	else
+		files.insert(name, data);
+}
+
+void ConfigImport::addFile(const QString & path, const QString & fileName)
+{
+	const QString name = findName(existing, fileName);
+	if(!name.isEmpty())
+		readFile(path, name, false);
+}
+
+bool ConfigImport::addArchive(ZipArchive & archive, const std::vector<std::string> & entries, const QStringList & excludedDirs)
+{
+	const QStringList allowed = existing + userConfigFiles;
+	std::optional<QTemporaryDir> temp;
+	for(const auto & entry : entries)
+	{
+		if(!boost::iends_with(entry, ".json") || !isSafeArchivePath(entry))
+			continue;
+		const QString path = QString::fromStdString(entry);
+		if(path.contains('/') && path.section('/', -2, -2).compare("config", Qt::CaseInsensitive) != 0)
+			continue;
+		const QString name = findName(allowed, path.section('/', -1));
+		if(name.isEmpty() || std::any_of(excludedDirs.begin(), excludedDirs.end(), [&path](const QString & dir)
+		{
+			return dir.isEmpty() || path.startsWith(dir + '/', Qt::CaseInsensitive);
+		}))
+			continue;
+
+		if(!temp)
+			temp.emplace();
+		if(!temp->isValid() || !archive.extract(qstringToPath(temp->path()), entry))
+			failed.push_back(name);
+		else
+			readFile(temp->filePath(path), name, true);
+	}
+	return temp.has_value();
+}
+
+bool ConfigImport::confirm(QWidget * parent, bool hasOtherData)
+{
+	if(replacements.isEmpty())
+		return true;
+
+	const QStringList conflicts = replacements.keys();
+	QMessageBox dialog(QMessageBox::Warning, tr("Replace config files?"),
+		tr("Do you want to replace the following config files?\n\n%1").arg(conflicts.join("\n")),
+		QMessageBox::NoButton, parent);
+	dialog.setTextFormat(Qt::PlainText);
+	auto * replace = dialog.addButton(tr("Replace config"), QMessageBox::ActionRole);
+	auto * skip = hasOtherData ? dialog.addButton(tr("Skip config"), QMessageBox::ActionRole) : nullptr;
+	auto * cancel = dialog.addButton(tr("Cancel import"), QMessageBox::ActionRole);
+	dialog.setDefaultButton(replace);
+	dialog.setEscapeButton(cancel);
+	dialog.exec();
+	if(dialog.clickedButton() == replace)
+	{
+		files.insert(replacements);
+		return true;
+	}
+	return skip && dialog.clickedButton() == skip;
+}
+
+void ConfigImport::apply(QWidget * parent)
+{
+	const bool ready = files.isEmpty() || directory.mkpath(".");
+	QStringList imported;
+	for(auto it = files.cbegin(); it != files.cend(); ++it)
+	{
+		QSaveFile destination(directory.filePath(it.key()));
+		if(ready && destination.open(QIODevice::WriteOnly)
+			&& destination.write(it.value()) == it.value().size() && destination.commit())
+			imported.push_back(it.key());
+		else
+			failed.push_back(it.key());
+	}
+	if(!imported.isEmpty())
+		reLoadSettings();
+	if(!failed.isEmpty())
+		EnhancedMessageBox::warning(parent, tr("Import failed"),
+			tr("Failed to import config files:\n%1").arg(failed.join("\n")));
+	else if(!imported.isEmpty())
+		EnhancedMessageBox::acknowledge(parent, tr("Import complete"),
+			tr("Imported config files:\n%1").arg(imported.join("\n")));
 }
 
 void enableScrollBySwiping(QObject * scrollTarget)
@@ -111,6 +242,16 @@ QString getRealPath(QString path)
 #else
 	return path;
 #endif
+}
+
+bool isSafeArchivePath(const std::string & path)
+{
+	// ZIP paths use forward slashes on every platform.
+	if(path.empty() || path.front() == '/' || path.find_first_of("\\:") != std::string::npos)
+		return false;
+
+	return path != ".." && !path.starts_with("../") && !path.ends_with("/..")
+		&& path.find("/../") == std::string::npos;
 }
 
 bool performNativeCopy(QString src, QString dst)
