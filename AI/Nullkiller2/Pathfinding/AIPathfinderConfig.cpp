@@ -49,6 +49,7 @@ namespace AIPathfinding
 		// deterministic path edge to a preferred destination.
 		options.useTeleportOneWay = false;
 		options.useTeleportOneWayRandom = false;
+		options.useCastleGate = true;
 	}
 
 	AIPathfinderConfig::~AIPathfinderConfig() = default;

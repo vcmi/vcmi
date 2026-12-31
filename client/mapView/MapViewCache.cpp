@@ -76,9 +76,7 @@ void MapViewCache::ensureCanvases()
 
 	const Point cacheDimensions = model->getCacheDimensionsPixels();
 
-	// only the native cache changes size during play - it follows the number of visible tiles,
-	// while the ready-scaled one is measured from the window and stays as it was
-	const bool dimensionsStale = cacheAtNativeSize && cachedCanvasDimensions != cacheDimensions;
+	const bool dimensionsStale = cachedCanvasDimensions != cacheDimensions;
 
 	if(terrain && canvasesOnGpu == useGpu && cachedAtNativeSize == cacheAtNativeSize && !dimensionsStale)
 		return;

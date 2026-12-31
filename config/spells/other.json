@@ -20,14 +20,12 @@
 						"attacker" :{
 							"animation" : "C17SPE1",
 							"appearAnimation" : "C17SPE0",
-							"appearSound" : "QUIKSAND",
-							"offsetY" : -42
+							"appearSound" : "QUIKSAND"
 						},
 						"defender" :{
 							"animation" : "C17SPE1",
 							"appearAnimation" : "C17SPE0",
-							"appearSound" : "QUIKSAND",
-							"offsetY" : -42
+							"appearSound" : "QUIKSAND"
 						}
 					}
 				}

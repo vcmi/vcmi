@@ -81,6 +81,16 @@ std::set<Validator::Issue> Validator::validate(const CMap * map)
 
 		std::set<const CHero * > allHeroesOnMap; //used to find hero duplicated
 
+		const auto checkGrail = [map, &issues](const int3 & pos)
+		{
+			if(!map->canEverDigAt(pos))
+				issues.emplace(tr("Grail at %1 can never be dug up: tile is blocked or has unsuitable terrain").arg(QString::fromStdString(pos.toString())), false);
+		};
+
+		// position of the Grail in loaded map, where it is not an object. With radius set, game picks a valid tile nearby
+		if(map->grailPos.isValid() && map->grailRadius == 0)
+			checkGrail(map->grailPos);
+
 		//checking all objects in the map
 		for(auto o : map->objects)
 		{
@@ -91,6 +101,9 @@ std::set<Validator::Issue> Validator::validate(const CMap * map)
 				issues.emplace(tr("Object's %1 visitable position %2 is outside of the map bounds")
 					.arg(o->instanceName.c_str())
 					.arg(QString::fromStdString(o->visitablePos().toString())), false);
+
+			if(o->ID == Obj::GRAIL)
+				checkGrail(o->visitablePos());
 
 			//owners for objects
 			if(o->getOwner() == PlayerColor::UNFLAGGABLE)
@@ -109,6 +122,14 @@ std::set<Validator::Issue> Validator::validate(const CMap * map)
 			if(auto * ins = dynamic_cast<CGTownInstance *>(o.get()))
 			{
 					++amountOfTowns[ins->getOwner()];
+
+					if(ins->getOwner().isValidPlayer())
+					{
+						const auto & playerInfo = map->players.at(ins->getOwner().getNum());
+						const auto * heroInTown = map->getHeroAtTownEntrance(*ins);
+						if(heroInTown && playerInfo.hasMainTown && playerInfo.generateHeroAtMainTown && playerInfo.posOfMainTown == ins->pos)
+							issues.insert({ tr("Hero %1 is placed in main town of player %2, which is set to generate hero at main town. Starting hero will not be generated").arg(heroInTown->instanceName.c_str(), ins->getOwner().toString().c_str()), false });
+					}
 			}
 			//checking and counting heroes and prisons
 			if(auto * ins = dynamic_cast<CGHeroInstance *>(o.get()))
@@ -316,7 +337,7 @@ void Validator::showValidationResults(const CMap * map)
 
 	for(auto const & issue : Validator::validate(map))
 	{
-		auto * item = new QListWidgetItem(QIcon(issue.critical ? ":/icons/mod-delete.png" : ":/icons/mod-update.png"),
+		auto * item = new QListWidgetItem(QIcon(issue.critical ? ":/icons/mapeditor-mod-delete.png" : ":/icons/dialog-warning.png"),
 			issue.message, ui->listWidget);
 
 		ui->listWidget->addItem(item);
@@ -324,7 +345,7 @@ void Validator::showValidationResults(const CMap * map)
 
 	if(ui->listWidget->count() == 0)
 	{
-		QPixmap greenTick(":/icons/mod-enabled.png");
+		QPixmap greenTick(":/icons/mapeditor-mod-enabled.png");
 		QString validMessage = tr("The map is valid and has no issues.");
 		auto * item = new QListWidgetItem(QIcon(greenTick), validMessage, ui->listWidget);
 		ui->listWidget->addItem(item);

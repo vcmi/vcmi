@@ -3,6 +3,7 @@
 # 3.16.0 is used since it's used by our currently oldest supported system: Ubuntu-20.04
 cmake_minimum_required(VERSION 3.16.0)
 
+set(QT_CREATOR_SKIP_CONAN_SETUP ON CACHE BOOL "")
 project(VCMI)
 # TODO
 # - Cleanup remove_directory copy_directory if performance will be a problem.
@@ -14,6 +15,16 @@ project(VCMI)
 
 if(APPLE AND NOT IOS)
 	set(MACOS 1)
+endif()
+
+# The mark_as_advanced() command no longer creates a cache entry if one does not already exist.
+if(POLICY CMP0102)
+	cmake_policy(SET CMP0102 NEW)
+endif()
+
+# Target file component generator expressions do not add target dependencies.
+if(POLICY CMP0112)
+	cmake_policy(SET CMP0112 NEW)
 endif()
 
 # Use Visual Studio's latest debugger information format settings.
@@ -29,6 +40,11 @@ endif()
 # Normalize install() destination paths before processing them.
 if(POLICY CMP0177)
 	cmake_policy(SET CMP0177 NEW)
+endif()
+
+# file(CREATE_LINK) with COPY_ON_ERROR copies directory content.
+if(POLICY CMP0205)
+	cmake_policy(SET CMP0205 NEW)
 endif()
 
 ############################################
@@ -49,6 +65,9 @@ option(ENABLE_VIDEO "Enable video support using ffmpeg" ON)
 option(ENABLE_TRANSLATIONS "Enable generation of translations for launcher and editor" ON)
 option(ENABLE_MINIMAL_LIB "Build only core parts of vcmi library that are required for game lobby" OFF)
 option(ENABLE_GOLDMASTER "Build in public release mode in which some debug routines are disabled" OFF)
+set(VCMI_UPDATE_CHANNEL "stable" CACHE STRING "Update channel the launcher checks for new versions: stable, beta, develop or none")
+set_property(CACHE VCMI_UPDATE_CHANNEL PROPERTY STRINGS stable beta develop none)
+mark_as_advanced(VCMI_UPDATE_CHANNEL)
 
 # AI libraries. Empty AI is always on
 
@@ -70,8 +89,8 @@ option(ENABLE_CCACHE "Speed up recompilation by caching previous compilations" O
 # Platform-specific options
 
 if(ANDROID)
-	set(ANDROID_TARGET_SDK_VERSION "35" CACHE STRING "Android target SDK version")
-	set(ANDROIDDEPLOYQT_OPTIONS "" CACHE STRING "Additional androiddeployqt options separated by semi-colon")
+	set(ANDROID_SDK_ROOT "$ENV{ANDROID_HOME}" CACHE STRING "Path to Android SDK")
+	set(ANDROID_TARGET_SDK_VERSION "36" CACHE STRING "Android target SDK version")
 	set(ANDROID_GRADLE_PROPERTIES "" CACHE STRING "Additional Gradle properties separated by semi-colon")
 
 	set(ENABLE_STATIC_LIBS ON)
@@ -413,6 +432,14 @@ if(ENABLE_GOLDMASTER)
 	add_definitions(-DENABLE_GOLDMASTER)
 endif()
 
+# CMake presets pass an empty value when not built by CI
+if(VCMI_UPDATE_CHANNEL STREQUAL "")
+	set(VCMI_UPDATE_CHANNEL "stable")
+endif()
+if(NOT VCMI_UPDATE_CHANNEL MATCHES "^(stable|beta|develop|none)$")
+	message(FATAL_ERROR "Invalid VCMI_UPDATE_CHANNEL '${VCMI_UPDATE_CHANNEL}', expected stable, beta, develop or none")
+endif()
+
 if(ENABLE_NULLKILLER2_AI)
 	add_definitions(-DENABLE_NULLKILLER2_AI)
 endif()
@@ -429,13 +456,6 @@ endif()
 
 if(IOS)
 	set(CMAKE_MACOSX_RPATH 1)
-
-	if(NOT USING_CONAN)
-		list(APPEND CMAKE_FIND_ROOT_PATH "${CMAKE_PREFIX_PATH}") # required for Boost
-		set(CMAKE_FIND_USE_CMAKE_ENVIRONMENT_PATH FALSE)
-		set(CMAKE_FIND_USE_SYSTEM_ENVIRONMENT_PATH FALSE)
-	endif()
-
 	set(CMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED NO)
 	set(CMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED_FOR_APPS YES)
 	set(CMAKE_XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "${BUNDLE_IDENTIFIER_PREFIX}.$(PRODUCT_NAME)")
@@ -677,23 +697,57 @@ if(WIN32 AND USING_CONAN AND EXISTS "${CONAN_RUNTIME_LIBS_FILE}")
 endif()
 
 if(ENABLE_LAUNCHER OR ENABLE_EDITOR)
-	# Widgets finds its own dependencies (QtGui and QtCore).
-	find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets)
-	find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets)
+	if(ANDROID)
+		# for Qt 6
+		set(QT_ANDROID_CREATE_SYMLINKS_ONLY ON CACHE BOOL "" FORCE)
+		set(QT_NO_GLOBAL_APK_TARGET_PART_OF_ALL ON CACHE BOOL "" FORCE)
+		set(QT_USE_TARGET_ANDROID_BUILD_DIR OFF CACHE BOOL "" FORCE)
 
-	if(ENABLE_TEMPLATE_EDITOR)
-		find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Svg Xml)
-		find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Svg Xml)
+		# for Qt 5
+		# see Qt5AndroidSupport.cmake
+		set(QT_ANDROID_APPLICATION_BINARY vcmilauncher)
 
-		if(QT_VERSION_MAJOR EQUAL 6)
-			find_package(QT NAMES Qt6 REQUIRED COMPONENTS SvgWidgets)
-			find_package(Qt6 REQUIRED COMPONENTS SvgWidgets)
-		endif()
+		# proper way is to set ANDROID_SDK_PLATFORM, but Qt's CMake code has a bug:
+		# it sets 2 command line parameters in a single string, which we fix here
+		# there's the same bug with --jdk parameter, but it's used only in signAAB() and we sign manually via the Gradle project
+		set(android_deploy_qt_platform "--android-platform" "android-${ANDROID_TARGET_SDK_VERSION}")
+		# there's no way to provide custom params, so we'll do it through this variable as well
+		list(APPEND android_deploy_qt_platform "--verbose" $<$<NOT:$<CONFIG:Debug>>:--release>)
+
+		set(ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_SOURCE_DIR}/android" CACHE INTERNAL "")
+		set(ANDROID_SDK ${ANDROID_SDK_ROOT} CACHE STRING "" FORCE)
 	endif()
 
+	# Widgets finds its own dependencies (QtGui and QtCore).
+	find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets)
+
+	set(qtComponents Widgets)
 	if(ENABLE_TRANSLATIONS)
-		find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS LinguistTools)
+		list(APPEND qtComponents LinguistTools)
 		add_definitions(-DENABLE_QT_TRANSLATIONS)
+	endif()
+	if(ENABLE_TEMPLATE_EDITOR)
+		list(APPEND qtComponents Svg Xml)
+		if(QT_VERSION_MAJOR GREATER_EQUAL 6)
+			list(APPEND qtComponents SvgWidgets)
+		endif()
+	endif()
+	if(ANDROID AND QT_VERSION_MAJOR GREATER_EQUAL 6)
+		list(APPEND qtComponents CorePrivate)
+		set(QT_NO_PRIVATE_MODULE_WARNING ON)
+	endif()
+	find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS ${qtComponents})
+
+	set(QT_VERSION_MAJOR ${QT_VERSION_MAJOR} CACHE INTERNAL "")
+
+	if(ANDROID AND QT_VERSION_MAJOR EQUAL 5 AND NOT TARGET apk)
+		# Conan doesn't include this file by default, https://github.com/conan-io/conan-center-index/pull/31171
+		include("${QT_PACKAGE_DIR}/lib/cmake/Qt5Core/Qt5AndroidSupport.cmake")
+	endif()
+
+	# Target properties that specify Android-specific paths may contain generator expressions
+	if(QT_KNOWN_POLICY_QTP0002)
+		qt_policy(SET QTP0002 NEW)
 	endif()
 endif()
 
@@ -754,11 +808,6 @@ elseif(ANDROID)
 
 	file(READ "${CMAKE_ANDROID_NDK}/meta/abis.json" ndkAbiInfo)
 	string(JSON ANDROID_SYSROOT_LIB_SUBDIR GET "${ndkAbiInfo}" "${ANDROID_ABI}" "triple")
-
-	# required by Qt
-	set(androidPackageSourceDir "${CMAKE_SOURCE_DIR}/android")
-	set(androidQtBuildDir "${CMAKE_BINARY_DIR}/android-build")
-	set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${androidQtBuildDir}/${LIB_DIR}")
 else()
 	# includes lib path which determines where to install shared libraries (either /lib or /lib64)
 	include(GNUInstallDirs)
@@ -787,14 +836,19 @@ else()
 		# following constants only used for platforms using XDG (Linux, BSD, etc)
 		add_definitions(-DM_DATA_DIR="${CMAKE_INSTALL_PREFIX}/${DATA_DIR}")
 		add_definitions(-DM_BIN_DIR="${CMAKE_INSTALL_PREFIX}/${BIN_DIR}")
+
+		# installs outside of the system library path (e.g. custom prefix) can't find libvcmi without it
+		list(FIND CMAKE_PLATFORM_IMPLICIT_LINK_DIRECTORIES "${CMAKE_INSTALL_PREFIX}/${LIB_DIR}" systemLibDirIndex)
+		if(systemLibDirIndex EQUAL -1)
+			set(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/${LIB_DIR}")
+		endif()
 	endif()
 endif()
 
 # common Qt paths
 if(ENABLE_LAUNCHER OR ENABLE_EDITOR)
 	get_target_property(qmakePath Qt${QT_VERSION_MAJOR}::qmake IMPORTED_LOCATION)
-	get_filename_component(qtDir "${qmakePath}/../../" ABSOLUTE)
-	set(qtBinDir "${qtDir}/bin")
+	get_filename_component(qtBinDir "${qmakePath}/../" ABSOLUTE)
 endif()
 
 #######################################
@@ -825,10 +879,6 @@ if(ENABLE_LAUNCHER OR ENABLE_EDITOR)
 	add_subdirectory(vcmiqt)
 endif()
 
-if(ENABLE_LAUNCHER)
-	add_subdirectory(launcher)
-endif()
-
 if(ENABLE_EDITOR)
 	add_subdirectory(mapeditor)
 endif()
@@ -845,6 +895,10 @@ if (ENABLE_CLIENT)
 		add_subdirectory(clientsdl2)
 	endif()
 	add_subdirectory(clientapp)
+endif()
+
+if(ENABLE_LAUNCHER)
+	add_subdirectory(launcher)
 endif()
 
 if(ENABLE_SERVER)
@@ -864,7 +918,13 @@ vcmi_install_conan_deps()
 
 if(ANDROID)
 	string(REPLACE ";" "\n" ANDROID_GRADLE_PROPERTIES_MULTILINE "${ANDROID_GRADLE_PROPERTIES}")
-	file(WRITE "${androidPackageSourceDir}/vcmi-app/gradle.properties" "signingRoot=${CMAKE_SOURCE_DIR}/CI/android\n${ANDROID_GRADLE_PROPERTIES_MULTILINE}")
+	file(WRITE "${ANDROID_PACKAGE_SOURCE_DIR}/vcmi-app/gradle.properties"
+"SDL_JAVA_SRC_DIR=${SDL_JAVA_SRC_DIR}
+QT_VERSION_MAJOR=${QT_VERSION_MAJOR}
+androidNdkPath=${CMAKE_ANDROID_NDK}
+signingRoot=${CMAKE_SOURCE_DIR}/CI/android
+${ANDROID_GRADLE_PROPERTIES_MULTILINE}"
+	)
 
 	if(ANDROID_STL MATCHES "_shared$")
 		set(stlLibName "${CMAKE_SHARED_LIBRARY_PREFIX}${ANDROID_STL}${CMAKE_SHARED_LIBRARY_SUFFIX}")

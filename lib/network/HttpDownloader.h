@@ -39,6 +39,8 @@ public:
 
 	/// Starts download of url into target file. Returned identifier is passed to listener
 	HttpDownloadID start(const std::string & url, const boost::filesystem::path & target);
+	/// Checks whether url is reachable without downloading its contents
+	HttpDownloadID check(const std::string & url);
 
 	/// Advances active downloads without blocking. Listener is called from this method
 	void poll();

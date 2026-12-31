@@ -209,6 +209,21 @@ public:
 	}
 };
 
+/// Thrown before execution of a task whose path, calculated at the start of the pass, was invalidated by an earlier task of the same pass
+class stalePlanException : public cannotFulfillGoalException
+{
+public:
+	using cannotFulfillGoalException::cannotFulfillGoalException;
+};
+
+/// Thrown when the live path no longer reaches the planned target, e.g. another hero of the same pass stands in the way.
+/// Failure is expected during a turn and handled like any other one, but is not reported as an error
+class unreachableTargetException : public cannotFulfillGoalException
+{
+public:
+	using cannotFulfillGoalException::cannotFulfillGoalException;
+};
+
 class goalFulfilledException : public std::exception
 {
 	std::string msg;

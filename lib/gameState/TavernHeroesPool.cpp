@@ -127,7 +127,7 @@ void TavernHeroesPool::onNewDay()
 		auto heroPtr = owner->getMap().tryGetFromHeroPool(heroID);
 		assert(heroPtr);
 
-		heroPtr->removeBonusesRecursive(Bonus::OneDay);
+		heroPtr->removeBonusesRecursive(CSelector(Bonus::OneDay).Or(Bonus::UntilOwnerTurn));
 		heroPtr->reduceBonusDurations(Bonus::NDays);
 		heroPtr->reduceBonusDurations(Bonus::OneWeek);
 
@@ -144,6 +144,11 @@ void TavernHeroesPool::addHeroToPool(HeroTypeID hero)
 {
 	assert(!vstd::contains(heroesPool, hero));
 	heroesPool.push_back(hero);
+}
+
+bool TavernHeroesPool::isHeroInPool(HeroTypeID hero) const
+{
+	return vstd::contains(heroesPool, hero);
 }
 
 void TavernHeroesPool::setAvailability(HeroTypeID hero, std::set<PlayerColor> mask)

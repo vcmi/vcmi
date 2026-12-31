@@ -77,6 +77,7 @@ void CStack::localInit(BattleInfo * battleInfo)
 	}
 	CUnitState::localInit(this); //it causes execution of the CStack::isOnNativeTerrain where nativeTerrain will be considered
 	position = initialPosition;
+	previousMaxHealth = getMaxHealth();
 }
 
 int32_t CStack::unitLevel() const
@@ -286,6 +287,23 @@ void CStack::spendMana(ServerCallback * server, const int spellCost) const
 	server->apply(ssp);
 }
 
+void CStack::invalidateChildrenNodes(int32_t changeCounter)
+{
+	CBonusSystemNode::invalidateChildrenNodes(changeCounter);
+
+	if(previousMaxHealth <= 0)
+		return;
+
+	const int32_t maxHealth = getMaxHealth();
+	const int32_t change = maxHealth - previousMaxHealth;
+
+	if(change != 0)
+	{
+		health.onMaxHealthChanged(change);
+		previousMaxHealth = maxHealth;
+	}
+}
+
 void CStack::postDeserialize(const CArmedInstance * army)
 {
 	if(slot == SlotID::COMMANDER_SLOT_PLACEHOLDER)
@@ -309,4 +327,5 @@ void CStack::postDeserialize(const CArmedInstance * army)
 	}
 
 	doubleWideCached = battle::CUnitState::doubleWide();
+	previousMaxHealth = getMaxHealth();
 }

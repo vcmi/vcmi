@@ -78,6 +78,9 @@ class DLL_LINKAGE CMap : public CMapHeader, public GameCallbackHolder, public IS
 	std::vector<ObjectInstanceID> heroesOnMap;
 
 	void deserializeHeroPool(const std::vector<std::shared_ptr<CGHeroInstance> > &);
+	void rebuildInstanceNames();
+	/// Drops teleports without a visitable tile from channels loaded from saves made before CGTeleport::addToChannel skipped them
+	void removeDecorativeTeleportsFromChannels();
 
 public:
 	/// Central lists of items in game. Position of item in the vectors below is their (instance) id.
@@ -164,6 +167,14 @@ public:
 
 	/// Tells whether a hole left by digging is located on the tile
 	bool isHoleAt(const int3 & pos) const;
+
+	/// Returns false if hero can never dig on the tile, due to its terrain or an obstacle covering it
+	bool canEverDigAt(const int3 & pos) const;
+
+	/// Battlefield of the magical terrain (e.g. cursed ground) covering the tile, NONE if there is none
+	BattleField getSpecialTerrain(const int3 & tile) const { return specialTerrain[tile]; }
+	/// Rebuilds the index of magical terrain, needed once objects are placed and initialized
+	void calculateSpecialTerrain();
 
 	/// Remove objects and shifts object indicies.
 	/// Only for use in map editor / RMG
@@ -266,6 +277,9 @@ public:
 	/// Returns ID's of all towns present on map
 	const std::vector<ObjectInstanceID> & getAllTowns() const;
 
+	/// Returns hero or random hero standing at entrance of specified town, if any
+	const CGObjectInstance * getHeroAtTownEntrance(const CGTownInstance & town) const;
+
 	/// Sets the victory/loss condition objectives ??
 	void resolveHeroPlaceholderObjectives();
 	void checkForObjectives();
@@ -287,6 +301,8 @@ public:
 
 	std::unique_ptr<CMapEditManager> editManager;
 	MapTilesStorage<int3> guardingCreaturePositions;
+	/// Not serialized - rebuilt from terrain patch objects by CGameState. Empty until the game is initialized
+	MapTilesStorage<BattleField> specialTerrain;
 
 	std::map<std::string, std::shared_ptr<CGObjectInstance> > instanceNames;
 
@@ -319,6 +335,20 @@ public:
 	{
 		h & static_cast<CMapHeader&>(*this);
 		h & triggeredEvents; //from CMapHeader
+
+		// before control history existed, CONTROL meant current ownership
+		if(!h.saving && !h.hasFeature(Handler::Version::CONTROL_LOSS_TRACKING))
+		{
+			for(auto & event : triggeredEvents)
+			{
+				event.trigger = event.trigger.morph([](EventCondition cond) -> EventExpression::Variant
+				{
+					if(cond.condition == EventCondition::CONTROL)
+						cond.condition = EventCondition::CONTROL_CURRENT;
+					return cond;
+				});
+			}
+		}
 		h & rumors;
 		h & allowedSpells;
 		h & allowedAbilities;
@@ -354,14 +384,22 @@ public:
 		}
 
 		h & teleportChannels;
+
+		if(!h.saving)
+			removeDecorativeTeleportsFromChannels();
+
 		h & towns;
-		h & artInstances;
+		if(!h.hasFeature(Handler::Version::COMPACT_SAVES))
+			h & artInstances;
 
 		// static members
 		h & obeliskCount;
 		h & obelisksVisited;
 		h & townMerchantArtifacts;
-		h & instanceNames;
+		if(!h.hasFeature(Handler::Version::COMPACT_SAVES))
+			h & instanceNames;
+		else if(!h.saving)
+			rebuildInstanceNames();
 		h & *gameSettings;
 		h & uidCounter;
 

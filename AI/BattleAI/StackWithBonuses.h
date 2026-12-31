@@ -134,6 +134,7 @@ public:
 	int32_t getActiveStackID() const override;
 
 	battle::Units getUnitsIf(const battle::UnitFilter & predicate) const override;
+	const battle::Unit * battleGetUnitByID(uint32_t ID) const override;
 
 	void nextRound() override;
 	void nextTurn(uint32_t unitId, BattleUnitTurnReason reason) override;
@@ -147,6 +148,7 @@ public:
 	void updateUnitBonus(uint32_t id, const std::vector<Bonus> & bonus) override;
 	void removeUnitBonus(uint32_t id, const std::vector<Bonus> & bonus) override;
 
+	EWallState getWallState(EWallPart partOfWall) const override;
 	void setWallState(EWallPart partOfWall, EWallState state) override;
 
 	void addObstacle(const ObstacleChanges & changes) override;
@@ -173,6 +175,7 @@ public:
 	const scripting::Pool & getScriptContextPool() const override;
 
 private:
+	std::map<EWallPart, EWallState> wallStates;
 
 	class HypotheticServerCallback : public ServerCallback
 	{

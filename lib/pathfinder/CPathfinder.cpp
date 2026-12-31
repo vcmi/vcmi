@@ -82,21 +82,30 @@ CPathfinder::CPathfinder(const IGameInfoCallback & gameInfo, std::shared_ptr<Pat
 
 void CPathfinder::push(CGPathNode * node)
 {
-	if(node && !node->inPQ())
-	{
-		node->pq = &this->pq;
-		auto handle = pq.push(node);
-		node->pqHandle = handle;
-	}
+	if(!node || (node->queued && !node->costChanged))
+		return;
+
+	pq.push(QueueEntry{node->getCost(), node});
+	node->queued = true;
+	node->costChanged = false;
 }
 
 CGPathNode * CPathfinder::topAndPop()
 {
-	auto * node = pq.top();
+	while(!pq.empty())
+	{
+		const QueueEntry entry = pq.top();
+		pq.pop();
 
-	pq.pop();
-	node->pq = nullptr;
-	return node;
+		// stale entry: the node was queued again with another cost, or was already taken from the queue
+		if(!entry.node->queued || entry.cost != entry.node->getCost())
+			continue;
+
+		entry.node->queued = false;
+		return entry.node;
+	}
+
+	return nullptr;
 }
 
 void CPathfinder::calculatePaths()
@@ -120,15 +129,14 @@ void CPathfinder::calculatePaths()
 		if(hlp->isHeroPatrolLocked())
 			continue;
 
-		pq.push(initialNode);
+		push(initialNode);
 	}
 
 	std::vector<CGPathNode *> neighbourNodes;
 
-	while(!pq.empty())
+	while(auto * node = topAndPop())
 	{
 		counter++;
-		auto * node = topAndPop();
 
 		source.setNode(gameInfo, node);
 		source.node->locked = true;
@@ -152,10 +160,15 @@ void CPathfinder::calculatePaths()
 		source.isInitialPosition = source.nodeHero == hlp->hero;
 		source.updateInfo(hlp, gameInfo);
 
+		// sailing onto a whirlpool always uses it, so the ship can leave it only through its exits
+		const bool caughtByWhirlpool = !source.isInitialPosition
+			&& source.node->layer == EPathfindingLayer::SAIL
+			&& dynamic_cast<const CGWhirlpool *>(source.nodeObject);
+
 		//add accessible neighbouring nodes to the queue
 		for(EPathfindingLayer layer = EPathfindingLayer::LAND; layer < EPathfindingLayer::NUM_LAYERS; layer.advance(1))
 		{
-			if(!hlp->isLayerAvailable(layer))
+			if(caughtByWhirlpool || !hlp->isLayerAvailable(layer))
 				continue;
 
 			config->nodeStorage->calculateNeighbours(neighbourNodes, source, layer, config.get(), hlp);
@@ -189,8 +202,13 @@ void CPathfinder::calculatePaths()
 						break;
 				}
 
-				if(!destination.blocked)
+				// a rule may lower the cost of a queued node before another one blocks it
+				if(!destination.blocked || destination.node->queued)
 					push(destination.node);
+
+				// destination.node can be replaced after the neighbour was committed, e.g. by a node for fighting the guards
+				if(neighbour != destination.node && neighbour->queued)
+					push(neighbour);
 
 			} //neighbours loop
 		}
@@ -226,7 +244,7 @@ void CPathfinder::calculatePaths()
 				destination.action = getTeleportDestAction();
 				config->nodeStorage->commit(destination, source);
 
-				if(destination.node->action == EPathNodeAction::TELEPORT_NORMAL)
+				if(destination.node->action == EPathNodeAction::TELEPORT_NORMAL || destination.node->queued)
 					push(destination.node);
 			}
 		}
@@ -235,12 +253,15 @@ void CPathfinder::calculatePaths()
 	logAi->trace("CPathfinder finished with %s iterations", std::to_string(counter));
 }
 
-TeleporterTilesVector CPathfinderHelper::getAllowedTeleportChannelExits(const TeleportChannelID & channelID) const
+TeleporterTilesVector CPathfinderHelper::getAllowedTeleportChannelExits(const CGTeleport * entrance) const
 {
 	TeleporterTilesVector allowedExits;
 
-	for(const auto & objId : gameInfo.getTeleportChannelExits(channelID, hero->tempOwner))
+	for(const auto & objId : gameInfo.getTeleportChannelExits(entrance->channel, hero->tempOwner))
 	{
+		if(objId == entrance->id)
+			continue;
+
 		const auto * obj = gameInfo.tryGetObj(objId);
 		if(dynamic_cast<const CGWhirlpool *>(obj))
 		{
@@ -277,7 +298,7 @@ TeleporterTilesVector CPathfinderHelper::getTeleportExits(const PathNodeInfo & s
 	const auto * objTeleport = dynamic_cast<const CGTeleport *>(source.nodeObject);
 	if(isAllowedTeleportEntrance(objTeleport))
 	{
-		for(const auto & exit : getAllowedTeleportChannelExits(objTeleport->channel))
+		for(const auto & exit : getAllowedTeleportChannelExits(objTeleport))
 		{
 			teleportationExits.push_back(exit);
 		}
@@ -286,7 +307,7 @@ TeleporterTilesVector CPathfinderHelper::getTeleportExits(const PathNodeInfo & s
 	{
 		auto * town = dynamic_cast<const CGTownInstance *>(source.nodeObject);
 		assert(town);
-		if (town && town->getFactionID() == FactionID::INFERNO)
+		if (town && town->hasBuilt(BuildingSubID::CASTLE_GATE))
 		{
 			/// TODO: Find way to reuse CPlayerSpecificInfoCallback::getTownsInfo
 			/// This may be handy if we allow to use teleportation to friendly towns
@@ -472,9 +493,9 @@ bool CPathfinderHelper::addTeleportWhirlpool(const CGWhirlpool * obj) const
 	return options.useTeleportWhirlpool && (whirlpoolProtection || options.forceUseTeleportWhirlpool) && obj;
 }
 
-int CPathfinderHelper::movementPointsAfterEmbark(int movement, int basicCost, bool disembark) const
+int CPathfinderHelper::movementPointsAfterEmbark(int movement, int basicCost, EPathfindingLayer sourceLayer, EPathfindingLayer destinationLayer) const
 {
-	return hero->movementPointsAfterEmbark(movement, basicCost, disembark, getTurnInfo());
+	return hero->movementPointsAfterEmbark(movement, basicCost, sourceLayer, destinationLayer, getTurnInfo());
 }
 
 bool CPathfinderHelper::passOneTurnLimitCheck(const PathNodeInfo & source) const
@@ -519,19 +540,19 @@ CPathfinderHelper::CPathfinderHelper(const IGameInfoCallback & gameInfo, const C
 	updateTurnInfo();
 	initializePatrol();
 
-	whirlpoolProtection = Hero->hasBonusOfType(BonusType::WHIRLPOOL_PROTECTION);
+	whirlpoolProtection = CGWhirlpool::isProtected(Hero);
 
 	if (options.canUseCast)
 	{
-		for (const auto & spell : LIBRARY->spellh->objects)
+		for (const auto & spell : LIBRARY->spellh->getObjects())
 		{
 			if (!spell || !spell->isAdventure())
 				continue;
 
-			if(spell->getAdventureMechanics().givesBonus(hero, BonusType::WATER_WALKING) && hero->canCastThisSpell(spell.get()) && hero->mana >= hero->getSpellCost(spell.get()))
+			if(spell->getAdventureMechanics().givesBonus(hero, BonusType::WATER_WALKING) && hero->canCastThisSpell(spell) && hero->mana >= hero->getSpellCost(spell))
 				canCastWaterWalk = true;
 
-			if(spell->getAdventureMechanics().givesBonus(hero, BonusType::FLYING_MOVEMENT) && hero->canCastThisSpell(spell.get()) && hero->mana >= hero->getSpellCost(spell.get()))
+			if(spell->getAdventureMechanics().givesBonus(hero, BonusType::FLYING_MOVEMENT) && hero->canCastThisSpell(spell) && hero->mana >= hero->getSpellCost(spell))
 				canCastFly = true;
 		}
 	}
@@ -599,13 +620,14 @@ void CPathfinderHelper::getNeighbours(
 		int3(-1, -1, +0),	int3(0, -1, +0),	int3(+1, -1, +0)
 	};
 
+	// pathfinding runs on the whole game state, so tiles are only checked against map bounds
 	for(const auto & dir : dirs)
 	{
 		const int3 destCoord = srcCoord + dir;
-		if(!gameInfo.isInTheMap(destCoord))
+		const TerrainTile * destTile = gameInfo.getTileUnchecked(destCoord);
+		if(!destTile)
 			continue;
 
-		const TerrainTile * destTile = gameInfo.getTile(destCoord);
 		const TerrainType * destTerrain = destTile->getTerrain();
 		if(!destTerrain->isPassable())
 			continue;
@@ -615,7 +637,7 @@ void CPathfinderHelper::getNeighbours(
 		{
 			const int3 horizontalNeighbour = srcCoord + int3{dir.x, 0, 0};
 			const int3 verticalNeighbour = srcCoord + int3{0, dir.y, 0};
-			if(gameInfo.getTile(horizontalNeighbour)->isLand() || gameInfo.getTile(verticalNeighbour)->isLand())
+			if(gameInfo.getTileUnchecked(horizontalNeighbour)->isLand() || gameInfo.getTileUnchecked(verticalNeighbour)->isLand())
 				continue;
 		}
 
@@ -675,13 +697,20 @@ int CPathfinderHelper::getMovementCost(
 		if(srcTile->hasFavorableWinds())
 			movementCost = static_cast<int>(movementCost * 2.0 / 3);
 	}
+	else if(isWaterLayer && ti->hasWaterWalking())
+		movementCost = static_cast<int>(movementCost * (100.0 + ti->getWaterWalkingValue()) / 100.0);
 	else if(isAirLayer)
 	{
 		int baseCost = gameInfo.getSettings().getInteger(EGameSettings::HEROES_MOVEMENT_COST_BASE);
-		vstd::amin(movementCost, baseCost + ti->getFlyingMovementValue());
+		const int flyingCost = baseCost + ti->getFlyingMovementValue();
+		const bool isObstacle = dstTile->isWater() || (dstTile->blocked() && !dstTile->visitable());
+
+		// flying penalty applies only to tiles that can not be walked on, other tiles use the lower of two costs
+		if(isObstacle)
+			movementCost = flyingCost;
+		else
+			vstd::amin(movementCost, flyingCost);
 	}
-	else if(isWaterLayer && ti->hasWaterWalking())
-		movementCost = static_cast<int>(movementCost * (100.0 + ti->getWaterWalkingValue()) / 100.0);
 	else if(isAviateLayer)
 	{
 		int baseCost = gameInfo.getSettings().getInteger(EGameSettings::HEROES_MOVEMENT_COST_BASE);

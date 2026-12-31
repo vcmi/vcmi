@@ -38,14 +38,13 @@ struct HitMapNode
 	HitMapInfo maximumDanger = HitMapInfo::NoThreat;
 	// threat = path.getHeroStrength() * (1 - path.movementCost() / 2.0); danger = path.getHeroStrength()
 	HitMapInfo fastestDanger = HitMapInfo::NoThreat;
-	const CGTownInstance * closestTown = nullptr;
+};
 
-	void reset()
-	{
-		maximumDanger = HitMapInfo::NoThreat;
-		fastestDanger = HitMapInfo::NoThreat;
-		closestTown = nullptr;
-	}
+/// Threats on every tile as seen by one AI player. One instance is shared by all players, see NullkillerSharedState
+struct HitMap
+{
+	boost::multi_array<HitMapNode, 3> nodes; ///< [w][h][level]
+	uint32_t generation = 1; ///< increased whenever threats are computed for any player
 };
 
 struct EnemyHeroAccessibleObject
@@ -62,12 +61,17 @@ struct EnemyHeroAccessibleObject
 class DangerHitMapAnalyzer
 {
 private:
-	boost::multi_array<HitMapNode, 3> hitMap;
+	/// Town that is closest to each tile, [w][h][level]
+	boost::multi_array<const CGTownInstance *, 3> closestTowns;
 	tbb::concurrent_vector<EnemyHeroAccessibleObject> enemyHeroAccessibleObjects;
+	uint32_t hitMapGeneration = 0; ///< generation of the shared hit map that was computed for this player
 	bool hitMapUpToDate = false;
 	bool tileOwnersUpToDate = false;
 	const Nullkiller * aiNk;
 	std::map<ObjectInstanceID, std::vector<HitMapInfo>> townThreats;
+	std::map<int3, HitMapNode> approachingThreats; ///< threats of other heroes to tiles that enemy heroes stand on
+
+	HitMap & sharedHitMap() const;
 
 public:
 	DangerHitMapAnalyzer(const Nullkiller * aiNk) :aiNk(aiNk) {}
@@ -77,12 +81,14 @@ public:
 	uint64_t enemyCanKillOurHeroesAlongThePath(const AIPath & path) const;
 	const HitMapNode & getObjectThreat(const CGObjectInstance * obj) const;
 	const HitMapNode & getTileThreat(const int3 & tile) const;
+	/// Threat of heroes that do not stand on the tile, e.g. not of the defenders of a town or of a hero on it
+	const HitMapNode & getApproachingThreat(const int3 & tile) const;
 	std::set<const CGObjectInstance *> getOneTurnAccessibleObjects(const CGHeroInstance * enemy) const;
 	void resetHitmap() {hitMapUpToDate = false;}
-	bool isHitMapUpToDate() const { return hitMapUpToDate; }
+	/// False also when the shared hit map was recomputed for another AI player since the last update
+	bool isHitMapUpToDate() const;
 	void resetTileOwners() { tileOwnersUpToDate = false; }
 	bool isTileOwnersUpToDate() const { return tileOwnersUpToDate; }
-	PlayerColor getTileOwner(const int3 & tile) const;
 	const CGTownInstance * getClosestTown(const int3 & tile) const;
 	const std::vector<HitMapInfo> & getTownThreats(const CGTownInstance * town) const;
 };

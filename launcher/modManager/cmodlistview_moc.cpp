@@ -8,14 +8,22 @@
  *
  */
 #include "StdInc.h"
+#include "../EnhancedMessageBox.h"
 #include "cmodlistview_moc.h"
 #include "ui_cmodlistview_moc.h"
 #include "imageviewer_moc.h"
 #include "../mainwindow_moc.h"
 
+#include <QDir>
+#include <QFileInfo>
+#ifdef VCMI_ANDROID
+#include <QGuiApplication>
+#include <QInputMethod>
+#endif
 #include <QJsonArray>
 #include <QCryptographicHash>
 #include <QRegularExpression>
+#include <QSaveFile>
 
 #include "modstatemodel.h"
 #include "modstateitemmodel_moc.h"
@@ -35,23 +43,11 @@
 #include "../../lib/json/JsonUtils.h"
 #include "../../lib/modding/CModVersion.h"
 #include "../../lib/modding/ModDescription.h"
-#include "../../lib/texts/CGeneralTextHandler.h"
 #include "../../lib/texts/Languages.h"
 
 #include "../../vcmiqt/launcherdirs.h"
 
-#include <QCoreApplication>
-#include <QPair>
-#include <QElapsedTimer>
-#include <QFile>
-#include <QSet>
-#include <QTimer>
-#include <QUuid>
-
-#include <algorithm>
-#include <functional>
 #include <future>
-#include <utility>
 
 void CModListView::setupModModel()
 {
@@ -64,6 +60,24 @@ void CModListView::setupModModel()
 
 	modModel = new ModStateItemModel(modStateModel, this);
 	manager = std::make_unique<ModStateController>(modStateModel);
+
+	connect(manager.get(), &ModStateController::modInstallationStarted, this,
+		[this](const QString & mod, int current, int total)
+	{
+		const QString name = modStateModel->isModExists(mod) ? modStateModel->getMod(mod).getName() : mod;
+		if(total > 1)
+			ui->progressBar->setFormat(tr("Installing mods %1 (%2/%3)... %p%").arg(name).arg(current).arg(total));
+		else
+			ui->progressBar->setFormat(tr("Installing mod %1").arg(name));
+		ui->progressBar->setRange(0, 0);
+		qApp->processEvents();
+	});
+
+	connect(manager.get(), SIGNAL(extractionProgress(qint64,qint64)),
+		this, SLOT(extractionProgress(qint64,qint64)));
+
+	connect(manager.get(), SIGNAL(contentExtractionProgress(QString,qint64,qint64)),
+		this, SLOT(contentExtractionProgress(QString,qint64,qint64)));
 }
 
 void CModListView::changeEvent(QEvent *event)
@@ -134,10 +148,24 @@ CModListView::CModListView(QWidget * parent)
 {
 	ui->setupUi(this);
 
+#ifdef VCMI_ANDROID
+	connect(ui->lineEdit, &QLineEdit::returnPressed, this, [this]
+	{
+		// Some Android input methods keep the keyboard open after Done while the editor retains focus.
+		ui->lineEdit->clearFocus();
+		QGuiApplication::inputMethod()->hide();
+	});
+#endif
+
+#ifdef VCMI_IOS
+	// Prevent opening the software keyboard until the filter is tapped.
+	ui->lineEdit->setFocusPolicy(Qt::ClickFocus);
+#endif
+
 	ui->uninstallButton->setIcon(QIcon{":/icons/mod-delete.png"});
 	ui->enableButton->setIcon(QIcon{":/icons/mod-enabled.png"});
 	ui->disableButton->setIcon(QIcon{":/icons/mod-disabled.png"});
-	ui->updateButton->setIcon(QIcon{":/icons/mod-update.png"});
+	ui->updateButton->setIcon(QIcon{":/icons/dialog-warning.png"});
 	ui->installButton->setIcon(QIcon{":/icons/mod-download.png"});
 
 	ui->splitter->setStyleSheet("QSplitter::handle {background: palette('window');}");
@@ -175,6 +203,45 @@ bool CModListView::isDemoDataPresent()
 		return false;
 
 	return CResourceHandler::get()->existsResource(ResourcePath("MAPS/H3DEMO.H3M"));
+}
+
+bool CModListView::isMergedDemoDataPresent()
+{
+	const QDir userRoot(pathToQString(VCMIDirs::get().userDataPath()));
+	const QDir mapsDir(userRoot.filePath(QStringLiteral("Maps")));
+	const QDir dataDir(userRoot.filePath(QStringLiteral("Data")));
+
+	const bool hasDemoMap = std::ranges::any_of(mapsDir.entryList(QDir::Files | QDir::Readable), [](const QString & name)
+		{
+			return name.compare(QStringLiteral("h3demo.h3m"), Qt::CaseInsensitive) == 0;
+		});
+
+	if(!hasDemoMap)
+		return false;
+
+	for(const QString & name : dataDir.entryList(QDir::Files | QDir::Readable))
+	{
+		if(name.compare(QStringLiteral("H3ab_spr.lod"), Qt::CaseInsensitive) != 0)
+			continue;
+
+		const auto fileSize = QFileInfo(dataDir.filePath(name)).size();
+		// The merged Windows/macOS demo uses a much smaller sprite archive than
+		// the retail game. The map check above keeps unrelated partial installs out.
+		const bool mergedDemoDetected = fileSize < 8'000'000;
+		if(mergedDemoDetected)
+		{
+			logGlobal->trace("H3ab_spr.lod size: %lld", static_cast<long long>(fileSize));
+			logGlobal->info("Merged Heroes III demo detected");
+		}
+		return mergedDemoDetected;
+	}
+
+	return false;
+}
+
+bool CModListView::isAnyDemoDataPresent()
+{
+	return isDemoDataPresent() || isMergedDemoDataPresent();
 }
 
 void CModListView::showEvent(QShowEvent * event)
@@ -226,8 +293,6 @@ void CModListView::loadRepositories()
 
 CModListView::~CModListView()
 {
-	cleanupDownloadedArchives(downloadedArchives);
-
 	QSettings s = CLauncherDirs::getSettings(Ui::appName);
 	s.setValue("AllModsView/State", ui->allModsView->header()->saveState());
 
@@ -343,8 +408,6 @@ QString CModListView::genModInfoText(const ModState & mod)
 	QString textTemplate = "**%1**: \n\n%2\n\n";
 	QString listTemplate = "**%1**: %2\n\n";
 	QString noteTemplate = "**%1**\n\n";
-	QString incompatibleString = "**%1**: " + tr("Mod is incompatible") + "\n\n";
-	QString supportedVersions =  "**%1**: %2 %3 %4\n\n";
 
 	QString result;
 
@@ -371,8 +434,10 @@ QString CModListView::genModInfoText(const ModState & mod)
 			result += replaceIfNotEmpty(mod.getRepositoryVersion(), lineTemplate.arg(tr("Latest version")));
 	}
 
+	result += replaceIfNotEmpty(mod.getUpdateDate(), lineTemplate.arg(tr("Last updated")));
+
 	if (mod.isInstalled())
-		result += replaceIfNotEmpty(modStateModel->getInstalledModSizeFormatted(mod.getID()), lineTemplate.arg(tr("Size")));
+		result += replaceIfNotEmpty(modStateModel->getInstalledModSizeFormatted(mod.getID()), lineTemplate.arg(tr("Installed size")));
 
 	if((!mod.isInstalled() || mod.isUpdateAvailable()) && !mod.getDownloadSizeFormatted().isEmpty())
 		result += replaceIfNotEmpty(mod.getDownloadSizeFormatted(), lineTemplate.arg(tr("Download size")));
@@ -380,54 +445,50 @@ QString CModListView::genModInfoText(const ModState & mod)
 	result += replaceIfNotEmpty(mod.getAuthors(), lineTemplate.arg(tr("Authors")));
 
 	if(!mod.getLicenseName().isEmpty())
-		result += urlTemplate.arg(tr("License")).arg(mod.getLicenseUrl()).arg(mod.getLicenseName());
+		result += urlTemplate.arg(tr("License"), mod.getLicenseUrl(), mod.getLicenseName());
 
 	if(!mod.getContact().isEmpty())
-		result += lineTemplate.arg(tr("Contact")).arg(mod.getContact());
+		result += lineTemplate.arg(tr("Contact"), mod.getContact());
 
-	if(!mod.getDownloadUrl().isEmpty())
-		result += urlTemplate.arg(tr("Git-Repository")).arg(getRepoUrl(mod)).arg(getRepoUrl(mod));
+	QString repoUrl = getRepoUrl(mod);
+	if(!repoUrl.isEmpty())
+		result += urlTemplate.arg(tr("GitHub repository"), repoUrl, repoUrl);
 
 	if(mod.getGithubStars() != -1)
-		result += replaceIfNotEmpty(mod.getGithubStars(), lineTemplate.arg(tr("GitHub-Stars")));
+		result += replaceIfNotEmpty(mod.getGithubStars(), lineTemplate.arg(tr("GitHub stars")));
 
 	//compatibility info
 	if(!mod.isCompatible())
 	{
-		auto compatibilityInfo = mod.getCompatibleVersionRange();
-		auto minStr = compatibilityInfo.first;
-		auto maxStr = compatibilityInfo.second;
+		auto [minStr, maxStr] = mod.getCompatibleVersionRange();
 
-		result += incompatibleString.arg(tr("Compatibility"));
+		result += lineTemplate.arg(tr("Compatibility"), tr("Not compatible with this VCMI version"));
 		if(minStr == maxStr)
-			result += supportedVersions.arg(tr("Required VCMI version"), minStr, "", "");
+			result += lineTemplate.arg(tr("Required VCMI version"), minStr);
+		else if(maxStr.isEmpty())
+			result += lineTemplate.arg(tr("Required VCMI version"), tr("%1 or newer").arg(minStr));
+		else if(minStr.isEmpty())
+			result += lineTemplate.arg(tr("Supported VCMI versions"), tr("up to %1").arg(maxStr));
 		else
-		{
-			if(minStr.isEmpty() || maxStr.isEmpty())
-			{
-				if(minStr.isEmpty())
-					result += supportedVersions.arg(tr("Supported VCMI version"), maxStr, ", ", tr("please upgrade mod"));
-				else
-					result += supportedVersions.arg(tr("Required VCMI version"), minStr, " ", tr("or newer"));
-			}
-			else
-				result += supportedVersions.arg(tr("Supported VCMI versions"), minStr, " - ", maxStr);
-		}
+			result += lineTemplate.arg(tr("Supported VCMI versions"), tr("%1 - %2").arg(minStr, maxStr));
 	}
 
-	QVariant baseLanguageVariant = mod.getBaseLanguage();
-	QString baseLanguageID = baseLanguageVariant.isValid() ? baseLanguageVariant.toString() : "english";
+	QString preferredLanguage = QString::fromStdString(Languages::getPreferredLanguage());
 
-	QStringList supportedLanguages = mod.getSupportedLanguages();
-
-	if(supportedLanguages.size() > 1)
+	if(!mod.isTranslation() && mod.getBaseLanguage() != preferredLanguage && mod.hasTranslation(preferredLanguage))
 	{
-		QStringList supportedLanguagesTranslated;
+		QString languageName = QString::fromStdString(Languages::getLanguageOptions(preferredLanguage.toStdString()).nameNative);
+		int progress = mod.getTranslationProgress(preferredLanguage);
+		QString status;
 
-		for (const auto & languageID : supportedLanguages)
-			supportedLanguagesTranslated += QApplication::translate("Language", Languages::getLanguageOptions(languageID.toStdString()).nameEnglish.c_str());
+		if(progress == 100)
+			status = tr("%1, complete").arg(languageName);
+		else if(progress > 0)
+			status = tr("%1, %2% translated").arg(languageName, QString::number(progress));
+		else
+			status = tr("%1, available").arg(languageName);
 
-		result += replaceIfNotEmpty(supportedLanguagesTranslated, lineTemplate.arg(tr("Languages")));
+		result += lineTemplate.arg(tr("Translation"), status);
 	}
 
 	QStringList conflicts = mod.getConflicts();
@@ -442,10 +503,10 @@ QString CModListView::genModInfoText(const ModState & mod)
 	result += replaceIfNotEmpty(getModNames(mod.getID(), mod.getDependencies()), lineTemplate.arg(tr("Required mods")));
 	result += replaceIfNotEmpty(getModNames(mod.getID(), conflicts), lineTemplate.arg(tr("Conflicting mods")));
 
-	QString translationMismatch = tr("This mod cannot be enabled because it translates into a different language.");
-	QString notInstalledDeps = tr("This mod can not be enabled because the following dependencies are not present");
-	QString unavailableDeps = tr("This mod can not be installed because the following dependencies are not present");
-	QString thisIsSubmod = tr("This is a submod and it cannot be installed or uninstalled separately from its parent mod");
+	QString translationMismatch = tr("This translation cannot be enabled because it is for a different language than the one selected in settings.");
+	QString notInstalledDeps = tr("This mod cannot be enabled because these required mods are missing");
+	QString unavailableDeps = tr("This mod cannot be installed because these required mods are missing");
+	QString thisIsSubmod = tr("This is a submod. It cannot be installed or uninstalled separately from its parent mod.");
 
 	QString notes;
 
@@ -460,11 +521,14 @@ QString CModListView::genModInfoText(const ModState & mod)
 	if(mod.isSubmod())
 		notes += noteTemplate.arg(thisIsSubmod);
 
-	if (mod.isTranslation() && CGeneralTextHandler::getPreferredLanguage() != mod.getBaseLanguage().toStdString())
+	if(mod.isValidationFailed())
+		notes += noteTemplate.arg(tr("This mod failed automatic validation and may not work correctly."));
+
+	if (mod.isTranslation() && Languages::getPreferredLanguage() != mod.getBaseLanguage().toStdString())
 		notes += noteTemplate.arg(translationMismatch);
 
 	if(notes.size())
-		result += textTemplate.arg(tr("Notes")).arg(notes);
+		result += textTemplate.arg(tr("Notes"), notes);
 
 	return result;
 }
@@ -472,12 +536,13 @@ QString CModListView::genModInfoText(const ModState & mod)
 QString CModListView::getRepoUrl(const ModState & mod)
 {
 	QUrl url(mod.getDownloadUrl());
-	QString repoUrl = QString("%1://%2/%3/%4")
-		.arg(url.scheme())
-		.arg(url.host())
-		.arg(url.path().split('/')[1])
-		.arg(url.path().split('/')[2]);
-	return repoUrl;
+	QStringList path = url.path().split('/', Qt::SkipEmptyParts);
+
+	// expected format is https://github.com/<owner>/<repository>/...
+	if(path.size() < 2)
+		return {};
+
+	return QString("%1://%2/%3/%4").arg(url.scheme(), url.host(), path[0], path[1]);
 }
 
 void CModListView::disableModInfo()
@@ -510,7 +575,7 @@ auto CModListView::buttonEnabledState(QString modName, ModState & mod)
 
 	QStringList notInstalledDependencies = getModsToInstall(modName);
 	QStringList unavailableDependencies = findUnavailableMods(notInstalledDependencies);
-	bool translationMismatch = mod.isTranslation() && CGeneralTextHandler::getPreferredLanguage() != mod.getBaseLanguage().toStdString();
+	bool translationMismatch = mod.isTranslation() && Languages::getPreferredLanguage() != mod.getBaseLanguage().toStdString();
 	bool modIsBeingDownloaded = enqueuedModDownloads.contains(mod.getID());
 
 	res.disableVisible = modStateModel->isModInstalled(mod.getID()) && modStateModel->isModEnabled(mod.getID());
@@ -523,7 +588,7 @@ auto CModListView::buttonEnabledState(QString modName, ModState & mod)
 #else
 	res.directoryVisible = false;
 #endif
-	res.repositoryVisible = !mod.getDownloadUrl().isEmpty();
+	res.repositoryVisible = !getRepoUrl(mod).isEmpty();
 
 	// Block buttons if action is not allowed at this time
 	res.disableEnabled = true;
@@ -583,17 +648,17 @@ void CModListView::onCustomContextMenu(const QPoint &point)
 		[this](ModState mod){ doUninstallMod(mod.getID()); }
 	);
 	addContextEntry(
-		state.updateVisible, state.updateEnabled, QIcon{":/icons/mod-update.png"},
+		state.updateVisible, state.updateEnabled, QIcon{":/icons/dialog-warning.png"},
 		tr("Update"),
 		[this](ModState mod){ doUpdateMod(mod.getID()); }
 	);
 	addContextEntry(
-		state.directoryVisible, state.directoryEnabled, QIcon{":/icons/menu-mods.png"},
+		state.directoryVisible, state.directoryEnabled, QIcon{":/icons/navigation-mods.png"},
 		tr("Open directory"),
-		[this](ModState mod){ openModDictionary(mod.getID()); }
+		[this](ModState mod){ openModDirectory(mod.getID()); }
 	);
 	addContextEntry(
-		state.repositoryVisible, state.repositoryEnabled, QIcon{":/icons/about-project.png"},
+		state.repositoryVisible, state.repositoryEnabled, QIcon{":/icons/dialog-help.png"},
 		tr("Open repository"),
 		[this](ModState mod){
 			QString repoUrl = getRepoUrl(mod);
@@ -811,7 +876,7 @@ void CModListView::doUpdateMod(const QString & modName)
 	}
 }
 
-void CModListView::openModDictionary(const QString & modName)
+void CModListView::openModDirectory(const QString & modName)
 {
 	QString tmp = modName;
 	tmp.replace(".", "/Mods/");
@@ -926,6 +991,16 @@ void CModListView::extractionProgress(qint64 current, qint64 max)
 	ui->progressBar->setValue(current);
 }
 
+void CModListView::contentExtractionProgress(QString modName, qint64 current, qint64 max)
+{
+	const QString modDisplayName = modStateModel->isModExists(modName) ? modStateModel->getMod(modName).getName() : modName;
+
+	ui->progressBar->setVisible(true);
+	ui->progressBar->setFormat(tr("Extracting content.zip (%1/%2) for %3").arg(current).arg(max).arg(modDisplayName));
+	ui->progressBar->setMaximum(max);
+	ui->progressBar->setValue(current);
+}
+
 void CModListView::downloadFinished(QStringList savedFiles, QStringList failedFiles, QStringList errors)
 {
 	QString title = tr("Download failed");
@@ -938,8 +1013,14 @@ void CModListView::downloadFinished(QStringList savedFiles, QStringList failedFi
 
 	bool retryRepositories = false;
 	QStringList modsToRetry;
+	const bool firstLaunch = !settings["launcher"]["setupCompleted"].Bool();
 
-	if(dlManager->hasCertificateErrors() && !settings["launcher"]["ignoreSslErrors"].Bool() && askToIgnoreSslErrors())
+	if(firstLaunch && !failedFiles.empty())
+	{
+		logGlobal->warn("Failed to update mod repositories during first launch: %s", errors.join("; ").toStdString());
+		doInstallFiles = !savedFiles.empty();
+	}
+	else if(dlManager->hasCertificateErrors() && !settings["launcher"]["ignoreSslErrors"].Bool() && askToIgnoreSslErrors())
 	{
 		for(const auto & file : failedFiles)
 		{
@@ -955,15 +1036,14 @@ void CModListView::downloadFinished(QStringList savedFiles, QStringList failedFi
 	else if(savedFiles.empty())
 	{
 		// no successfully downloaded mods
-		QMessageBox::warning(this, title, firstLine + errors.join("\n"), QMessageBox::Ok, QMessageBox::Ok);
+		EnhancedMessageBox::warning(this, title, firstLine + errors.join("\n"), QDialogButtonBox::Ok, QDialogButtonBox::Ok);
 	}
 	else if(!failedFiles.empty())
 	{
 		// some mods were not downloaded
-		int result = QMessageBox::warning (this, title, firstLine + errors.join("\n") + lastLine,
-							QMessageBox::Yes | QMessageBox::No, QMessageBox::No );
+		const auto result = EnhancedMessageBox::warning(this, title, firstLine + errors.join("\n") + lastLine, QDialogButtonBox::Yes | QDialogButtonBox::No, QDialogButtonBox::No);
 
-		if(result == QMessageBox::Yes)
+		if(result == QDialogButtonBox::Yes)
 			doInstallFiles = true;
 	}
 	else
@@ -983,13 +1063,7 @@ void CModListView::downloadFinished(QStringList savedFiles, QStringList failedFi
 	ui->progressBar->setValue(0);
 
 	if(doInstallFiles)
-	{
-		for(const auto & file : savedFiles)
-			if(file.endsWith(".zip", Qt::CaseInsensitive))
-				downloadedArchives.push_back(file);
-
-		installFiles(savedFiles);
-	}
+		installDownloadedFiles(savedFiles);
 
 	Helper::keepScreenOn(dlManager != nullptr || importOperation != nullptr);
 	hideProgressBar();
@@ -1002,17 +1076,46 @@ void CModListView::downloadFinished(QStringList savedFiles, QStringList failedFi
 			downloadMod(modStateModel->getMod(modName));
 }
 
+static void cleanupDownloadedArchives(const QStringList & files)
+{
+	for(const auto & file : files)
+	{
+		if(file.endsWith(".zip", Qt::CaseInsensitive))
+		{
+			logGlobal->info("Erasing archive '%s'", file.toStdString());
+			QFile::remove(file);
+		}
+	}
+}
+
+void CModListView::installDownloadedFiles(QStringList files)
+{
+	if(importOperation)
+	{
+		connect(importOperation, &QObject::destroyed, this, [this, files, canceled = pendingImportsCanceled]()
+		{
+			if(*canceled)
+				cleanupDownloadedArchives(files);
+			else
+				installDownloadedFiles(files);
+		}, Qt::QueuedConnection);
+		return;
+	}
+	installFiles(files);
+	cleanupDownloadedArchives(files);
+}
+
 bool CModListView::askToIgnoreSslErrors()
 {
 	const QString message = tr(
 		"VCMI could not confirm that it is connected to the real download server.\n\n"
 		"This usually happens on older systems, such as Windows 7, that are missing recent security updates.\n\n"
-		"However, it may also mean that someone is tampering with your internet connection, for example on a public Wi-Fi network. "
+		"However, it may also mean that someone is tampering with your internet connection, for example on a public Wi‑Fi network. "
 		"In that case, downloaded files could be replaced with harmful ones.\n\n"
 		"Do you want to turn off this check and try again? You can turn it back on at any time in launcher settings, using the \"Ignore SSL errors\" option.");
 
-	auto answer = QMessageBox::warning(this, tr("Unable to verify download server"), message, QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-	if(answer != QMessageBox::Yes)
+	auto answer = EnhancedMessageBox::warning(this, tr("Unable to verify download server"), message, QDialogButtonBox::Yes | QDialogButtonBox::No, QDialogButtonBox::No);
+	if(answer != QDialogButtonBox::Yes)
 		return false;
 
 	Settings node = settings.write["launcher"]["ignoreSslErrors"];
@@ -1031,7 +1134,7 @@ void CModListView::showExternalProgress(const QString & format, int current, int
 
 void CModListView::hideExternalProgress()
 {
-	if(dlManager == nullptr && importOperation == nullptr)
+	if(dlManager == nullptr && !importOperation)
 	{
 		ui->progressWidget->setVisible(false);
 		ui->progressBar->setMaximum(0);
@@ -1041,7 +1144,7 @@ void CModListView::hideExternalProgress()
 
 void CModListView::hideProgressBar()
 {
-	if(dlManager == nullptr && importOperation == nullptr)
+	if(dlManager == nullptr && !importOperation) // it was not recreated meanwhile
 	{
 		ui->progressWidget->setVisible(false);
 		ui->progressBar->setMaximum(0);
@@ -1054,146 +1157,190 @@ bool CModListView::askOverwriteDialog(const QString & windowTitle, const QString
 	if(applyToAll)
 		return overwriteAll;
 
-	QMessageBox msgBox(this);
-	msgBox.setIcon(QMessageBox::Question);
-	msgBox.setWindowTitle(windowTitle);
-	msgBox.setText(message);
+	const auto buttons = QDialogButtonBox::Yes | QDialogButtonBox::No;
+	if(conflictCount <= 1)
+		return EnhancedMessageBox::question(this, windowTitle, message, buttons) == QDialogButtonBox::Yes;
 
-	QPushButton * yes = msgBox.addButton(QMessageBox::Yes);
-	msgBox.addButton(QMessageBox::No);
-
-	QPushButton * yesAll = nullptr;
-	QPushButton * noAll = nullptr;
-	if(conflictCount > 1)
-	{
-		yesAll = msgBox.addButton(tr("Yes to All"), QMessageBox::YesRole);
-		noAll = msgBox.addButton(tr("No to All"), QMessageBox::NoRole);
-	}
-
-	msgBox.exec();
-	QAbstractButton * clicked = msgBox.clickedButton();
-
-	if(clicked == yes)
-		return true;
-	if(clicked == yesAll)
+	const auto choice = EnhancedMessageBox::question(this, windowTitle, message, buttons | QDialogButtonBox::YesToAll | QDialogButtonBox::NoToAll);
+	if(choice == QDialogButtonBox::YesToAll || choice == QDialogButtonBox::NoToAll)
 	{
 		applyToAll = true;
-		overwriteAll = true;
-		return true;
+		overwriteAll = choice == QDialogButtonBox::YesToAll;
 	}
-	if(clicked == noAll)
-	{
-		applyToAll = true;
-		overwriteAll = false;
-		return false;
-	}
-	return false;
+	return choice == QDialogButtonBox::Yes || choice == QDialogButtonBox::YesToAll;
 }
 
-bool CModListView::isImportInProgress() const
+namespace
 {
-	return !importOperation.isNull();
+enum class EZipType
+{
+	MODS,
+	MAPS,
+	SAVES,
+	UNKNOWN
+};
+
+EZipType classifyZipArchive(const std::vector<std::string> & fileList, const QString & archiveId,
+                            std::vector<ModStateController::ArchiveMod> & mods)
+{
+	mods = ModStateController::detectMods(fileList, archiveId);
+	if(!mods.empty())
+		return EZipType::MODS;
+
+	bool hasMaps = false;
+	bool hasSaves = false;
+
+	for(const auto & file : fileList)
+	{
+		QString lower = QString::fromStdString(file).toLower();
+		// Check for map files anywhere
+		if(lower.endsWith(".h3m") || lower.endsWith(".h3c") || lower.endsWith(".vmap") || lower.endsWith(".vcmp"))
+			hasMaps = true;
+
+		// Check for save files
+		if(lower.endsWith(".vsgm1"))
+			hasSaves = true;
+	}
+
+	if(hasMaps)
+		return EZipType::MAPS;
+	if(hasSaves)
+		return EZipType::SAVES;
+	return EZipType::UNKNOWN;
 }
 
-void CModListView::installFiles(QStringList files, bool removeGithubSuffix, QStringList configFiles)
+QString existingConfigName(const QDir & directory, const QString & name)
 {
-	if(importOperation)
+	for(const auto & file : directory.entryList(QDir::Files))
+		if(file.compare(name, Qt::CaseInsensitive) == 0)
+			return file;
+	return {};
+}
+}
+
+struct CModListView::PreparedImport
+{
+	QString sourceName;
+	QString sourcePath;
+	std::unique_ptr<QTemporaryDir> staging;
+	std::unique_ptr<ZipArchive> archive;
+	std::vector<ModStateController::ArchiveMod> mods;
+	EZipType type = EZipType::UNKNOWN;
+	QMap<QString, QString> configFiles;
+	QStringList errors;
+
+	QString stagingPath()
 	{
-		connect(importOperation, &QObject::destroyed, this, [this, files, removeGithubSuffix, configFiles, canceled = pendingImportsCanceled]()
+		if(!staging)
+			staging = std::make_unique<QTemporaryDir>(CLauncherDirs::downloadsPath() + "/.vcmi-import-XXXXXX");
+		if(!staging->isValid())
+			throw std::runtime_error(staging->errorString().toStdString());
+		return staging->path();
+	}
+};
+
+CModListView::PreparedImport CModListView::prepareImport(const QString & file, const QString & realFilename,
+                                                       bool manualImport)
+{
+	PreparedImport result;
+	result.sourceName = QFileInfo(realFilename).fileName();
+	result.sourcePath = file;
+	if(realFilename.endsWith(".json", Qt::CaseInsensitive))
+	{
+		const QDir configDir(pathToQString(VCMIDirs::get().userConfigPath()));
+		const auto name = existingConfigName(configDir, result.sourceName);
+		if(!name.isEmpty())
 		{
-			if(!*canceled)
-				installFiles(files, removeGithubSuffix, configFiles);
+			const QString staged = result.stagingPath() + '/' + name;
+			if(Helper::performNativeCopy(file, staged))
+				result.configFiles.insert(name, staged);
 			else
-				cleanupDownloadedArchives(files);
-		}, Qt::QueuedConnection);
-		return;
-	}
-
-	const bool hasArchives = std::any_of(files.begin(), files.end(), [](const QString & file)
-	{
-		return Helper::getRealPath(file).endsWith(".zip", Qt::CaseInsensitive);
-	});
-	auto restoreImportUi = vstd::makeScopeGuard([this]()
-	{
-		importProgress.reset();
-		pendingImportsCanceled.reset();
-		ui->abortButton->setEnabled(true);
-		Helper::keepScreenOn(dlManager != nullptr);
-		hideProgressBar();
-		emit importStateChanged();
-	});
-	importProgress = std::make_shared<ModStateController::ArchiveImportProgress>();
-	pendingImportsCanceled = std::make_shared<bool>(false);
-	auto operation = std::make_unique<QObject>();
-	importOperation = operation.get();
-	ui->abortButton->setEnabled(false);
-	emit importStateChanged();
-	if(hasArchives || !configFiles.isEmpty())
-	{
-		if(hasArchives)
-			Helper::getMainWindow()->switchToModsTab();
-		ui->progressWidget->setVisible(true);
-		ui->progressBar->setFormat(tr("Inspecting archive..."));
-		ui->progressBar->setRange(0, 0);
-		Helper::keepScreenOn(true);
-		qApp->processEvents();
-	}
-
-	QVector<ArchiveImportOutcome> prepared;
-	auto cleanupImports = vstd::makeScopeGuard([this, &prepared, &files]()
-	{
-		for(auto & outcome : prepared)
-		{
-			outcome.archive.reset();
-			if(!outcome.result.configStagingPath.isEmpty())
-				QDir(outcome.result.configStagingPath).removeRecursively();
-			if(outcome.temporarySource)
-				QFile::remove(outcome.sourcePath);
+				result.errors.push_back(tr("Failed to prepare file for import: %1").arg(result.sourceName));
 		}
-		cleanupDownloadedArchives(files);
-	});
-
-	// Prepare every configuration before installing any data in this batch.
-	for(const auto & file : files)
-	{
-		if(!Helper::getRealPath(file).endsWith(".zip", Qt::CaseInsensitive) && !configFiles.contains(file))
-			continue;
-
-		auto futurePrepare = std::async(std::launch::async, [file, progress = importProgress]()
-		{
-			return CModListView::prepareImport(file, *progress);
-		});
-		while(futurePrepare.wait_for(std::chrono::milliseconds(10)) != std::future_status::ready)
-			qApp->processEvents();
-		prepared.push_back(futurePrepare.get());
+		return result;
 	}
 
-	const bool hasOtherData = std::any_of(prepared.begin(), prepared.end(), [](const ArchiveImportOutcome & outcome)
+	// Minizip needs a local path, but the original name determines the mod ID.
+	QFile source(file);
+	if(file.startsWith("content://", Qt::CaseInsensitive) || !source.open(QIODevice::ReadOnly))
 	{
-		return outcome.result.containsData;
-	}) || std::any_of(files.begin(), files.end(), [&configFiles](const QString & file)
-	{
-		static const QStringList dataExtensions{"h3m", "h3c", "vmap", "vcmp", "vsgm1", "exe", "json", "png", "md"};
-		return !configFiles.contains(file)
-			&& dataExtensions.contains(QFileInfo(Helper::getRealPath(file)).suffix(), Qt::CaseInsensitive);
-	});
+		result.sourcePath = result.stagingPath() + "/archive.zip";
+		if(!Helper::performNativeCopy(file, result.sourcePath))
+		{
+			result.errors.push_back(tr("Failed to prepare file for import: %1").arg(result.sourceName));
+			return result;
+		}
+	}
+	source.close();
 
-	const QDir configDir(pathToQString(VCMIDirs::get().userConfigPath()));
-	const QStringList existingConfigFiles = configDir.entryList(QDir::Files);
-	for(auto & outcome : prepared)
+	const QString archiveId = ModStateController::modIdFromArchivePath(realFilename, manualImport);
+	result.archive = std::make_unique<ZipArchive>(qstringToPath(result.sourcePath));
+	const auto files = result.archive->listFiles();
+	result.type = classifyZipArchive(files, archiveId, result.mods);
+	const auto configs = ModStateController::detectConfigFiles(files, result.mods);
+	for(const auto & entry : configs)
 	{
-		QStringList filesToReplace;
-		for(const auto & file : outcome.result.configFiles)
-			if(existingConfigFiles.contains(file, Qt::CaseInsensitive))
-				filesToReplace.push_back(file);
-		if(filesToReplace.isEmpty())
+		const QString name = QFileInfo(QString::fromStdString(entry)).fileName();
+		const QStringList stagedNames = result.configFiles.keys();
+		if(stagedNames.contains(name, Qt::CaseInsensitive))
+		{
+			logGlobal->warn("Skipping duplicate config file '%s' in '%s'", entry, file.toStdString());
+			continue;
+		}
+		const QString directory = result.stagingPath() + "/config";
+		if(!result.archive->extract(qstringToPath(directory), entry))
+		{
+			result.errors.push_back(tr("Failed to extract archive entry: %1").arg(name));
+			continue;
+		}
+		QFile staged(directory + '/' + QString::fromStdString(entry));
+		try
+		{
+			if(!staged.open(QIODevice::ReadOnly))
+				throw std::runtime_error(staged.errorString().toStdString());
+			const auto data = staged.readAll();
+			if(staged.error() != QFile::NoError)
+				throw std::runtime_error(staged.errorString().toStdString());
+			JsonParsingSettings parserSettings;
+			parserSettings.strict = true;
+			if(!JsonNode(data.constData(), data.size(), parserSettings, entry).isStruct())
+				throw std::runtime_error("Expected a JSON object");
+			result.configFiles.insert(name, staged.fileName());
+		}
+		catch(const std::runtime_error & e)
+		{
+			logGlobal->warn("Invalid config file '%s' in '%s': %s", entry, file.toStdString(), e.what());
+			result.errors.push_back(tr("Config file %1 is invalid and was skipped").arg(name));
+		}
+	}
+	if(result.type == EZipType::UNKNOWN && configs.empty())
+		result.errors.push_back(tr("Archive does not contain mods, maps or saves"));
+	if(result.type != EZipType::MODS)
+		result.archive.reset();
+	return result;
+}
+
+bool CModListView::confirmConfigImport(std::vector<PreparedImport> & prepared, bool hasOtherData)
+{
+	const QDir configDir(pathToQString(VCMIDirs::get().userConfigPath()));
+	QStringList existing = configDir.entryList(QDir::Files);
+	for(auto & source : prepared)
+	{
+		QStringList conflicts;
+		for(const auto & name : source.configFiles.keys())
+		{
+			if(existing.contains(name, Qt::CaseInsensitive))
+				conflicts.push_back(name);
+			else
+				existing.push_back(name);
+		}
+		if(conflicts.isEmpty())
 			continue;
 
-		const QString sourceName = QFileInfo(Helper::getRealPath(outcome.originalPath)).fileName();
+		const auto question = tr("Do you want to replace the following config files?\n\n%1").arg(conflicts.join("\n"));
 		QMessageBox confirmation(QMessageBox::Warning, tr("Replace config files?"),
-			sourceName + "\n\n" + tr("Do you want to replace the following config files?\n\n%1").arg(filesToReplace.join("\n")),
-			QMessageBox::NoButton, this);
-		// Keep the buttons in the same order across platforms.
+			source.sourceName + "\n\n" + question, QMessageBox::NoButton, this);
+		confirmation.setTextFormat(Qt::PlainText);
 		auto * replaceButton = confirmation.addButton(tr("Replace config"), QMessageBox::ActionRole);
 		QPushButton * skipButton = nullptr;
 		if(hasOtherData)
@@ -1203,17 +1350,114 @@ void CModListView::installFiles(QStringList files, bool removeGithubSuffix, QStr
 		confirmation.setEscapeButton(cancelButton);
 		confirmation.exec();
 		const auto * answer = confirmation.clickedButton();
-		if(answer == cancelButton || !answer)
-		{
-			*pendingImportsCanceled = true;
-			return;
-		}
+		if(!answer || answer == cancelButton)
+			return false;
 		if(answer == skipButton)
+			for(const auto & name : conflicts)
+				source.configFiles.remove(name);
+	}
+	return true;
+}
+
+void CModListView::applyConfigImport(const std::vector<PreparedImport> & prepared)
+{
+	const QDir configDir(pathToQString(VCMIDirs::get().userConfigPath()));
+	QStringList errors;
+	QStringList replaced;
+	QStringList failed;
+	for(const auto & source : prepared)
+	{
+		errors += source.errors;
+		for(auto it = source.configFiles.cbegin(); it != source.configFiles.cend(); ++it)
 		{
-			for(const auto & file : filesToReplace)
-				outcome.result.configFiles.removeAll(file);
+			const auto existing = existingConfigName(configDir, it.key());
+			const QString name = existing.isEmpty() ? it.key() : existing;
+			QFile file(it.value());
+			QSaveFile destination(configDir.filePath(name));
+			if(!QDir().mkpath(configDir.path()) || !file.open(QIODevice::ReadOnly)
+				|| !destination.open(QIODevice::WriteOnly))
+			{
+				failed.push_back(name);
+				continue;
+			}
+			const auto data = file.readAll();
+			if(file.error() != QFile::NoError || destination.write(data) != data.size() || !destination.commit())
+				failed.push_back(name);
+			else
+				replaced.push_back(name);
 		}
 	}
+	if(!replaced.isEmpty())
+		Helper::reLoadSettings();
+	replaced.removeDuplicates();
+	failed.removeDuplicates();
+	if(!errors.isEmpty())
+		EnhancedMessageBox::warning(this, tr("Import failed"), errors.join("\n"));
+	if(!failed.isEmpty())
+		EnhancedMessageBox::warning(this, tr("Import failed"),
+			tr("Failed to replace config files:\n%1").arg(failed.join("\n")));
+	else if(!replaced.isEmpty())
+		EnhancedMessageBox::acknowledge(this, tr("Import complete"),
+			tr("Replaced config files:\n%1").arg(replaced.join("\n")));
+}
+
+bool CModListView::isImportInProgress() const
+{
+	return !importOperation.isNull();
+}
+
+void CModListView::installFiles(QStringList files, bool manualImport)
+{
+	if(importOperation)
+	{
+		connect(importOperation, &QObject::destroyed, this,
+			[this, files, manualImport, canceled = pendingImportsCanceled]()
+		{
+			if(!*canceled)
+				installFiles(files, manualImport);
+		}, Qt::QueuedConnection);
+		return;
+	}
+
+	auto restoreImportUi = vstd::makeScopeGuard([this]()
+	{
+		pendingImportsCanceled.reset();
+		ui->abortButton->setEnabled(true);
+		Helper::keepScreenOn(dlManager != nullptr);
+		hideProgressBar();
+		emit importStateChanged();
+	});
+	pendingImportsCanceled = std::make_shared<bool>(false);
+	auto operation = std::make_unique<QObject>();
+	importOperation = operation.get();
+	ui->abortButton->setEnabled(false);
+	emit importStateChanged();
+	bool hasArchives = false;
+	bool hasConfigFiles = false;
+	for(const auto & file : files)
+	{
+		const QString path = Helper::getRealPath(file);
+		if(path.endsWith(".zip", Qt::CaseInsensitive))
+		{
+			hasArchives = true;
+			break;
+		}
+		if(manualImport && path.endsWith(".json", Qt::CaseInsensitive))
+			hasConfigFiles = true;
+	}
+	if(hasArchives || hasConfigFiles)
+	{
+		if(hasArchives)
+			Helper::getMainWindow()->switchToModsTab();
+		ui->progressWidget->setVisible(true);
+		ui->progressBar->setFormat(hasArchives ? tr("Inspecting archive...")
+			: tr("Preparing selected files for import..."));
+		ui->progressBar->setRange(0, 0);
+		Helper::keepScreenOn(true);
+		qApp->processEvents();
+	}
+
+	std::vector<PreparedImport> prepared;
 	QStringList maps;
 	QStringList saves;
 	QStringList images;
@@ -1223,16 +1467,39 @@ void CModListView::installFiles(QStringList files, bool removeGithubSuffix, QStr
 	for(QString filename : files)
 	{
 		QString realFilename = Helper::getRealPath(filename);
-
-		if(realFilename.endsWith(".zip", Qt::CaseInsensitive))
+	
+		if(realFilename.endsWith(".zip", Qt::CaseInsensitive)
+			|| (manualImport && realFilename.endsWith(".json", Qt::CaseInsensitive)))
+		{
+			try
+			{
+				auto inspection = std::async(std::launch::async, [filename, realFilename, manualImport]()
+				{
+					return prepareImport(filename, realFilename, manualImport);
+				});
+				while(inspection.wait_for(std::chrono::milliseconds(10)) != std::future_status::ready)
+					qApp->processEvents();
+				prepared.push_back(inspection.get());
+				const auto & source = prepared.back();
+				if(source.type == EZipType::MAPS)
+					maps.push_back(source.sourcePath);
+				else if(source.type == EZipType::SAVES)
+					saves.push_back(source.sourcePath);
+			}
+			catch(const std::runtime_error & e)
+			{
+				logGlobal->warn("Install file failed for %s. Reason: %s", filename.toStdString(), e.what());
+				EnhancedMessageBox::warning(this, tr("Import failed"), tr("Failed to install file %1.\nReason: %2.\nPlease report this issue to developers").arg(Helper::getRealPath(filename), QString::fromStdString(e.what())));
+			}
 			continue;
+		}
 		else if(realFilename.endsWith(".h3m", Qt::CaseInsensitive) || realFilename.endsWith(".h3c", Qt::CaseInsensitive) || realFilename.endsWith(".vmap", Qt::CaseInsensitive) || realFilename.endsWith(".vcmp", Qt::CaseInsensitive))
 			maps.push_back(filename);
 		else if(realFilename.endsWith(".vsgm1", Qt::CaseInsensitive))
 			saves.push_back(filename);
 		if(realFilename.endsWith(".exe", Qt::CaseInsensitive))
 			exe.push_back(filename);
-		else if(realFilename.endsWith(".json", Qt::CaseInsensitive) && !configFiles.contains(filename))
+		else if(realFilename.endsWith(".json", Qt::CaseInsensitive))
 		{
 			//download and merge additional files
 			JsonNode repoData = JsonUtils::jsonFromFile(filename);
@@ -1245,8 +1512,16 @@ void CModListView::installFiles(QStringList files, bool removeGithubSuffix, QStr
 				for(const auto & [modName, modJson] : availableRepositoryMods.Struct())
 				{
 					auto modNameLower = boost::algorithm::to_lower_copy(modName);
-					auto modJsonUrl = modJson["mod"];
-					auto modDescriptionUrl = modJson["descriptionURL"];
+
+					// plain string is URL to mod.json, which is expected to provide all other fields
+					JsonNode modEntry;
+					if(modJson.isString())
+						modEntry["mod"] = modJson;
+					else
+						modEntry = modJson;
+
+					auto modJsonUrl = std::as_const(modEntry)["mod"];
+					auto modDescriptionUrl = std::as_const(modEntry)["descriptionURL"];
 					if(!modJsonUrl.isNull())
 					{
 						downloadFile(QString::fromStdString(modName + ".json"), QString::fromStdString(modJsonUrl.String()), tr("mods repository index"));
@@ -1258,13 +1533,13 @@ void CModListView::installFiles(QStringList files, bool removeGithubSuffix, QStr
 						repositoryFilesEnqueued = true;
 					}
 
-					accumulatedRepositoryData[modNameLower] = modJson;
+					accumulatedRepositoryData[modNameLower] = modEntry;
 				}
 			}
 			else
 			{
 				// This is json of a single mod. Extract name of mod and add it to repo
-				auto modName = QFileInfo(filename).baseName().toStdString();
+				auto modName = QFileInfo(realFilename).completeBaseName().toStdString();
 				auto modNameLower = boost::algorithm::to_lower_copy(modName);
 				JsonUtils::merge(accumulatedRepositoryData[modNameLower], repoData);
 			}
@@ -1274,7 +1549,7 @@ void CModListView::installFiles(QStringList files, bool removeGithubSuffix, QStr
 		else if(realFilename.endsWith(".md", Qt::CaseInsensitive))
 		{
 			// This is description of a single mod. Extract name of mod and add it to index
-			auto modName = QFileInfo(filename).baseName().toStdString();
+			auto modName = QFileInfo(realFilename).completeBaseName().toStdString();
 			auto modNameLower = boost::algorithm::to_lower_copy(modName);
 			QFile file(realFilename);
 			if(file.open(QFile::ReadOnly))
@@ -1289,6 +1564,17 @@ void CModListView::installFiles(QStringList files, bool removeGithubSuffix, QStr
 
 	}
 
+	const bool hasOtherData = !maps.empty() || !saves.empty() || !exe.empty() || !images.empty()
+		|| std::any_of(prepared.begin(), prepared.end(), [](const PreparedImport & source)
+		{
+			return !source.mods.empty();
+		});
+	if(!confirmConfigImport(prepared, hasOtherData))
+	{
+		*pendingImportsCanceled = true;
+		return;
+	}
+
 	if (!accumulatedRepositoryData.isNull() && !repositoryFilesEnqueued)
 	{
 		logGlobal->info("Installing repository: started");
@@ -1301,12 +1587,22 @@ void CModListView::installFiles(QStringList files, bool removeGithubSuffix, QStr
 		logGlobal->info("Installing repository: ended");
 	}
 
-	if(hasArchives)
+	QStringList installedMods;
+	for(auto & source : prepared)
 	{
-		logGlobal->info("Installing mods: started");
-		installMods(prepared, removeGithubSuffix);
-		logGlobal->info("Installing mods: ended");
+		if(source.mods.empty())
+			continue;
+		if(!activatingPreset.isEmpty())
+		{
+			modStateModel->activatePreset(activatingPreset);
+			activatingPreset.clear();
+		}
+		installedMods += manager->installMods(*source.archive, source.mods);
+		source.archive.reset();
 	}
+	if(!installedMods.empty())
+		finishModInstallation(installedMods);
+	checkManagerErrors();
 
 	if(!maps.empty())
 	{
@@ -1325,32 +1621,36 @@ void CModListView::installFiles(QStringList files, bool removeGithubSuffix, QStr
 	if(!exe.empty())
 	{
 		logGlobal->info("Installing chronicles: started");
-		ui->progressBar->setFormat(tr("Installing Heroes Chronicles"));
 		ui->progressWidget->setVisible(true);
 		ui->abortButton->setEnabled(false);
 
-		float prog = 0.0;
+		std::atomic<float> progress = 0.0f;
+		const auto installerCount = static_cast<int>(exe.size());
 
 		Helper::keepScreenOn(true);
 
-		auto futureExtract = std::async(std::launch::async, [this, exe, &prog]()
+		auto futureExtract = std::async(std::launch::async, [exe, &progress]()
 		{
-			ChroniclesExtractor ce(this, [&prog](float progress) { prog = progress; });
+			ChroniclesExtractor ce([&progress](float value) { progress.store(value, std::memory_order_relaxed); });
 			return ce.installChronicles(exe);
 		});
 
 		while(futureExtract.wait_for(std::chrono::milliseconds(10)) != std::future_status::ready)
 		{
-			extractionProgress(static_cast<int>(prog * 1000.f), 1000);
+			const float currentProgress = progress.load(std::memory_order_relaxed);
+			const int currentInstaller = std::min(installerCount, static_cast<int>(currentProgress * installerCount) + 1);
+			if(installerCount > 1)
+				ui->progressBar->setFormat(tr("Installing Heroes Chronicles %1/%2 (%p%)").arg(currentInstaller).arg(installerCount));
+			else
+				ui->progressBar->setFormat(tr("Installing Heroes Chronicles (%p%)"));
+			extractionProgress(static_cast<int>(currentProgress * 1000.f), 1000);
 			qApp->processEvents();
 		}
 		const auto extractResult = futureExtract.get();
 
-		Helper::keepScreenOn(importOperation != nullptr);
+		Helper::keepScreenOn(false);
 		hideProgressBar();
-		ui->abortButton->setEnabled(!importOperation);
-		if(!importOperation)
-			ui->progressWidget->setVisible(false);
+		ui->progressWidget->setVisible(false);
 		//update
 		reload("chronicles");
 		if(modStateModel->isModExists("chronicles"))
@@ -1358,38 +1658,16 @@ void CModListView::installFiles(QStringList files, bool removeGithubSuffix, QStr
 		logGlobal->info("Installing chronicles: ended");
 
 		if(extractResult & ChroniclesExtractor::ChroniclesInstallResultMask::ExtractError)
-			QMessageBox::critical(this, {}, tr("Extracting error!"));
+			EnhancedMessageBox::critical(this, {}, tr("Extracting error!"));
 		if(extractResult & ChroniclesExtractor::ChroniclesInstallResultMask::InvalidFile)
-			QMessageBox::critical(this, tr("Invalid file selected"), tr("You have to select a Heroes Chronicles installer file!"));
+			EnhancedMessageBox::critical(this, tr("Invalid file selected"), tr("You have to select a Heroes Chronicles installer file!"));
 	}
 
 	if(!images.empty())
 		loadScreenshots();
 
-	QStringList errors;
-	QStringList replacedConfigs;
-	QStringList failedConfigs;
-	// Apply configurations after all installations and model updates have finished.
-	for(const auto & outcome : prepared)
-	{
-		errors += outcome.result.errors;
-		const auto failed = applyConfigImport(outcome.result);
-		failedConfigs += failed;
-		for(const auto & file : outcome.result.configFiles)
-			if(!failed.contains(file))
-				replacedConfigs.push_back(file);
-	}
-	if(!replacedConfigs.isEmpty())
-		Helper::reLoadSettings();
-	replacedConfigs.removeDuplicates();
-	failedConfigs.removeDuplicates();
-
-	if(!errors.isEmpty())
-		QMessageBox::warning(this, tr("Import failed"), errors.join("\n"));
-	if(!failedConfigs.isEmpty())
-		QMessageBox::warning(this, tr("Import failed"), tr("Failed to replace config files:\n%1").arg(failedConfigs.join("\n")));
-	else if(!replacedConfigs.isEmpty())
-		QMessageBox::information(this, tr("Import complete"), tr("Replaced config files:\n%1").arg(replacedConfigs.join("\n")));
+	// Reloading the mod list can write modSettings.json, so restore the backup last.
+	applyConfigImport(prepared);
 }
 
 namespace
@@ -1398,10 +1676,14 @@ QString resolveSaveFileName(const QString & originalPath, const QString & realPa
 {
 	QString fileName = QFileInfo(realPath).fileName();
 	if(fileName.isEmpty())
-		fileName = QFileInfo(originalPath).fileName();
-	if(fileName.isEmpty())
-		fileName = QUrl(originalPath).fileName();
+		fileName = originalPath.startsWith("content://", Qt::CaseInsensitive) ? QUrl(originalPath).fileName(QUrl::FullyDecoded)	: QFileInfo(originalPath).fileName();
 	return fileName;
+}
+
+bool isSameFile(const QString & first, const QString & second)
+{
+	const QString canonical = QFileInfo(first).canonicalFilePath();
+	return !canonical.isEmpty() && canonical == QFileInfo(second).canonicalFilePath();
 }
 
 int countSaveConflicts(const QStringList & saves, const QString & saveDestDir)
@@ -1431,11 +1713,25 @@ int countSaveConflicts(const QStringList & saves, const QString & saveDestDir)
 		QString fileName = resolveSaveFileName(save, realSavePath);
 		if(fileName.isEmpty())
 			continue;
-		if(QFile::exists(saveDestDir + fileName))
+		if(QFile::exists(saveDestDir + fileName) && !isSameFile(realSavePath, saveDestDir + fileName))
 			conflictCount++;
 	}
 
 	return conflictCount;
+}
+
+/// Moves a freshly imported file over the old save, so a failed import never costs the old one
+bool replaceSave(const QString & importedPath, const QString & destinationPath)
+{
+	boost::system::error_code error;
+	boost::filesystem::create_directories(qstringToPath(destinationPath).parent_path(), error);
+	boost::filesystem::rename(qstringToPath(importedPath), qstringToPath(destinationPath), error);
+	if(!error)
+		return true;
+
+	logGlobal->warn("Failed to move imported save to %s. Reason: %s", destinationPath.toStdString(), error.message());
+	QFile::remove(importedPath);
+	return false;
 }
 
 template<typename AskOverwriteFn>
@@ -1444,16 +1740,15 @@ bool shouldOverwriteSave(const AskOverwriteFn & askOverwrite, const QString & de
 	if(!QFile::exists(destinationPath))
 		return true;
 
-	if(!askOverwrite(entryName))
-		return false;
-
-	QFile::remove(destinationPath);
-	return true;
+	return askOverwrite(entryName);
 }
 
 template<typename AskOverwriteFn>
 void importSaveFromArchive(CModListView * view, ZipArchive & archive, const QString & realSavePath, const boost::filesystem::path & savesPath, const QString & saveDestDir, const AskOverwriteFn & askOverwrite, int & importedCount)
 {
+	const auto importPath = savesPath / ".import";
+	boost::system::error_code error;
+	boost::filesystem::remove_all(importPath, error); // left over from an interrupted import
 	const auto fileList = archive.listFiles();
 	for(const auto & file : fileList)
 	{
@@ -1465,31 +1760,41 @@ void importSaveFromArchive(CModListView * view, ZipArchive & archive, const QStr
 		if(!shouldOverwriteSave(askOverwrite, destinationPath, relativePath))
 			continue;
 
-		if(archive.extract(savesPath, file))
+		if(archive.extract(importPath, file) && replaceSave(pathToQString(importPath / qstringToPath(relativePath)), destinationPath))
 			importedCount++;
 		else
 		{
 			logGlobal->warn("Failed to import save %s from archive %s", relativePath.toStdString(), realSavePath.toStdString());
-			QMessageBox::warning(view, QObject::tr("Import failed"), QObject::tr("Failed to import save %1 from %2").arg(relativePath, realSavePath));
+			EnhancedMessageBox::warning(view, QObject::tr("Import failed"), QObject::tr("Failed to import save %1 from %2").arg(relativePath, realSavePath));
 		}
 	}
+	boost::filesystem::remove_all(importPath, error);
 }
 
 template<typename AskOverwriteFn>
 void importSingleSaveFile(CModListView * view, const QString & sourcePath, const QString & fileName, const QString & saveDestDir, const AskOverwriteFn & askOverwrite, int & importedCount)
 {
 	const QString destinationPath = saveDestDir + fileName;
+	// e.g. a save picked straight from the Saves folder - copying it over itself would destroy it
+	if(isSameFile(sourcePath, destinationPath))
+	{
+		importedCount++;
+		return;
+	}
+
 	if(!shouldOverwriteSave(askOverwrite, destinationPath, fileName))
 		return;
 
-	if(Helper::performNativeCopy(sourcePath, destinationPath))
+	const QString importedPath = destinationPath + ".import";
+	QFile::remove(importedPath);
+	if(Helper::performNativeCopy(sourcePath, importedPath) && replaceSave(importedPath, destinationPath))
 	{
 		importedCount++;
 		return;
 	}
 
 	logGlobal->warn("Failed to import save file %s to %s", sourcePath.toStdString(), destinationPath.toStdString());
-	QMessageBox::warning(view, QObject::tr("Import failed"), QObject::tr("Failed to import save file %1").arg(sourcePath));
+	EnhancedMessageBox::warning(view, QObject::tr("Import failed"), QObject::tr("Failed to import save file %1").arg(sourcePath));
 }
 }
 
@@ -1538,7 +1843,7 @@ void CModListView::installSaves(QStringList saves)
 			catch(const std::runtime_error & e)
 			{
 				logGlobal->warn("Failed to import saves from %s. Reason: %s", realSavePath.toStdString(), e.what());
-				QMessageBox::warning(this, tr("Import failed"), tr("Failed to import saves from %1.\nReason: %2").arg(realSavePath, QString::fromUtf8(e.what())));
+				EnhancedMessageBox::warning(this, tr("Import failed"), tr("Failed to import saves from %1.\nReason: %2").arg(realSavePath, QString::fromUtf8(e.what())));
 			}
 			continue;
 		}
@@ -1547,284 +1852,81 @@ void CModListView::installSaves(QStringList saves)
 		if(fileName.isEmpty())
 			continue;
 
-		importSingleSaveFile(this, realSavePath, fileName, saveDestDir, askOverwrite, importedCount);
+		// on Android the real path is only a file name, the content address is needed to read the file
+		importSingleSaveFile(this, save, fileName, saveDestDir, askOverwrite, importedCount);
 	}
 
 	if(importedCount > 0)
-		QMessageBox::information(this, tr("Success"), tr("Imported %1 save files").arg(importedCount));
+		EnhancedMessageBox::acknowledge(this, tr("Success"), tr("Imported %1 save files").arg(importedCount));
 }
 
-CModListView::ArchiveImportOutcome CModListView::prepareImport(const QString & file,
-	ModStateController::ArchiveImportProgress & progress)
+void CModListView::finishModInstallation(const QStringList & modNames)
 {
-	ArchiveImportOutcome outcome;
-	outcome.originalPath = file;
-	if(Helper::getRealPath(file).endsWith(".json", Qt::CaseInsensitive))
-	{
-		const QDir configDir(pathToQString(VCMIDirs::get().userConfigPath()));
-		const QString fileName = QFileInfo(Helper::getRealPath(file)).fileName();
-		const auto existingFiles = configDir.entryList({fileName}, QDir::Files);
-		if(existingFiles.isEmpty())
-			return outcome;
+	QStringList modsToEnable;
 
-		outcome.result.configStagingPath = CLauncherDirs::downloadsPath() + "/.vcmi-config-"
-			+ QUuid::createUuid().toString(QUuid::WithoutBraces);
-		if(QDir().mkpath(outcome.result.configStagingPath)
-			&& Helper::performNativeCopy(file, outcome.result.configStagingPath + '/' + existingFiles.front()))
-			outcome.result.configFiles.push_back(existingFiles.front());
-		else
-			outcome.result.errors.push_back(QCoreApplication::translate("CModListView", "Failed to prepare %1 for import").arg(file));
-		return outcome;
-	}
+	// Updated mods are replaced on disk without changes to the preset, so they keep their state and state of their submods
+	for(const auto & mod : modNames)
+		if(!modStateModel->isModInstalled(mod))
+			modsToEnable.push_back(mod);
 
-	QString sourcePath = file;
-	QFile sourceFile(sourcePath);
-	const bool needsCopy = file.startsWith("content://", Qt::CaseInsensitive) || !sourceFile.open(QIODevice::ReadOnly);
-	sourceFile.close();
-
-	if(needsCopy)
-	{
-		const QString tempPath = CLauncherDirs::downloadsPath() + "/.vcmi-import-"
-			+ QUuid::createUuid().toString(QUuid::WithoutBraces) + ".zip";
-		sourcePath = tempPath;
-		outcome.temporarySource = true;
-		if(!Helper::performNativeCopy(file, tempPath))
-			outcome.result.errors.push_back(QCoreApplication::translate("CModListView", "Failed to prepare %1 for import").arg(file));
-	}
-
-	outcome.sourcePath = sourcePath;
-	if(outcome.result.errors.isEmpty())
-	{
-		try
-		{
-			outcome.archive = std::make_shared<ZipArchive>(qstringToPath(sourcePath));
-			outcome.result = ModStateController::prepareConfigImport(*outcome.archive, progress);
-		}
-		catch(const std::exception & exception)
-		{
-			outcome.archive.reset();
-			outcome.result.errors.push_back(QCoreApplication::translate("CModListView", "Failed to import %1: %2")
-				.arg(file, QString::fromUtf8(exception.what())));
-		}
-	}
-	return outcome;
-}
-
-void CModListView::installMods(QVector<ArchiveImportOutcome> & archives, bool removeGithubSuffix)
-{
-	if(archives.empty())
-		return;
-
-	if (!activatingPreset.isEmpty())
-	{
-		modStateModel->activatePreset(activatingPreset);
-		activatingPreset.clear();
-	}
-
-	QStringList installedBefore;
+	QStringList enabledRootModsBefore;
 	for(const auto & mod : modStateModel->getAllMods())
-		if(modStateModel->isModInstalled(mod))
-			installedBefore.push_back(mod);
-	QStringList enabledRootsBefore;
-	for(const auto & mod : installedBefore)
 		if(!modStateModel->isSubmod(mod) && modStateModel->isModEnabled(mod))
-			enabledRootsBefore.push_back(mod);
+			enabledRootModsBefore.push_back(mod);
 
-	QStringList protectedMods;
-	for(const auto & mod : installedBefore)
-		if(!modStateModel->isSubmod(mod) && modStateModel->isModInstalled(mod) && !manager->isModManageable(mod))
-			protectedMods.push_back(mod);
-
-	const bool fullModExtraction = settings["launcher"]["fullModExtraction"].Bool();
-	const auto progress = importProgress;
-	for(auto & outcome : archives)
+	try
 	{
-		if(!outcome.archive)
-			continue;
-		const QString hint = ModStateController::modIdFromArchivePath(Helper::getRealPath(outcome.originalPath), removeGithubSuffix);
-		progress->setCurrentMod({});
-		auto futureImport = std::async(std::launch::async, [&outcome, hint, progress, fullModExtraction, &protectedMods]()
-		{
-			try
-			{
-				return ModStateController::installArchive(*outcome.archive, outcome.sourcePath, hint, fullModExtraction, protectedMods, *progress);
-			}
-			catch(const std::exception & exception)
-			{
-				ModStateController::ArchiveImportResult result;
-				result.errors.push_back(QCoreApplication::translate("CModListView", "Failed to import %1: %2")
-					.arg(outcome.originalPath, QString::fromUtf8(exception.what())));
-				return result;
-			}
-		});
-		while(futureImport.wait_for(std::chrono::milliseconds(10)) != std::future_status::ready)
-		{
-			const int totalMods = progress->totalMods.load();
-			if(totalMods == 0)
-			{
-				ui->progressBar->setRange(0, 0);
-				ui->progressBar->setFormat(tr("Inspecting archive..."));
-			}
-			else
-			{
-				const QString currentMod = progress->getCurrentMod();
-				const int completedMods = std::min(progress->completedMods.load(), totalMods);
-				const quint64 totalBytes = progress->totalBytes.load();
-				const quint64 completedBytes = std::min(progress->completedBytes.load(), totalBytes);
-				ui->progressBar->setFormat(tr("Installing mods %1 (%2/%3)... %p%").arg(currentMod).arg(completedMods).arg(totalMods));
-				ui->progressBar->setRange(0, 1000);
-				ui->progressBar->setValue(totalBytes > 0
-					? static_cast<int>(1000 * completedBytes / totalBytes)
-					: 1000 * completedMods / totalMods);
-			}
-			qApp->processEvents();
-		}
-		const auto result = futureImport.get();
-		outcome.result.installedMods = result.installedMods;
-		outcome.result.errors += result.errors;
-		outcome.result.mapArchive = result.mapArchive;
-		outcome.result.saveArchive = result.saveArchive;
-		qApp->processEvents();
+		reload(modNames.back(), modsToEnable);
+	}
+	catch(const std::runtime_error & e)
+	{
+		EnhancedMessageBox::warning(this, tr("Import failed"),
+			tr("Failed to update mod list: %1").arg(QString::fromUtf8(e.what())));
+		return;
 	}
 
-	QStringList installedMods;
-	QStringList errors;
-	for(const auto & outcome : archives)
+	// mods that were not activated on reload, e.g. due to dependencies that are installed but disabled
+	vstd::erase_if(modsToEnable, [this](const QString & mod){ return !modStateModel->isModExists(mod) || modStateModel->isModEnabled(mod); });
+
+	if(!modsToEnable.empty())
 	{
-		installedMods += outcome.result.installedMods;
-
-		if(outcome.result.mapArchive)
-		{
-			try
-			{
-				installMaps({outcome.sourcePath});
-			}
-			catch(const std::exception & exception)
-			{
-				errors.push_back(tr("Failed to import %1: %2").arg(outcome.sourcePath, QString::fromUtf8(exception.what())));
-			}
-		}
-		else if(outcome.result.saveArchive)
-		{
-			try
-			{
-				installSaves({outcome.sourcePath});
-			}
-			catch(const std::exception & exception)
-			{
-				errors.push_back(tr("Failed to import %1: %2").arg(outcome.sourcePath, QString::fromUtf8(exception.what())));
-			}
-		}
-	}
-
-	if(!installedMods.isEmpty())
-	{
-		QSet<QString> installedBeforeSet;
-		for(const auto & mod : installedBefore)
-			installedBeforeSet.insert(mod);
-
-		QStringList newMods;
-		for(const auto & mod : installedMods)
-			if(!installedBeforeSet.contains(mod))
-				newMods.push_back(mod);
-
-		QElapsedTimer reloadClock;
-		reloadClock.start();
 		try
 		{
-			reload(installedMods.back(), newMods);
+			manager->enableMods(modsToEnable);
 		}
-		catch(const std::exception & exception)
+		catch (const std::exception & e)
 		{
-			errors.push_back(tr("Failed to update mod list: %1").arg(QString::fromUtf8(exception.what())));
-		}
-		logGlobal->info("Mod list refresh after import took %d ms", reloadClock.elapsed());
-
-		QStringList modsToEnable = installedMods;
-		vstd::erase_if(modsToEnable, [this](const QString & mod){ return !modStateModel->isModExists(mod) || modStateModel->isModEnabled(mod); });
-
-		if(!modsToEnable.empty())
-		{
-			try
+			// Mods are installed but the dep tree can't be satisfied (a required
+			// dependency wasn't included in the install set). Mod files stay on
+			// disk and disabled; canEnableMod blocks further enable attempts.
+			// Surface still-missing deps via getModsToInstall — works even if the
+			// dep isn't in the repository cache (it just doesn't recurse further).
+			QStringList lines;
+			for(const auto & modID : modsToEnable)
 			{
-				manager->enableAvailableMods(modsToEnable);
+				QStringList missing;
+				for(const auto & dep : getModsToInstall(modID))
+					if(dep != modID)
+						missing.push_back(dep);
+				if(!missing.isEmpty())
+					lines.push_back(tr("%1 requires: %2").arg(modID, missing.join(", ")));
 			}
-			catch (const std::exception & e)
-			{
-				// Mods are installed but the dep tree can't be satisfied (a required
-				// dependency wasn't included in the install set). Mod files stay on
-				// disk and disabled; canEnableMod blocks further enable attempts.
-				// Surface still-missing deps via getModsToInstall — works even if the
-				// dep isn't in the repository cache (it just doesn't recurse further).
-				QStringList lines;
-				for(const auto & modID : modsToEnable)
-				{
-					QStringList missing;
-					for(const auto & dep : getModsToInstall(modID))
-						if(dep != modID)
-							missing.push_back(dep);
-					if(!missing.isEmpty())
-						lines.push_back(tr("%1 requires: %2").arg(modID, missing.join(", ")));
-				}
-				QString details = lines.isEmpty() ? QString::fromUtf8(e.what()) : lines.join("\n");
-				QMessageBox::warning(this, tr("Failed to enable mod"),
-					tr("One or more installed mods could not be enabled:\n\n%1").arg(details));
-			}
+			QString details = lines.isEmpty() ? QString::fromUtf8(e.what()) : lines.join("\n");
+			EnhancedMessageBox::warning(this, tr("Failed to enable mod"), tr("One or more installed mods could not be enabled:\n\n%1").arg(details));
 		}
-
-		QStringList disabledRootMods;
-		for(const auto & mod : enabledRootsBefore)
-		{
-			if(!modStateModel->isModExists(mod))
-				disabledRootMods.push_back(mod);
-			else if(!modStateModel->isModEnabled(mod))
-				disabledRootMods.push_back(modStateModel->getMod(mod).getName());
-		}
-
-		if(!disabledRootMods.isEmpty())
-			QMessageBox::warning(this, tr("Mods disabled"),
-				tr("Following mods were disabled due to changes in installed mods:\n\n%1").arg(disabledRootMods.join("\n")));
 	}
 
-	checkManagerErrors();
-
-	logGlobal->info("Mod import finished: %d mods installed, %d errors", installedMods.size(), errors.size());
-
-	if(!errors.isEmpty())
-		QMessageBox::warning(this, tr("Import failed"), errors.join("\n"));
-}
-
-void CModListView::cleanupDownloadedArchives(QStringList archives)
-{
-	for(const auto & archive : archives)
+	QStringList disabledRootMods;
+	for(const auto & mod : enabledRootModsBefore)
 	{
-		if(downloadedArchives.removeAll(archive) > 0)
-		{
-			logGlobal->info("Erasing archive '%s'", archive.toStdString());
-			QFile::remove(archive);
-		}
-	}
-}
-
-QStringList CModListView::applyConfigImport(const ModStateController::ArchiveImportResult & result)
-{
-	if(result.configFiles.isEmpty() || result.configStagingPath.isEmpty())
-		return {};
-
-	const QDir configDir(pathToQString(VCMIDirs::get().userConfigPath()));
-	QDir().mkpath(configDir.path());
-
-	QStringList failed;
-	for(const auto & file : result.configFiles)
-	{
-		const auto existingFiles = configDir.entryList({file}, QDir::Files);
-		const QString destination = configDir.filePath(existingFiles.isEmpty() ? file : existingFiles.front());
-		QFile::remove(destination);
-		if(!QFile::copy(result.configStagingPath + '/' + file, destination))
-			failed.push_back(file);
+		if(!modStateModel->isModExists(mod))
+			disabledRootMods.push_back(mod);
+		else if(!modStateModel->isModEnabled(mod))
+			disabledRootMods.push_back(modStateModel->getMod(mod).getName());
 	}
 
-	return failed;
+	if(!disabledRootMods.isEmpty())
+		EnhancedMessageBox::warning(this, tr("Mods disabled"), tr("Following mods were disabled due to changes in installed mods:\n\n%1").arg(disabledRootMods.join("\n")));
 }
 
 void CModListView::installMaps(QStringList maps)
@@ -1929,11 +2031,16 @@ void CModListView::installMaps(QStringList maps)
 		}
 	}
 
-	if (successCount > 0)
-		QMessageBox::information(this, tr("Import complete"), tr("%n map(s) successfully imported.", "", successCount));
-
 	if (!failedMaps.isEmpty())
-		QMessageBox::warning(this, tr("Import failed"), tr("Failed to import the following maps:\n%1").arg(failedMaps.join("\n")));
+	{
+		QString message;
+		if(successCount > 0)
+			message = tr("%n map(s) successfully imported.\n\n", "", successCount);
+		message += tr("Failed to import the following maps:\n%1").arg(failedMaps.join("\n"));
+		EnhancedMessageBox::warning(this, tr("Import completed with errors"), message);
+	}
+	else if(successCount > 0)
+		EnhancedMessageBox::acknowledge(this, tr("Import complete"), tr("%n map(s) successfully imported.", "", successCount));
 }
 
 void CModListView::on_refreshButton_clicked()
@@ -1968,7 +2075,7 @@ void CModListView::checkManagerErrors()
 	{
 		QString title = tr("Operation failed");
 		QString description = tr("Encountered errors:\n") + errors;
-		QMessageBox::warning(this, title, description, QMessageBox::Ok, QMessageBox::Ok);
+		EnhancedMessageBox::warning(this, title, description, QDialogButtonBox::Ok, QDialogButtonBox::Ok);
 	}
 }
 
@@ -2069,8 +2176,8 @@ void CModListView::doUninstallMod(const QString & modName, bool silent)
 
 	if(!silent)
 	{
-		int result = QMessageBox::question(this, tr("Uninstall mod"), tr("Are you sure you want to uninstall %1?").arg(modStateModel->getMod(modName).getName()), QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-		if(result != QMessageBox::Yes)
+		const auto result = EnhancedMessageBox::warning(this, tr("Uninstall mod"), tr("Are you sure you want to uninstall %1?").arg(modStateModel->getMod(modName).getName()), QDialogButtonBox::Yes | QDialogButtonBox::No, QDialogButtonBox::No);
+		if(result != QDialogButtonBox::Yes)
 			return;
 	}
 
@@ -2229,7 +2336,7 @@ void CModListView::deletePreset(const QString & presetName)
 void CModListView::activatePreset(const QString & presetName)
 {
 	modStateModel->activatePreset(presetName);
-	reload();
+	modModel->reloadViewModel();
 }
 
 void CModListView::renamePreset(const QString & oldPresetName, const QString & newPresetName)

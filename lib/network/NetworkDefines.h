@@ -11,6 +11,20 @@
 
 #include "NetworkInterface.h"
 
+#include <boost/asio.hpp>
+
+// Windows headers included by boost/asio.hpp may define these macros which conflict with engine code
+#ifdef _WIN32
+#ifdef AUTO
+#undef AUTO
+#endif
+#ifdef IGNORE
+#undef IGNORE
+#endif
+#endif
+
+using NetworkContext = boost::asio::io_context;
+
 using NetworkSocket = boost::asio::ip::tcp::socket;
 using NetworkAcceptor = boost::asio::ip::tcp::acceptor;
 using NetworkBuffer = boost::asio::streambuf;

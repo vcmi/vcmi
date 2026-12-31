@@ -12,7 +12,7 @@
 #include <QVBoxLayout>
 #include <QPalette>
 
-ProgressOverlay::ProgressOverlay(QWidget *parent, int topOffsetPx)
+ProgressOverlay::ProgressOverlay(QWidget *parent)
     : QWidget(parent)
 {
     setAutoFillBackground(true);
@@ -20,7 +20,7 @@ ProgressOverlay::ProgressOverlay(QWidget *parent, int topOffsetPx)
     pal.setColor(QPalette::Window, parent->palette().color(QPalette::Window));
     setPalette(pal);
 
-    setGeometry(parent->rect().adjusted(0, topOffsetPx, 0, 0));
+    setGeometry(parent->rect());
 
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(24, 24, 24, 24);
@@ -64,7 +64,10 @@ void ProgressOverlay::setFileName(const QString &name)
 
 void ProgressOverlay::setIndeterminate(bool on)
 {
-	progressBar->setRange(0, on ? 0 : 100);
+	if(on)
+		progressBar->setRange(0, 0);
+	else
+		setRange(100);
 }
 
 void ProgressOverlay::setRange(int max)

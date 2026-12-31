@@ -152,7 +152,7 @@ ReturnType LuaContext::callImpl(const std::shared_ptr<LuaReference> & ref, const
 
 	if(lua_pcall(L, argc, 1, 0))
 	{
-		std::string error = lua_tostring(L, -1);
+		std::string error = toStringRaw(-1);
 		S.restoreInitialTop();
 		logScript->error("Script '%s', function '%s': %s", script->getIdentifier(), name, error);
 		if constexpr (!std::is_void_v<ReturnType>)

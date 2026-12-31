@@ -13,23 +13,11 @@
 #include "../constants/EntityIdentifiers.h"
 #include "../int3.h"
 
-#include <boost/heap/fibonacci_heap.hpp>
-
 class CGHeroInstance;
 class CGObjectInstance;
 class CGameState;
 class CPathfinderHelper;
 struct TerrainTile;
-
-template<typename N>
-struct DLL_LINKAGE NodeComparer
-{
-	inline
-	bool operator()(const N * lhs, const N * rhs) const
-	{
-		return lhs->getCost() > rhs->getCost();
-	}
-};
 
 enum class EPathAccessibility : ui8
 {
@@ -58,11 +46,11 @@ enum class EPathNodeAction : ui8
 
 struct DLL_LINKAGE CGPathNode
 {
-	using TFibHeap = boost::heap::fibonacci_heap<CGPathNode *, boost::heap::compare<NodeComparer<CGPathNode>>>;
 	using ELayer = EPathfindingLayer;
 
-	TFibHeap::handle_type pqHandle;
-	TFibHeap * pq;
+	/// Generations of CPathsInfo wrap around before they reach this value
+	static constexpr uint32_t GENERATION_LIMIT = 1u << 29;
+
 	CGPathNode * theNodeBefore;
 
 	int3 coord; //coordinates
@@ -70,16 +58,17 @@ struct DLL_LINKAGE CGPathNode
 
 	float cost; //total cost of the path to this tile measured in turns with fractions
 	int moveRemains; //remaining movement points after hero reaches the tile
+	uint32_t generation : 29 = 0;
+	uint32_t locked : 1; ///< node was taken from the pathfinder queue, its cost is final
+	uint32_t queued : 1; ///< node is in the pathfinder queue
+	uint32_t costChanged : 1; ///< cost differs from the one of the last entry in the pathfinder queue
 	ui8 turns; //how many turns we have to wait before reaching the tile - 0 means current turn
 	EPathAccessibility accessible;
 	EPathNodeAction action;
-	bool locked;
-	uint32_t generation = 0;
 
 	CGPathNode()
 		: coord(-1),
-		layer(ELayer::WRONG),
-		pqHandle(nullptr)
+		layer(ELayer::WRONG)
 	{
 		reset();
 	}
@@ -88,19 +77,14 @@ struct DLL_LINKAGE CGPathNode
 	void reset()
 	{
 		locked = false;
+		queued = false;
+		costChanged = false;
 		accessible = EPathAccessibility::NOT_SET;
 		moveRemains = 0;
 		cost = std::numeric_limits<float>::max();
 		turns = 255;
 		theNodeBefore = nullptr;
-		pq = nullptr;
 		action = EPathNodeAction::UNKNOWN;
-	}
-
-	inline
-	bool inPQ() const
-	{
-		return pq != nullptr;
 	}
 
 	inline
@@ -109,43 +93,23 @@ struct DLL_LINKAGE CGPathNode
 		return cost;
 	}
 
+	/// A queued node has to be pushed again for the new cost to take effect, see CPathfinder::push
 	inline
 	void setCost(float value)
 	{
 		if(vstd::isAlmostEqual(value, cost))
 			return;
 
-		bool getUpNode = value < cost;
 		cost = value;
-		// If the node is in the heap, update the heap.
-		if(inPQ())
-		{
-			if(getUpNode)
-			{
-				pq->increase(this->pqHandle);
-			}
-			else
-			{
-				pq->decrease(this->pqHandle);
-			}
-		}
+		costChanged = true;
 	}
 
 	inline
 	void update(const int3 & Coord, const ELayer Layer, const EPathAccessibility Accessible)
 	{
-		if(layer == ELayer::WRONG)
-		{
-			coord = Coord;
-			layer = Layer;
-		}
-		else
-		{
-			assert(coord == Coord);
-			assert(layer == Layer);
-			reset();
-		}
-
+		coord = Coord;
+		layer = Layer;
+		reset();
 		accessible = Accessible;
 	}
 
@@ -201,15 +165,30 @@ struct DLL_LINKAGE CPathsInfo
 private:
 	friend class NodeStorage;
 
+	struct FreeDeleter
+	{
+		void operator()(CGPathNode * memory) const { std::free(memory); }
+	};
+
 	uint32_t currentGeneration = 1;
 	CGPathNode unreachableNode;
 
+	/// [layer][level][w][h]. Allocated with calloc, so layers that are never written take no physical memory
+	std::unique_ptr<CGPathNode[], FreeDeleter> nodes;
+
+	void allocateNodes();
 	void beginSearch();
+
+	inline
+	size_t nodeIndex(const int3 & coord, const ELayer layer) const
+	{
+		return ((static_cast<size_t>(layer.getNum()) * sizes.z + coord.z) * sizes.x + coord.x) * sizes.y + coord.y;
+	}
 
 	inline
 	CGPathNode * getNodeForWrite(const int3 & coord, const ELayer layer)
 	{
-		return &nodes[layer.getNum()][coord.z][coord.x][coord.y];
+		return &nodes[nodeIndex(coord, layer)];
 	}
 
 	inline
@@ -224,9 +203,9 @@ public:
 	int3 sizes;
 	/// Bonus tree version for which this information can be considered to be valid
 	int heroBonusTreeVersion = 0;
-	boost::multi_array<CGPathNode, 4> nodes; //[layer][level][w][h]
 
 	CPathsInfo(const int3 & Sizes, const CGHeroInstance * hero_);
+	CPathsInfo(CPathsInfo &&) = default;
 	~CPathsInfo();
 	void prepareForReuse(const CGHeroInstance * hero_);
 	const CGPathNode * getPathInfo(const int3 & tile, const ELayer layer = ELayer::AUTO) const;
@@ -236,7 +215,7 @@ public:
 	inline
 	const CGPathNode * getNode(const int3 & coord, const ELayer layer) const
 	{
-		const auto * node = &nodes[layer.getNum()][coord.z][coord.x][coord.y];
+		const auto * node = &nodes[nodeIndex(coord, layer)];
 		return isCurrent(*node) ? node : &unreachableNode;
 	}
 };

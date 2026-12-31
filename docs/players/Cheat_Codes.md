@@ -105,6 +105,8 @@ Gives specific creature in every slot, with optional amount. Examples:
 
 With more than one human player, and for as long as simultaneous turns last, only `gosolo` and `gosolo infinite` are available. They show only your own fog of war and do not count as a cheat - the other modes either reveal the map or leave you unable to act while somebody else is playing next to you.
 
+`gosolo` is not available in games where simultaneous turns allow human players to act together with AI players.
+
 ## Using cheat codes on other players
 
 By default, all cheat codes apply to current player. Alternatively, it is possible to specify player that you want to target:
@@ -187,7 +189,6 @@ Game objects data is exported by the server instead: run `vcmiserver --export-co
 - `showVisitable` - show visitable tiles on map
 - `showInvisible` - show invisible tiles (events, grail) on map
 - `hideSystemMessages` - suppress server messages in chat
-- `antilag` - toggles network lag compensation in multiplayer on or off
 
 `showBlocked`, `showVisitable` and `showInvisible` only works if cheats are enabled.
 

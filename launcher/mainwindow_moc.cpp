@@ -8,6 +8,7 @@
  *
  */
 #include "StdInc.h"
+#include "EnhancedMessageBox.h"
 #include "mainwindow_moc.h"
 #include "ui_mainwindow_moc.h"
 
@@ -21,9 +22,11 @@
 #include "../lib/texts/Languages.h"
 #include "../lib/ExceptionsCommon.h"
 
-#include "updatedialog_moc.h"
+#include "updates/UpdateChecker.h"
 #include "main.h"
 #include "helper.h"
+#include "languages.h"
+#include "scrollindicatorcontroller.h"
 #ifndef VCMI_MOBILE
 #include "gamepadHandler.h"
 #endif
@@ -50,38 +53,19 @@ void MainWindow::load()
 	}
 	catch (const DataLoadingException & e)
 	{
-		QMessageBox::critical(this, tr("Error starting executable"), QString::fromStdString(e.what()));
+		EnhancedMessageBox::critical(this, tr("Error starting executable"), QString::fromStdString(e.what()));
 	}
 
 	Helper::loadSettings();
-}
-
-void MainWindow::computeSidePanelSizes()
-{
-	QVector<QToolButton*> widgets = {
-		ui->modslistButton,
-		ui->settingsButton,
-		ui->aboutButton,
-		ui->startGameButton
-	};
-
-	for(auto & widget : widgets)
-	{
-		QFontMetrics metrics(widget->font());
-		QSize iconSize = widget->iconSize();
-
-		// this is minimal space that is needed for our button to avoid text clipping
-		int buttonHeight = iconSize.height() + metrics.height() + 4;
-
-		widget->setMinimumHeight(buttonHeight);
-		widget->setMaximumHeight(buttonHeight * 1.2);
-	}
 }
 
 MainWindow::MainWindow(QWidget * parent)
 	: QMainWindow(parent), ui(new Ui::MainWindow)
 {
 	load(); // load FS before UI
+
+	// tabs access the checker while they are created
+	updateChecker = new UpdateChecker(this);
 
 	bool setupCompleted = settings["launcher"]["setupCompleted"].Bool();
 
@@ -91,6 +75,11 @@ MainWindow::MainWindow(QWidget * parent)
 	updateTranslation(); // load translation
 
 	ui->setupUi(this);
+
+	Helper::enableScrollBySwiping(ui->scrollAreaMainNavigation);
+	ScrollIndicatorController::install(ui->scrollAreaMainNavigation);
+
+	ui->setupView->setMainWindow(this);
 
 #ifndef VCMI_MOBILE
 	connect(qApp, &QGuiApplication::screenRemoved, this, [this](QScreen *)
@@ -118,16 +107,14 @@ MainWindow::MainWindow(QWidget * parent)
 	setAcceptDrops(true);
 
 	setWindowIcon(QIcon{":/icons/menu-game.png"});
-	ui->modslistButton->setIcon(QIcon{":/icons/menu-mods.png"});
-	ui->settingsButton->setIcon(QIcon{":/icons/menu-settings.png"});
-	ui->aboutButton->setIcon(QIcon{":/icons/about-project.png"});
+	ui->modslistButton->setIcon(QIcon{":/icons/navigation-mods.png"});
+	ui->settingsButton->setIcon(QIcon{":/icons/navigation-settings.png"});
+	ui->aboutButton->setIcon(QIcon{":/icons/dialog-help.png"});
 	ui->startGameButton->setIcon(QIcon{":/icons/menu-game.png"});
 
 #ifndef VCMI_MOBILE
 	restoreWindowSettings();
 #endif
-
-	computeSidePanelSizes();
 
 	bool h3DataFound = CResourceHandler::get()->existsResource(ResourcePath("DATA/GENRLTXT.TXT"));
 
@@ -150,7 +137,7 @@ MainWindow::MainWindow(QWidget * parent)
 #endif
 
 	if(settings["launcher"]["updateOnStartup"].Bool())
-		UpdateDialog::showUpdateDialog(false);
+		updateChecker->check();
 }
 
 void MainWindow::setGamepadStartAllowed(bool allowed)
@@ -162,7 +149,8 @@ void MainWindow::setGamepadStartAllowed(bool allowed)
 void MainWindow::startGameFromGamepad()
 {
 	// setup and dialogs can't be operated with a gamepad, so don't take control away from the player
-	if(!gamepadStartAllowed || ui->modlistView->isImportInProgress() || QApplication::activeModalWidget())
+	// SDL reports gamepad buttons even while another program has focus
+	if(!gamepadStartAllowed || ui->modlistView->isImportInProgress() || QApplication::activeModalWidget() || !isActiveWindow())
 		return;
 
 	hide();
@@ -331,11 +319,11 @@ void MainWindow::detectPreferredLanguage()
 	}
 }
 
-void MainWindow::enterSetup()
+void MainWindow::enterSetup(bool showGameData)
 {
-	ui->sidePanel->setVisible(false);
+	ui->scrollAreaMainNavigation->setVisible(false);
 	ui->tabListWidget->setCurrentIndex(TabRows::SETUP);
-	ui->setupView->enterSetup();
+	ui->setupView->enterSetup(showGameData);
 }
 
 void MainWindow::exitSetup(bool goToMods)
@@ -345,7 +333,7 @@ void MainWindow::exitSetup(bool goToMods)
 
 	setGamepadStartAllowed(true);
 
-	ui->sidePanel->setVisible(true);
+	ui->scrollAreaMainNavigation->setVisible(true);
 	if (goToMods)
 		switchToModsTab();
 	else
@@ -361,6 +349,12 @@ void MainWindow::switchToStartTab()
 	auto* startGameTabWidget = qobject_cast<StartGameTab*>(ui->tabListWidget->widget(TabRows::START));
 	if(startGameTabWidget)
 		startGameTabWidget->refreshState();
+}
+
+void MainWindow::switchToUpdateTab()
+{
+	ui->startGameButton->setEnabled(true);
+	ui->tabListWidget->setCurrentIndex(TabRows::UPDATE);
 }
 
 void MainWindow::switchToModsTab()
@@ -399,6 +393,11 @@ CModListView * MainWindow::getModView()
 CSettingsView * MainWindow::getSettingsView()
 {
 	return ui->settingsView;
+}
+
+UpdateChecker * MainWindow::getUpdateChecker()
+{
+	return updateChecker;
 }
 
 void MainWindow::on_modslistButton_clicked()
@@ -446,36 +445,29 @@ void MainWindow::dropEvent(QDropEvent* event)
 
 void MainWindow::manualInstallFiles(QStringList files)
 {
-	QStringList configFiles;
 	for(const auto & file : files)
 	{
 		logGlobal->info("Importing file %s", file.toStdString());
-		const QString realPath = Helper::getRealPath(file);
-		if(realPath.endsWith(".zip", Qt::CaseInsensitive) || realPath.endsWith(".exe", Qt::CaseInsensitive))
+		if(Helper::getRealPath(file).endsWith(".exe", Qt::CaseInsensitive))
 			switchToModsTab();
-		if(realPath.endsWith(".json", Qt::CaseInsensitive))
-			configFiles.push_back(file);
 	}
-
-	// Preserve the original paths: Android content:// URIs are needed when preparing the files.
-	getModView()->installFiles(files, true, configFiles);
+	getModView()->installFiles(files, true);
 }
 
 ETranslationStatus MainWindow::getTranslationStatus()
 {
 	QString preferredlanguage = QString::fromStdString(settings["general"]["language"].String());
-	QString installedlanguage = QString::fromStdString(settings["session"]["language"].String());
-
-	if (preferredlanguage == installedlanguage)
-		return ETranslationStatus::ACTIVE;
-
+	QString installedlanguage = Languages::getHeroesDataLanguage();
 	QString modName = getModView()->getTranslationModName(preferredlanguage);
+
+	if (preferredlanguage == installedlanguage && (modName.isEmpty() || !getModView()->isModInstalled(modName)))
+		return ETranslationStatus::NATIVE_LANGUAGE;
 
 	if (modName.isEmpty())
 		return ETranslationStatus::NOT_AVAILABLE;
 
 	if (!getModView()->isModInstalled(modName))
-		return ETranslationStatus::NOT_INSTALLLED;
+		return ETranslationStatus::NOT_INSTALLED;
 
 	if (!getModView()->isModEnabled(modName))
 		return ETranslationStatus::DISABLED;

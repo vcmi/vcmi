@@ -207,6 +207,8 @@ bool Rewardable::Interface::grantRewardAfterLevelup(IGameEventCallback & gameEve
 	for(const SpellID & spell : info.reward.grantedScrolls)
 		gameEvents.giveHeroNewScroll(hero, spell, ArtifactPosition::FIRST_AVAILABLE);
 
+	showSpellRewardMessage(gameEvents, info, hero);
+
 	if(!info.reward.spells.empty())
 	{
 		std::set<SpellID> spellsToGive;
@@ -364,6 +366,10 @@ void Rewardable::Interface::showRewardMessage(IGameEventCallback & gameEvents, c
 	gameEvents.showInfoDialog(&iw);
 }
 
+void Rewardable::Interface::showSpellRewardMessage(IGameEventCallback &, const Rewardable::VisitInfo &, const CGHeroInstance *) const
+{
+}
+
 void Rewardable::Interface::configureInfoWindow(InfoWindow &, const CGHeroInstance *, int) const
 {
 }
@@ -475,7 +481,10 @@ void Rewardable::Interface::doHeroVisit(IGameEventCallback & gameEvents, const C
 			}
 		}
 
-		if(!objectRemovalPossible && getAvailableRewards(h, Rewardable::EEventType::EVENT_FIRST_VISIT).empty())
+		// scouting counts as a visit in these modes and would block later visits, e.g. with enough gold
+		const bool visitBlocksReward = configuration.visitMode == Rewardable::VISIT_PLAYER || configuration.visitMode == Rewardable::VISIT_PLAYER_GLOBAL;
+
+		if(!objectRemovalPossible && !visitBlocksReward && getAvailableRewards(h, Rewardable::EEventType::EVENT_FIRST_VISIT).empty())
 			markAsScouted(gameEvents, h);
 	}
 	else

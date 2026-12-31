@@ -69,6 +69,20 @@ BasicMapView::BasicMapView(const Point & offset, const Point & dimensions, bool 
 	pos.h = dimensions.y;
 }
 
+BasicMapView::BasicMapView(const Point & offset, const Point & dimensions, const BasicMapView & previous)
+	: model(previous.model)
+	, tilesCache(previous.tilesCache)
+	, controller(previous.controller)
+	, gpuLayerEligible(previous.gpuLayerEligible)
+	, needFullUpdate(true)
+{
+	OBJECT_CONSTRUCTION;
+	pos += offset;
+	pos.w = dimensions.x;
+	pos.h = dimensions.y;
+	model->setViewDimensions(dimensions);
+}
+
 void BasicMapView::render(Canvas & target, bool fullUpdate)
 {
 	if(gpuLayerEligible && ENGINE->screenHandler().isGpuRenderingEnabled())
@@ -171,6 +185,20 @@ MapView::MapView(const Point & offset, const Point & dimensions)
 
 	// catch min 6 frames
 	postSwipeCatchIntervalMs = std::max(100, static_cast<int>(6.0 * 1000.0 * (1.0 / settings["video"]["targetfps"].Float())));
+}
+
+MapView::MapView(const Point & offset, const Point & dimensions, const MapView & previous)
+	: BasicMapView(offset, dimensions, previous)
+{
+	OBJECT_CONSTRUCTION;
+	actions = std::make_shared<MapViewActions>(*this, model);
+	actions->setContext(controller->getContext());
+	postSwipeCatchIntervalMs = previous.postSwipeCatchIntervalMs;
+}
+
+int MapView::getMapLevel() const
+{
+	return model->getLevel();
 }
 
 void MapView::onMapLevelSwitched()

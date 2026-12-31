@@ -19,9 +19,10 @@
 #include <tbb/parallel_for.h>
 #include <SDL3/SDL_surface.h>
 
-SDLImageOptimizer::SDLImageOptimizer(SDL_Surface * surf, const Rect & virtualDimensions)
+SDLImageOptimizer::SDLImageOptimizer(SDL_Surface * surf, const Rect & virtualDimensions, EImageCropping cropping)
 	: surf(surf)
 	, virtualDimensions(virtualDimensions)
+	, cropping(cropping)
 {
 }
 
@@ -60,8 +61,10 @@ void SDLImageOptimizer::optimizeSurface(SDL_Surface * formatSourceSurface, const
 
 	// locate fully-transparent area around image
 	// H3 hadles this on format level, but mods or images scaled in runtime do not
-	if (CSDL_Ext::getPalette(surf))
-		locate([&](int x, int y) { return rowAt(y)[x] != 0; }); // opaque or can be opaque (e.g. disabled shadow)
+	if (const SDL_Palette * palette = CSDL_Ext::getPalette(surf); palette && cropping == EImageCropping::TRANSPARENT_IN_CURRENT_PALETTE)
+		locate([&rowAt, palette](int x, int y) { const uint8_t index = rowAt(y)[x]; return index != 0 && palette->colors[index].a != SDL_ALPHA_TRANSPARENT; });
+	else if (palette)
+		locate([&rowAt](int x, int y) { return rowAt(y)[x] != 0; }); // opaque or can be opaque (e.g. disabled shadow)
 	else if (format->bytes_per_pixel == 4 && format->Amask != 0)
 		locate([&](int x, int y) { return (reinterpret_cast<const uint32_t *>(rowAt(y))[x] & format->Amask) != 0; }); // any alpha bit set
 	else
@@ -128,11 +131,16 @@ const Rect & SDLImageOptimizer::getResultDimensions() const
 
 void SDLImageScaler::scaleSurface(Point targetDimensions, EScalingAlgorithm algorithm)
 {
-	if (!intermediate)
-		return; // may happen on scaling of empty images
-
 	if(!targetDimensions.x || !targetDimensions.y)
 		throw std::runtime_error("invalid scaling dimensions!");
+
+	if (!intermediate)
+	{
+		// may happen on scaling of empty images, the virtual size is still scaled
+		if (virtualDimensionsInput.w > 0 && virtualDimensionsInput.h > 0)
+			virtualDimensionsOutput = Rect(targetDimensions * virtualDimensionsInput.topLeft() / virtualDimensionsInput.dimensions(), targetDimensions);
+		return;
+	}
 
 	Point inputSurfaceSize(intermediate->w, intermediate->h);
 	Point outputSurfaceSize = targetDimensions * inputSurfaceSize / virtualDimensionsInput.dimensions();
@@ -155,16 +163,16 @@ void SDLImageScaler::scaleSurface(Point targetDimensions, EScalingAlgorithm algo
 
 void SDLImageScaler::scaleSurfaceIntegerFactor(int factor, EScalingAlgorithm algorithm)
 {
-	if (!intermediate)
-		return; // may happen on scaling of empty images
-
 	if(factor == 0)
 		throw std::runtime_error("invalid scaling factor!");
 
+	virtualDimensionsOutput = virtualDimensionsInput * factor;
+
+	if (!intermediate)
+		return; // may happen on scaling of empty images
+
 	int newWidth = intermediate->w * factor;
 	int newHight = intermediate->h * factor;
-
-	virtualDimensionsOutput = virtualDimensionsInput * factor;
 
 	ret = CSDL_Ext::newSurface(Point(newWidth, newHight), intermediate);
 
@@ -241,16 +249,18 @@ void SDLImageScaler::sharpenResult(float sharpness)
 }
 
 SDLImageScaler::SDLImageScaler(SDL_Surface * surf)
-	:SDLImageScaler(surf, Rect(0,0,surf->w, surf->h), false)
+	:SDLImageScaler(surf, Rect(0,0,surf->w, surf->h), EImageCropping::NONE)
 {
 }
 
-SDLImageScaler::SDLImageScaler(SDL_Surface * surf, const Rect & virtualDimensions, bool optimizeImage)
+SDLImageScaler::SDLImageScaler(SDL_Surface * surf, const Rect & virtualDimensions, EImageCropping cropping)
 {
-	if (optimizeImage)
+	if (cropping != EImageCropping::NONE)
 	{
-		SDLImageOptimizer optimizer(surf, virtualDimensions);
-		optimizer.optimizeSurface(nullptr);
+		SDLImageOptimizer optimizer(surf, virtualDimensions, cropping);
+		// xbrz reads 2 pixels around each pixel, so a cut closer than that to visible pixels would change the result
+		const int border = cropping == EImageCropping::TRANSPARENT_IN_CURRENT_PALETTE ? 2 : 0;
+		optimizer.optimizeSurface(nullptr, SDLImageMargins{border, border, border, border});
 		intermediate = optimizer.acquireResultSurface();
 		virtualDimensionsInput = optimizer.getResultDimensions();
 	}
@@ -261,14 +271,15 @@ SDLImageScaler::SDLImageScaler(SDL_Surface * surf, const Rect & virtualDimension
 		virtualDimensionsInput = virtualDimensions;
 	}
 
-	if (intermediate == surf)
+	// intermediate is null if the input is empty
+	if (intermediate && intermediate == surf)
 	{
 		SDL_DestroySurface(intermediate);
 		intermediate = SDL_ConvertSurface(surf, SDL_PIXELFORMAT_ARGB8888);
-	}
 
-	if (intermediate == surf)
-		throw std::runtime_error("Scaler uses same surface as input!");
+		if (!intermediate)
+			logGlobal->error("Failed to convert surface for scaling: %s", SDL_GetError());
+	}
 }
 
 SDLImageScaler::~SDLImageScaler()

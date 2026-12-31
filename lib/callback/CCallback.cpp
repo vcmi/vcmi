@@ -235,10 +235,25 @@ bool CCallback::buildBuilding(const CGTownInstance *town, BuildingID buildingID)
 
 bool CCallback::visitTownBuilding(const CGTownInstance *town, BuildingID buildingID)
 {
-	if(town->tempOwner!=getPlayerID())
+	if(!town->canBeVisitedBy(getPlayerID().value(), buildingID))
 		return false;
 
 	VisitTownBuilding pack(town->id, buildingID);
+	sendRequest(pack);
+	return true;
+}
+
+bool CCallback::visitTown(const CGTownInstance *town)
+{
+	const auto isOwnHero = [this](const CGHeroInstance * hero)
+	{
+		return hero && hero->getOwner() == getPlayerID();
+	};
+
+	if(!isOwnHero(town->getGarrisonHero()) && !isOwnHero(town->getVisitingHero()))
+		return false;
+
+	VisitTown pack(town->id);
 	sendRequest(pack);
 	return true;
 }

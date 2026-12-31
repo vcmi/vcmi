@@ -131,10 +131,11 @@ bool Rewardable::Limiter::heroAllowed(const CGHeroInstance * hero) const
 	if (canLearnSkills && !hero->canLearnSkill())
 		return false;
 
-	if (hero->manaLimit() != 0 && manaPercentage > 100 * hero->mana / hero->manaLimit())
+	// percentage checks first - limits are bonus lookups, and AI pathfinding asks limiters for every path node
+	if (manaPercentage > 0 && hero->manaLimit() != 0 && manaPercentage > 100 * hero->mana / hero->manaLimit())
 		return false;
 
-	if (hero->movementPointsLimit() != 0 && movePercentage > 100 * hero->movementPointsRemaining()/ hero->movementPointsLimit())
+	if (movePercentage > 0 && hero->movementPointsLimit() != 0 && movePercentage > 100 * hero->movementPointsRemaining()/ hero->movementPointsLimit())
 		return false;
 
 	for(size_t i=0; i<primary.size(); i++)
@@ -329,6 +330,8 @@ void Rewardable::Limiter::serializeJson(JsonSerializeFormat & handler)
 	handler.serializeIdArray("spells", spells);
 	handler.enterArray("creatures").serializeStruct(creatures);
 	handler.enterArray("primary").serializeArray(primary);
+	if(!handler.saving)
+		primary.resize(GameConstants::PRIMARY_SKILLS, 0);
 	{
 		auto a = handler.enterArray("secondary");
 		std::vector<std::pair<SecondarySkill, si32>> fieldValue(secondary.begin(), secondary.end());
@@ -340,23 +343,7 @@ void Rewardable::Limiter::serializeJson(JsonSerializeFormat & handler)
 		a.syncSize(fieldValue);
 		secondary = std::map<SecondarySkill, si32>(fieldValue.begin(), fieldValue.end());
 	}
-	// allowedDifficulties: chess names of difficulties on which this limiter is active;
-	// absent (or empty) means no restriction — every difficulty is allowed.
-	if(handler.saving)
-	{
-		if(!allowedDifficulties.allowsAll())
-		{
-			auto names = allowedDifficulties.toNames();
-			handler.enterArray("allowedDifficulties").serializeArray(names);
-		}
-	}
-	else
-	{
-		std::vector<std::string> names;
-		handler.enterArray("allowedDifficulties").serializeArray(names);
-		if(!names.empty())
-			allowedDifficulties = MapDifficultySet::fromNames(names);
-	}
+	allowedDifficulties.serializeJson(handler, "allowedDifficulties");
 	//sublimiters
 	auto serializeSublimitersList = [&handler](const std::string & field, LimitersList & container)
 	{

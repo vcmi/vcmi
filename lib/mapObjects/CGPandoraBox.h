@@ -45,6 +45,7 @@ public:
 	}
 protected:
 	void showRewardMessage(IGameEventCallback & gameEvents, const CGHeroInstance * contextHero, int rewardIndex) const override;
+	void showSpellRewardMessage(IGameEventCallback & gameEvents, const Rewardable::VisitInfo & reward, const CGHeroInstance * contextHero) const override;
 	
 	virtual void init();
 	void serializeJsonOptions(JsonSerializeFormat & handler) override;
@@ -73,6 +74,9 @@ public:
 		h & computerActivate;
 		h & humanActivate;
 	}
+
+	/// True if owner of this hero may trigger the event
+	bool isActivatableBy(const CGHeroInstance * h) const;
 
 	void onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const override;
 	void battleFinished(IGameEventCallback & gameEvents, const CGHeroInstance *hero, const BattleResult &result) const override;

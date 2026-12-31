@@ -36,6 +36,7 @@ enum class ActivityType : uint8_t
 	OpenWindow,
 	MapObjectVisit,
 	TownBuildingVisit,
+	TownVisit,
 	TurnStart,
 	Battle,
 	BattleDialog,

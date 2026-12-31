@@ -33,6 +33,9 @@ public:
 	/// Must be called once LIBRARY loading is over to initialize icons
 	virtual void onLibraryLoadingFinished(const Services * services) = 0;
 
+	/// Drops all assets and data of current LIBRARY, so onLibraryLoadingFinished can be called for another library. Caches are not locked, so no other thread may load assets meanwhile
+	virtual void onLibraryUnloading() = 0;
+
 	/// Loads image using given path
 	virtual std::shared_ptr<IImage> loadImage(const ImageLocator & locator) = 0;
 	virtual std::shared_ptr<IImage> loadImage(const ImagePath & path, EImageBlitMode mode) = 0;
@@ -43,6 +46,9 @@ public:
 
 	/// Creates image which can be used as target for drawing on
 	virtual std::shared_ptr<CanvasImage> createImage(const Point & size, CanvasScalingPolicy scalingPolicy) = 0;
+
+	/// Creates image from a canvas drawn at 1x scale (CanvasScalingPolicy::IGNORE). It is upscaled the same way as images loaded from files
+	virtual std::shared_ptr<IImage> createUpscalableImage(const std::shared_ptr<CanvasImage> & source, EImageBlitMode mode) = 0;
 
 	/// Loads animation using given path
 	virtual std::shared_ptr<CAnimation> loadAnimation(const AnimationPath & path, EImageBlitMode mode) = 0;

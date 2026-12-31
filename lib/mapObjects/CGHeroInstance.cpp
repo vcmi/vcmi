@@ -20,6 +20,7 @@
 #include "../callback/IGameRandomizer.h"
 #include "../callback/EditorCallback.h"
 #include "../texts/CGeneralTextHandler.h"
+#include "../BattleFieldHandler.h"
 #include "../TerrainHandler.h"
 #include "../RoadHandler.h"
 #include "../IGameSettings.h"
@@ -28,6 +29,7 @@
 #include "../gameState/CGameState.h"
 #include "../gameState/UpgradeInfo.h"
 #include "../CCreatureHandler.h"
+#include "../CPlayerState.h"
 #include "../mapping/CMap.h"
 #include "../StartInfo.h"
 #include "../GameSettings.h"
@@ -174,10 +176,32 @@ bool CGHeroInstance::canLearnSkill() const
 
 bool CGHeroInstance::canLearnSkill(const SecondarySkill & which) const
 {
-	if ( !canLearnSkill())
-		return false;
+	return cb->isAllowed(which) && canLearnSkillIgnoringBans(which);
+}
 
-	if (!cb->isAllowed(which))
+bool CGHeroInstance::canLearnSkillOnLevelUp(const SecondarySkill & which) const
+{
+	// Birth of a Barbarian replaces the map's ban list with a fixed one for Yog's level-ups
+	if (isCampaignYog())
+		return !isSkillBannedOnLevelUp(which) && canLearnSkillIgnoringBans(which);
+	return canLearnSkill(which);
+}
+
+bool CGHeroInstance::isSkillBannedOnLevelUp(const SecondarySkill & which) const
+{
+	static const std::set<SecondarySkill> yogBannedSkills = {
+		SecondarySkill::WISDOM, SecondarySkill::MYSTICISM,
+		SecondarySkill::EAGLE_EYE, SecondarySkill::NECROMANCY, SecondarySkill::FIRE_MAGIC,
+		SecondarySkill::AIR_MAGIC, SecondarySkill::WATER_MAGIC, SecondarySkill::EARTH_MAGIC,
+		SecondarySkill::SCHOLAR, SecondarySkill::INTELLIGENCE, SecondarySkill::SORCERY
+	};
+
+	return isCampaignYog() && yogBannedSkills.count(which);
+}
+
+bool CGHeroInstance::canLearnSkillIgnoringBans(const SecondarySkill & which) const
+{
+	if ( !canLearnSkill())
 		return false;
 
 	if (getSecSkillLevel(which) > 0)
@@ -292,14 +316,14 @@ PlayerColor CGHeroInstance::getOwner() const
 
 const CHeroClass * CGHeroInstance::getHeroClass() const
 {
-	return getHeroType()->heroClass;
+	return getHeroType()->getHeroClass();
 }
 
 HeroClassID CGHeroInstance::getHeroClassID() const
 {
 	auto heroType = getHeroTypeID();
 	if (heroType.hasValue())
-		return getHeroType()->heroClass->getId();
+		return getHeroType()->getHeroClass()->getId();
 	else
 		return HeroClassID();
 }
@@ -374,7 +398,7 @@ void CGHeroInstance::initHero(IGameRandomizer & gameRandomizer, const HeroTypeID
 	initHero(gameRandomizer, isFake);
 }
 
-TObjectTypeHandler CGHeroInstance::getObjectHandler() const
+const AObjectTypeHandler & CGHeroInstance::getObjectHandler() const
 {
 	if (ID == Obj::HERO)
 		return LIBRARY->objtypeh->getHandlerFor(ID, getHeroClass()->getIndex());
@@ -384,9 +408,9 @@ TObjectTypeHandler CGHeroInstance::getObjectHandler() const
 
 void CGHeroInstance::updateAppearance()
 {
-	auto handler = LIBRARY->objtypeh->getHandlerFor(Obj::HERO, getHeroClass()->getIndex());
+	auto & handler = LIBRARY->objtypeh->getHandlerFor(Obj::HERO, getHeroClass()->getIndex());
 	auto terrain = cb->getTile(visitablePos())->getTerrainID();
-	auto app = handler->getOverride(terrain, this);
+	auto app = handler.getOverride(terrain, this);
 	if (app)
 		appearance = app;
 }
@@ -400,8 +424,8 @@ void CGHeroInstance::initHero(IGameRandomizer & gameRandomizer, bool isFake)
 
 	if (ID == Obj::HERO)
 	{
-		auto handler = LIBRARY->objtypeh->getHandlerFor(Obj::HERO, getHeroClass()->getIndex());
-		appearance = handler->getTemplates().front();
+		auto & handler = LIBRARY->objtypeh->getHandlerFor(Obj::HERO, getHeroClass()->getIndex());
+		appearance = handler.getTemplates().front();
 	}
 
 	if(!vstd::contains(spells, SpellID::PRESET))
@@ -477,6 +501,13 @@ void CGHeroInstance::initHero(IGameRandomizer & gameRandomizer, bool isFake)
 	else if(exp == UNINITIALIZED_EXPERIENCE)
 	{
 		initExp(gameRandomizer.getDefault());
+
+		// starting skills that grant levels add their experience, but the level-up itself happens on next experience gain
+		int grantedLevels = 0;
+		for(const auto & [skill, mastery] : secSkills)
+			if(skill != SecondarySkill::NONE && skill.toSkill()->grantsLevelUp())
+				grantedLevels += mastery;
+		exp += experienceToGainLevels(grantedLevels);
 	}
 	else
 	{
@@ -531,14 +562,16 @@ void CGHeroInstance::initArmy(vstd::RNG & rand, IArmyDescriptor * dst)
 	auto stacksCountChances = cb->getSettings().getVector(EGameSettings::HEROES_STARTING_STACKS_CHANCES);
 	int stacksCountInitRandomNumber = rand.nextInt(1, 100);
 
-	size_t maxStacksCount = std::min(stacksCountChances.size(), getHeroType()->initialArmy.size());
+	// campaign Yog is a wizard hero type, but his army comes from the original barbarian Yog
+	const CHero * armyTemplate = isCampaignYog() ? HeroTypeID(HeroTypeID::decode("yog")).toHeroType() : getHeroType();
+	size_t maxStacksCount = std::min(stacksCountChances.size(), armyTemplate->initialArmy.size());
 
 	for(int stackNo=0; stackNo < maxStacksCount; stackNo++)
 	{
 		if (stacksCountInitRandomNumber > stacksCountChances[stackNo])
 			continue;
 
-		auto & stack = getHeroType()->initialArmy[stackNo];
+		auto & stack = armyTemplate->initialArmy[stackNo];
 
 		int count = rand.nextInt(stack.minAmount, stack.maxAmount);
 
@@ -813,7 +846,7 @@ uint64_t CGHeroInstance::getArmyStrengthPerceivedByOthers() const
 	uint64_t armyStrength = getArmyStrength();
 
 	// artifacts such as Diplomat's Cloak make hero army look stronger or weaker than it is
-	for(const auto & bonus : *getBonusesOfType(BonusType::DIPLOMACY_ARMY_STRENGTH_MULTIPLIER))
+	for(const auto matchingBonuses = getBonusesOfType(BonusType::DIPLOMACY_ARMY_STRENGTH_MULTIPLIER); const auto & bonus : *matchingBonuses)
 		armyStrength = armyStrength * bonus->val / 100;
 
 	return armyStrength;
@@ -1004,6 +1037,12 @@ static bool castableWithoutSpellbook(const Bonus & spellBonus)
 	return spellBonus.parameters && spellBonus.parameters->toCustom<bool>();
 }
 
+/// H3 checks for spellbook only in combat, so adventure spells from artifacts such as scrolls work without it
+static bool bonusSpellsNeedSpellbook(const CGHeroInstance & hero, const spells::Spell * spell)
+{
+	return !spell->isAdventure() || !hero.cb->getSettings().getBoolean(EGameSettings::SPELLS_H3_BUG_ADVENTURE_SPELLS_WITHOUT_SPELLBOOK);
+}
+
 bool CGHeroInstance::canCastSpells() const
 {
 	if(hasSpellbook())
@@ -1012,17 +1051,25 @@ bool CGHeroInstance::canCastSpells() const
 	return std::ranges::any_of(*getBonusesOfType(BonusType::SPELL), [](const auto & bonus){ return castableWithoutSpellbook(*bonus); });
 }
 
+bool CGHeroInstance::canCastAdventureSpells() const
+{
+	if(canCastSpells())
+		return true;
+
+	if(!cb->getSettings().getBoolean(EGameSettings::SPELLS_H3_BUG_ADVENTURE_SPELLS_WITHOUT_SPELLBOOK))
+		return false;
+
+	return hasBonusOfType(BonusType::SPELL) || hasBonusOfType(BonusType::SPELLS_OF_SCHOOL) || hasBonusOfType(BonusType::SPELLS_OF_LEVEL);
+}
+
 bool CGHeroInstance::canCastThisSpell(const spells::Spell * spell) const
 {
 	const bool inSpellBook = spellbookContainsSpell(spell->getId()) && hasSpellbook();
 
 	if(spell->isSpecial())
 	{
-		if(inSpellBook)
-		{//hero has this spell in spellbook
-			logGlobal->error("Special spell %s in spellbook.", spell->getNameTextID());
-		}
-		return std::ranges::any_of(*getBonusesOfType(BonusType::SPELL, spell->getId()), [this](const auto & bonus){ return hasSpellbook() || castableWithoutSpellbook(*bonus); });
+		const bool spellbook = hasSpellbook() || !bonusSpellsNeedSpellbook(*this, spell);
+		return std::ranges::any_of(*getBonusesOfType(BonusType::SPELL, spell->getId()), [spellbook](const auto & bonus){ return spellbook || castableWithoutSpellbook(*bonus); });
 	}
 	else if(!cb->isAllowed(spell->getId()))
 	{
@@ -1034,6 +1081,28 @@ bool CGHeroInstance::canCastThisSpell(const spells::Spell * spell) const
 		}
 	}
 	return !getSourcesForSpell(spell->getId()).empty();
+}
+
+bool CGHeroInstance::isSpellLevelBlocked(const spells::Spell * spell) const
+{
+	const auto levelLimits = getBonusesOfType(BonusType::BLOCK_MAGIC_ABOVE);
+	return !levelLimits->empty() && spell->getLevel() > levelLimits->totalValue();
+}
+
+bool CGHeroInstance::isSpellLevelBlockedOn(const spells::Spell * spell, BattleField terrain) const
+{
+	// bonuses of the special terrain the hero stands on now are replaced by the bonuses of the given terrain
+	BonusList levelLimits;
+	for(const auto matchingBonuses = getBonusesOfType(BonusType::BLOCK_MAGIC_ABOVE); const auto & bonus : *matchingBonuses)
+		if(bonus->source != BonusSource::TERRAIN_OVERLAY)
+			levelLimits.push_back(bonus);
+
+	if(terrain != BattleField::NONE)
+		for(const auto & bonus : terrain.getInfo()->bonuses)
+			if(bonus->type == BonusType::BLOCK_MAGIC_ABOVE)
+				levelLimits.push_back(bonus);
+
+	return !levelLimits.empty() && spell->getLevel() > levelLimits.totalValue();
 }
 
 bool CGHeroInstance::canLearnSpell(const spells::Spell * spell, bool allowBanned) const
@@ -1161,7 +1230,7 @@ CStackBasicDescriptor CGHeroInstance::calculateNecromancy (const BattleResult &b
 	{
 		for (const auto & slot : Slots())
 		{
-			if (selectedCreature.toCreature()->isMyDirectOrIndirectUpgrade(slot.second->getCreature()))
+			if (slot.second->getCreature()->isUpgradeOf(selectedCreature))
 			{
 				selectedCreature = slot.second->getCreatureID();
 				break;
@@ -1221,7 +1290,7 @@ si32 CGHeroInstance::getManaNewTurn() const
 //  */
 // void CGHeroInstance::giveArtifact (ui32 aid) //use only for fixed artifacts
 // {
-// 	CArtifact * const artifact = LIBRARY->arth->objects[aid]; //pointer to constant object
+// 	CArtifact * const artifact = (*LIBRARY->arth)[aid]; //pointer to constant object
 // 	CArtifactInstance *ai = CArtifactInstance::createNewArtifactInstance(artifact);
 // 	ai->putAt(this, ai->firstAvailableSlot(this));
 // }
@@ -1374,15 +1443,16 @@ std::vector<BonusSourceID> CGHeroInstance::getSourcesForSpell(const SpellID & sp
 {
 	std::vector<BonusSourceID> sources;
 	const bool spellbook = hasSpellbook();
+	const bool bonusesCastable = spellbook || !bonusSpellsNeedSpellbook(*this, spellId.toSpell());
 
 	if(spellbook && spellbookContainsSpell(spellId))
 		sources.emplace_back(getArt(ArtifactPosition::SPELLBOOK)->getId());
 
-	for(const auto & bonus : *getBonusesOfType(BonusType::SPELL, spellId))
-		if(spellbook || castableWithoutSpellbook(*bonus))
+	for(const auto matchingBonuses = getBonusesOfType(BonusType::SPELL, spellId); const auto & bonus : *matchingBonuses)
+		if(bonusesCastable || castableWithoutSpellbook(*bonus))
 			sources.emplace_back(bonus->sid);
 
-	if(!spellbook)
+	if(!bonusesCastable)
 		return sources;
 
 	bool tomesGrantBannedSpells = cb->getSettings().getBoolean(EGameSettings::SPELLS_TOMES_GRANT_BANNED_SPELLS);
@@ -1392,11 +1462,11 @@ std::vector<BonusSourceID> CGHeroInstance::getSourcesForSpell(const SpellID & sp
 		const auto spell = spellId.toSpell();
 		spell->forEachSchool([this, &sources](const SpellSchool & cnf, bool & stop)
 		{
-			for(const auto & bonus : *getBonusesOfType(BonusType::SPELLS_OF_SCHOOL, cnf))
+			for(const auto matchingBonuses = getBonusesOfType(BonusType::SPELLS_OF_SCHOOL, cnf); const auto & bonus : *matchingBonuses)
 				sources.emplace_back(bonus->sid);
 		});
 
-		for(const auto & bonus : *getBonusesOfType(BonusType::SPELLS_OF_LEVEL, BonusCustomSubtype::spellLevel(spell->getLevel())))
+		for(const auto matchingBonuses = getBonusesOfType(BonusType::SPELLS_OF_LEVEL, BonusCustomSubtype::spellLevel(spell->getLevel())); const auto & bonus : *matchingBonuses)
 			sources.emplace_back(bonus->sid);
 	}
 
@@ -1527,19 +1597,16 @@ CBonusSystemNode & CGHeroInstance::whereShouldBeAttached(CGameState & gs)
 		return CArmedInstance::whereShouldBeAttached(gs);
 }
 
-int CGHeroInstance::movementPointsAfterEmbark(int MPsBefore, int basicCost, bool disembark, const TurnInfo * ti) const
+int CGHeroInstance::movementPointsAfterEmbark(int MPsBefore, int basicCost, EPathfindingLayer sourceLayer, EPathfindingLayer destinationLayer, const TurnInfo * ti) const
 {
-	if(!ti->hasFreeShipBoarding())
-		return 0; // take all MPs by default
-	
-	auto boatLayer = inBoat() ? getBoat()->layer : EPathfindingLayer::SAIL;
+	const bool usesAirship = sourceLayer == EPathfindingLayer::AVIATE || destinationLayer == EPathfindingLayer::AVIATE;
+	const bool hasFreeBoarding = ti->hasFreeShipBoarding(usesAirship ? EPathfindingLayer::AVIATE : EPathfindingLayer::SAIL);
+	if(!hasFreeBoarding)
+		return 0;
 
-	if(boatLayer == EPathfindingLayer::AVIATE)
-		return 0; // boarding an airship takes all MPs, can be extended to support airship boarding bonuses (similar to hasFreeShipBoarding)
-
-	int mp1 = ti->getMaxMovePoints(disembark ? EPathfindingLayer::LAND : boatLayer);
-	int mp2 = ti->getMaxMovePoints(disembark ? boatLayer : EPathfindingLayer::LAND);
-	int ret = static_cast<int>((MPsBefore - basicCost) * static_cast<double>(mp1) / mp2);
+	const int sourceMaxMovePoints = ti->getMaxMovePoints(sourceLayer);
+	const int destinationMaxMovePoints = ti->getMaxMovePoints(destinationLayer);
+	const int ret = static_cast<int>((MPsBefore - basicCost) * static_cast<double>(destinationMaxMovePoints) / sourceMaxMovePoints);
 	return ret;
 }
 
@@ -1594,11 +1661,13 @@ bool CGHeroInstance::gainsLevel() const
 
 TExpType CGHeroInstance::experienceToGainLevels(ui32 levels) const
 {
-	const ui32 targetLevel = std::min(level + levels, cb->getHeroLevelLimit());
-	if(targetLevel <= level)
+	// with level-ups still pending, experience is already past the current level
+	const ui32 currentLevel = std::max(level, LIBRARY->heroh->level(exp));
+	const ui32 targetLevel = std::min(currentLevel + levels, cb->getHeroLevelLimit());
+	if(targetLevel <= currentLevel)
 		return 0;
 
-	return LIBRARY->heroh->reqExp(targetLevel) - LIBRARY->heroh->reqExp(level);
+	return LIBRARY->heroh->reqExp(targetLevel) - LIBRARY->heroh->reqExp(currentLevel);
 }
 
 void CGHeroInstance::levelUp()
@@ -1913,7 +1982,7 @@ void CGHeroInstance::serializeJsonOptions(JsonSerializeFormat & handler)
 		if(!appearance)
 		{
 			// crossoverDeserialize
-			appearance = LIBRARY->objtypeh->getHandlerFor(Obj::HERO, getHeroClassID())->getTemplates().front();
+			appearance = LIBRARY->objtypeh->getHandlerFor(Obj::HERO, getHeroClassID()).getTemplates().front();
 		}
 	}
 
@@ -1945,29 +2014,38 @@ void CGHeroInstance::serializeJsonDefinition(JsonSerializeFormat & handler)
 
 bool CGHeroInstance::isMissionCritical() const
 {
+	const PlayerState * owner = cb->tryGetPlayerState(getOwner());
+
+	// approximate value of a defeat condition, with or without this hero in the player's possession
+	auto const & makeFunctor = [&](bool withThisHero)
+	{
+		return [&, withThisHero](const EventCondition & condition)
+		{
+			if ((condition.condition == EventCondition::CONTROL || condition.condition == EventCondition::CONTROL_CURRENT) && condition.objectID != ObjectInstanceID::NONE)
+				return withThisHero || id != condition.objectID;
+
+			if (condition.condition == EventCondition::HAVE_ARTIFACT)
+			{
+				if (!owner)
+					return false;
+
+				for(const auto * hero : owner->getHeroes())
+					if((withThisHero || hero != this) && hero->hasArt(condition.objectType.as<ArtifactID>()))
+						return true;
+				return false;
+			}
+
+			return condition.condition == EventCondition::IS_HUMAN;
+		};
+	};
+
 	for(const TriggeredEvent & event : cb->getMapHeader()->triggeredEvents)
 	{
 		if (event.effect.type != EventEffect::DEFEAT)
 			continue;
 
-		auto const & testFunctor = [&](const EventCondition & condition)
-		{
-				if ((condition.condition == EventCondition::CONTROL || condition.condition == EventCondition::CONTROL_CURRENT) && condition.objectID != ObjectInstanceID::NONE)
-					return (id != condition.objectID);
-
-			if (condition.condition == EventCondition::HAVE_ARTIFACT)
-			{
-				if(hasArt(condition.objectType.as<ArtifactID>()))
-					return true;
-			}
-
-			if(condition.condition == EventCondition::IS_HUMAN)
-				return true;
-
-			return false;
-		};
-
-		if(event.trigger.test(testFunctor))
+		// a defeat that already holds does not depend on this hero
+		if(event.trigger.test(makeFunctor(false)) && !event.trigger.test(makeFunctor(true)))
 			return true;
 	}
 	return false;
@@ -1993,13 +2071,23 @@ void CGHeroInstance::fillUpgradeInfo(UpgradeInfo & info, const CStackInstance & 
 bool CGHeroInstance::isCampaignYog() const
 {
 	const StartInfo *si = cb->getStartInfo();
-	return si && si->campState &&si->campState->getYogWizardID() == getHeroTypeID();
+	return si && si->campState &&si->campState->getCampaign().getYogWizardID() == getHeroTypeID();
 }
 
 bool CGHeroInstance::isCampaignGem() const
 {
 	const StartInfo *si = cb->getStartInfo();
-	return si && si->campState &&si->campState->getGemSorceressID() == getHeroTypeID();
+	return si && si->campState &&si->campState->getCampaign().getGemSorceressID() == getHeroTypeID();
+}
+
+bool CGHeroInstance::canEquipArmageddonsBlade() const
+{
+	const StartInfo *si = cb->getStartInfo();
+	if(!si || !si->campState || !si->campState->currentScenario())
+		return true;
+
+	HeroTypeID bearer = si->campState->getCampaign().scenario(*si->campState->currentScenario()).armageddonsBladeBearer;
+	return !bearer.hasValue() || bearer == getHeroTypeID();
 }
 
 ResourceSet CGHeroInstance::dailyIncome() const

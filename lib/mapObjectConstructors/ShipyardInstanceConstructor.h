@@ -18,10 +18,12 @@ class CGShipyard;
 class ShipyardInstanceConstructor final : public CDefaultObjectTypeHandler<CGShipyard>
 {
 	JsonNode parameters;
+	AnimationPath kingdomOverviewImage;
 
 protected:
 	void initTypeData(LibraryLoadContext & context, const JsonNode & config) override;
 	void initializeObject(CGShipyard * object) const override;
 
 public:
+	AnimationPath getKingdomOverviewImage() const;
 };

@@ -119,9 +119,9 @@ constexpr int diamondGolem = 117;
 // target with no magic damage reduction. Golems reduce it by their own percentage, which is why
 // they are here: the ability is cast as a spell, and a script dealing raw damage would skip that.
 INSTANTIATE_TEST_SUITE_P(Scenarios, AcidBreathTest, ::testing::Values(
-	AcidBreathCase{"plainTarget",  pikeman,      250, "The Acid breath does 250 damage."},
-	AcidBreathCase{"ironGolem",    ironGolem,     62, "The Acid breath does 62 damage."},
-	AcidBreathCase{"goldGolem",    goldGolem,     37, "The Acid breath does 37 damage."},
-	AcidBreathCase{"diamondGolem", diamondGolem,  12, "The Acid breath does 12 damage."}
+	AcidBreathCase{"plainTarget",  pikeman,      250, "The Acid breath does 250 damage to the Pikemen."},
+	AcidBreathCase{"ironGolem",    ironGolem,     62, "The Acid breath does 62 damage to the Iron Golems."},
+	AcidBreathCase{"goldGolem",    goldGolem,     37, "The Acid breath does 37 damage to the Gold Golems."},
+	AcidBreathCase{"diamondGolem", diamondGolem,  12, "The Acid breath does 12 damage to the Diamond Golems."}
 ),
 	[](const ::testing::TestParamInfo<AcidBreathCase> & info) { return info.param.name; });

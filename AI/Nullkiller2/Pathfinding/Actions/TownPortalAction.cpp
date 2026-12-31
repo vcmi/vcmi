@@ -12,6 +12,7 @@
 #include "../../Goals/AdventureSpellCast.h"
 #include "../../../../lib/mapObjects/MapObjects.h"
 #include "TownPortalAction.h"
+#include "../AINodeStorage.h"
 
 namespace NK2AI
 {
@@ -32,26 +33,20 @@ std::string TownPortalAction::toString() const
 {
 	return "Town Portal to " + target->getNameTextID();
 }
-/*
-bool TownPortalAction::canAct(const CGHeroInstance * hero, const AIPathNode * source) const
-{
-#ifdef VCMI_TRACE_PATHFINDER
-	logAi->trace(
-		"Hero %s has %d mana and needed %d and already spent %d",
-		hero->name,
-		hero->mana,
-		getManaCost(hero),
-		source->manaCost);
-#endif
 
-	return hero->mana >= source->manaCost + getManaCost(hero);
+bool TownPortalAction::canTarget(const CGTownInstance * town, const CGHeroInstance * caster)
+{
+	const CGHeroInstance * visitor = town->getVisitingHero();
+	if(!visitor || visitor == caster)
+		return true;
+
+	// AdventureSpellCast moves the visitor into the garrison of own town if the garrison is empty
+	return town->tempOwner == caster->tempOwner && !town->getUpperArmy()->stacksCount();
 }
 
-uint32_t TownPortalAction::getManaCost(const CGHeroInstance * hero) const
+bool TownPortalAction::canAct(const Nullkiller * aiNk, const AIPathNodeInfo & source) const
 {
-	SpellID summonBoat = SpellID::TOWN_PORTAL;
-
-	return hero->getSpellCost(summonBoat.toSpell());
-}*/
+	return canTarget(target, source.targetHero);
+}
 
 }

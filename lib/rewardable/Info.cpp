@@ -124,7 +124,7 @@ void Rewardable::Info::init(LibraryLoadContext & context, const JsonNode & objec
 
 	loadString(parameters["onSelectMessage"], TextIdentifier(objectName, "onSelect"));
 	loadString(parameters["description"], TextIdentifier(objectName, "description"));
-	loadString(parameters["notVisitedTooltip"], TextIdentifier(objectName, "notVisitedText"));
+	loadString(parameters["notVisitedTooltip"], TextIdentifier(objectName, "notVisitedTooltip"));
 	loadString(parameters["visitedTooltip"], TextIdentifier(objectName, "visitedTooltip"));
 	loadString(parameters["onVisitedMessage"], TextIdentifier(objectName, "onVisited"));
 	loadString(parameters["onEmptyMessage"], TextIdentifier(objectName, "onEmpty"));

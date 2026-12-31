@@ -16,12 +16,14 @@
 #include "../ResourceSet.h"
 #include "ObjectInfo.h"
 #include "ObjectConfig.h"
+#include "MonsterJoiningOptions.h"
 #include "../mapObjectConstructors/CObjectClassesHandler.h"
 
 #ifdef ENABLE_TEMPLATE_EDITOR
 class TemplateEditor;
 #endif
 
+class CRmgTemplate;
 class JsonSerializeFormat;
 class GameLibrary;
 struct CompoundMapObjectID;
@@ -81,6 +83,10 @@ public:
 	bool operator ==(const CTreasureInfo & other) const;
 
 	void serializeJson(JsonSerializeFormat & handler);
+
+private:
+	/// swaps min and max when min is greater, so the range is always valid
+	void sortRange();
 };
 
 namespace rmg
@@ -92,7 +98,8 @@ enum class EConnectionType
 	FICTIVE,
 	REPULSIVE,
 	WIDE,
-	FORCE_PORTAL
+	FORCE_PORTAL,
+	ONE_WAY
 };
 
 enum class ERoadOption
@@ -142,6 +149,7 @@ class DLL_LINKAGE ZoneOptions
 #ifdef ENABLE_TEMPLATE_EDITOR
 	friend class ::TemplateEditor;
 #endif
+	friend class ::CRmgTemplate;
 
 public:
 	static const TRmgTemplateZoneId NO_ZONE;
@@ -209,14 +217,17 @@ public:
 	void setNeutralTowns(const CTownInfo & value);
 	bool isMatchTerrainToTown() const;
 	void setMatchTerrainToTown(bool value);
+	bool getTownsIgnoreGuards() const;
+	void setTownsIgnoreGuards(bool value);
 	const std::vector<CTownHints> & getTownHints() const;
 	void setTownHints(const std::vector<CTownHints> & value);
 	std::set<FactionID> getTownTypes() const;
+	std::set<FactionID> getTownTypes(const GameLibrary & library) const;
 	void setTownTypes(const std::set<FactionID> & value);
 	std::set<FactionID> getBannedTownTypes() const;
 	void setBannedTownTypes(const std::set<FactionID> & value);
 
-	std::set<FactionID> getDefaultTownTypes() const;
+	std::set<FactionID> getDefaultTownTypes(const GameLibrary & library) const;
 	std::set<FactionID> getMonsterTypes() const;
 
 	void setMonsterTypes(const std::set<FactionID> & value);
@@ -242,21 +253,18 @@ public:
 	// Set road option for a specific connection by ID
 	void setRoadOption(int connectionId, rmg::ERoadOption roadOption);
 
-	void serializeJson(JsonSerializeFormat & handler);
+	void serializeJson(JsonSerializeFormat & handler, const CObjectClassesHandler & objects);
 	
 	EMonsterStrength::EMonsterStrength monsterStrength;
 	
 	bool areTownsSameType() const;
 
-	// Get a group of configured objects
-	const std::vector<CompoundMapObjectID> & getBannedObjects() const;
-	const std::vector<ObjectConfig::EObjectCategory> & getBannedObjectCategories() const;
-	const std::vector<ObjectInfo> & getConfiguredObjects() const;
-
 	// Copy whole custom object config from another zone
 	ObjectConfig getCustomObjects() const;
 	void setCustomObjects(const ObjectConfig & value);
 	TRmgTemplateZoneId getCustomObjectsLikeZone() const;
+	MonsterJoiningOptions getMonsterJoining() const;
+	void setMonsterJoining(const MonsterJoiningOptions & value);
 	TRmgTemplateZoneId getTownsLikeZone() const;
 
 	Point getVisiblePosition() const;
@@ -279,9 +287,11 @@ protected:
 	float visibleSize;
 
 	ObjectConfig objectConfig;
+	MonsterJoiningOptions monsterJoining;
 	CTownInfo playerTowns;
 	CTownInfo neutralTowns;
 	bool matchTerrainToTown;
+	std::optional<bool> townsIgnoreGuards;
 	std::set<TerrainId> terrainTypes;
 	std::set<TerrainId> bannedTerrains;
 	bool townsAreSameType;
@@ -361,19 +371,23 @@ public:
 	const Zones & getZones() const;
 	const JsonNode & getMapSettings() const;
 	const std::vector<rmg::ZoneConnection> & getConnectedZoneIds() const;
+	float getPenroseTileScale() const { return penroseTileScale; }
+	bool getTownsIgnoreGuards() const { return townsIgnoreGuards; }
 
-	const std::set<SpellID> & getBannedSpells() const { return bannedSpells; }
-	const std::set<ArtifactID> & getBannedArtifacts() const { return bannedArtifacts; }
-	const std::set<SecondarySkill> & getBannedSkills() const { return bannedSkills; }
-	const std::set<HeroTypeID> & getBannedHeroes() const { return bannedHeroes; }
-	const std::set<SpellID> & getEnabledSpells() const { return enabledSpells; }
-	const std::set<ArtifactID> & getEnabledArtifacts() const { return enabledArtifacts; }
-	const std::set<SecondarySkill> & getEnabledSkills() const { return enabledSkills; }
-	const std::set<HeroTypeID> & getEnabledHeroes() const { return enabledHeroes; }
+	const std::set<SpellID> & getBannedSpells() const { return banned.spells; }
+	const std::set<ArtifactID> & getBannedArtifacts() const { return banned.artifacts; }
+	const std::set<SecondarySkill> & getBannedSkills() const { return banned.skills; }
+	const std::set<HeroTypeID> & getBannedHeroes() const { return banned.heroes; }
+	const std::set<SpellID> & getEnabledSpells() const { return enabled.spells; }
+	const std::set<ArtifactID> & getEnabledArtifacts() const { return enabled.artifacts; }
+	const std::set<SecondarySkill> & getEnabledSkills() const { return enabled.skills; }
+	const std::set<HeroTypeID> & getEnabledHeroes() const { return enabled.heroes; }
+	const ObjectConfig & getCustomObjects() const { return objectConfig; }
+	const rmg::MonsterJoiningOptions & getMonsterJoining() const { return monsterJoining; }
 
 	void validate() const; /// Tests template on validity and throws exception on failure
 
-	void serializeJson(JsonSerializeFormat & handler);
+	void serializeJson(JsonSerializeFormat & handler, const CObjectClassesHandler & objects);
 	void afterLoad(const GameLibrary & library);
 
 private:
@@ -387,23 +401,29 @@ private:
 	Zones zones;
 	std::vector<rmg::ZoneConnection> connections;
 	std::set<EWaterContent::EWaterContent> allowedWaterContent;
+	float penroseTileScale = 1.0f;
+	bool townsIgnoreGuards = false;
 	std::unique_ptr<JsonNode> mapSettings;
 
-	std::set<SpellID> bannedSpells;
-	std::set<ArtifactID> bannedArtifacts;
-	std::set<SecondarySkill> bannedSkills;
-	std::set<HeroTypeID> bannedHeroes;
+	/// Entities named by one template list: the bannedX or enabledX fields
+	struct EntitySets
+	{
+		std::set<SpellID> spells;
+		std::set<ArtifactID> artifacts;
+		std::set<SecondarySkill> skills;
+		std::set<HeroTypeID> heroes;
+	};
 
-	std::set<SpellID> enabledSpells;
-	std::set<ArtifactID> enabledArtifacts;
-	std::set<SecondarySkill> enabledSkills;
-	std::set<HeroTypeID> enabledHeroes;
+	EntitySets banned;
+	EntitySets enabled;
+	ObjectConfig objectConfig;
+	rmg::MonsterJoiningOptions monsterJoining;
 
 	std::set<TerrainId> inheritTerrainType(std::shared_ptr<rmg::ZoneOptions> zone, uint32_t iteration = 0);
 	std::map<GameResID, ui16> inheritMineTypes(std::shared_ptr<rmg::ZoneOptions> zone, uint32_t iteration = 0);
 	std::vector<CTreasureInfo> inheritTreasureInfo(std::shared_ptr<rmg::ZoneOptions> zone, uint32_t iteration = 0);
 
-	void inheritTownProperties(std::shared_ptr<rmg::ZoneOptions> zone, uint32_t iteration = 0);
+	void inheritTownProperties(const GameLibrary & library, std::shared_ptr<rmg::ZoneOptions> zone, uint32_t iteration = 0);
 
 	void serializeSize(JsonSerializeFormat & handler, int3 & value, const std::string & fieldName);
 	void serializePlayers(JsonSerializeFormat & handler, CPlayerCountRange & value, const std::string & fieldName);

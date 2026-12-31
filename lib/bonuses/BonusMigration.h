@@ -15,7 +15,7 @@ class JsonNode;
 struct Bonus;
 
 /// Conversion of bonus types that no longer exist into whatever replaced them - most of them
-/// combat abilities that became the COMBAT_EVENT_TRIGGER bonus running a combat script. Keeps
+/// combat abilities that became the BATTLE_EVENT_TRIGGER bonus running a battle event script. Keeps
 /// existing content working without every mod having to be updated.
 namespace BonusMigration
 {
@@ -26,7 +26,16 @@ bool migrateBonus(const JsonNode & ability, JsonNode & migrated);
 /// Same conversion, for a bonus restored from a save predating the ability becoming a script.
 bool migrateCombatAbility(Bonus & bonus);
 
+/// Converts a saved HERO_GRANTS_ATTACKS into ADDITIONAL_ATTACK limited to the creature it named.
+void migrateHeroGrantedAttacks(Bonus & bonus);
+
 /// Logs a warning for abilities that were retired without a conversion, so that content still
 /// declaring them fails loudly rather than by quietly doing nothing.
 void warnIfRetired(const JsonNode & ability, const TextIdentifier & descriptionID);
+
+/// Logs a warning, once per mod, for bonus types that still work but have a better replacement.
+void warnIfDeprecated(const JsonNode & ability);
+
+/// Name of the battle event script that replaced this retired bonus type, or empty view if there is none
+std::string_view retiredAbilityScript(const std::string & bonusType);
 }

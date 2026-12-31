@@ -13,6 +13,7 @@
 
 #include "GameEngine.h"
 #include "gui/EventDispatcher.h"
+#include "../render/GpuResources.h"
 #include "../render/IScreenHandler.h"
 #include "../render/SDL_Extensions.h"
 
@@ -21,11 +22,13 @@
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_keyboard.h>
 #include <SDL3/SDL_properties.h>
+#include <SDL3/SDL_render.h>
 
 /// SDL3 tracks text input state per window instead of globally
 static SDL_Window * textInputWindow()
 {
-	return SDL_GetKeyboardFocus();
+	// not the focused window: text input can also start or stop while the game is in background
+	return SDL_GetRenderWindow(GpuResources::get().renderer());
 }
 
 InputSourceText::InputSourceText()

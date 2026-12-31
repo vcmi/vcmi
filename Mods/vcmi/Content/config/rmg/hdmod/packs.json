@@ -1,0 +1,42 @@
+{
+	"balance" :
+	{
+		"name" : "Balance",
+		"templates" : [ "Balance M", "Balance L", "Balance XL" ]
+	},
+	"blockbuster" :
+	{
+		"name" : "Blockbuster",
+		"templates" : [ "Blockbuster M", "Blockbuster L", "Blockbuster XL" ]
+	},
+	"extreme" :
+	{
+		"name" : "Extreme",
+		"templates" : [ "Extreme L", "Extreme XL" ]
+	},
+	"extreme2" :
+	{
+		"name" : "Extreme II",
+		"templates" : [ "Extreme II L", "Extreme II XL" ]
+	},
+	"longRun" :
+	{
+		"name" : "Long Run",
+		"templates" : [ "Long Run M", "Long Run XL" ]
+	},
+	"marathon" :
+	{
+		"name" : "Marathon",
+		"templates" : [ "Marathon XL", "Marathon XXL" ]
+	},
+	"skirmish" :
+	{
+		"name" : "Skirmish",
+		"templates" : [ "Skirmish M", "Skirmish L" ]
+	},
+	"triad" :
+	{
+		"name" : "Triad",
+		"templates" : [ "Triad L", "Triad XL" ]
+	}
+}

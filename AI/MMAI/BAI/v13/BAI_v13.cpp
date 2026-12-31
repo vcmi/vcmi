@@ -13,6 +13,7 @@
 #include "battle/BattleAction.h"
 #include "battle/BattleStateInfoForRetreat.h"
 #include "battle/CBattleInfoEssentials.h"
+#include "battle/actions/BattleActionType.h"
 #include "callback/CBattleCallback.h"
 
 #include "BAI/v13/BAI_v13.h"
@@ -153,7 +154,7 @@ void BAI::battleNewRound(const BattleID & bid)
 
 void BAI::yourTacticPhase(const BattleID & bid, int distance)
 {
-	cb->battleMakeTacticAction(bid, BattleAction::makeEndOFTacticPhase(battle->battleGetTacticsSide()));
+	cb->battleMakeTacticAction(bid, BattleAction::makeEndTacticsPhase(battle->battleGetTacticsSide()));
 }
 
 bool BAI::maybeCastSpell(const CStack * astack, const BattleID & bid)
@@ -176,7 +177,7 @@ bool BAI::maybeCastSpell(const CStack * astack, const BattleID & bid)
 		vratio = 1 / vratio;
 
 	logger.debug("Attempting a BattleAI spellcast");
-	auto evaluator = BattleEvaluator(env, cb, astack, cb->getPlayerID().value(), bid, battle->battleGetMySide(), vratio, 2);
+	auto evaluator = BattleEvaluator(env, cb, astack, cb->getPlayerID().value(), bid, battle->battleGetMySide(), vratio, BattleAISettings());
 	return evaluator.attemptCastingSpell(astack);
 }
 
@@ -233,7 +234,7 @@ std::shared_ptr<BattleAction> BAI::maybeBuildAutoAction(const CStack * astack, c
 		);
 
 		ASSERT(target != allstacks.end(), "Could not find an enemy stack to attack. Falling back to a defend.");
-		return std::make_shared<BattleAction>(BattleAction::makeShotAttack(astack, *target));
+		return std::make_shared<BattleAction>(BattleAction::makeRangedAttack(astack, *target));
 	}
 
 	return nullptr;
@@ -284,7 +285,7 @@ void BAI::activeStack(const BattleID & bid, const CStack * astack)
 	catch(const std::exception & e) // NOSONAR
 	{
 		logger.error("Falling back to BattleAI due to MMAI error: " + std::string(e.what()));
-		auto evaluator = BattleEvaluator(env, cb, astack, cb->getPlayerID().value(), bid, battle->battleGetMySide(), 1.0f, 2);
+		auto evaluator = BattleEvaluator(env, cb, astack, cb->getPlayerID().value(), bid, battle->battleGetMySide(), 1.0f, BattleAISettings());
 		cb->battleMakeUnitAction(bid, evaluator.selectStackAction(astack));
 		return;
 	}
@@ -311,7 +312,7 @@ void BAI::_activeStack(const BattleID & bid, const CStack * astack)
 
 	if(inFallback)
 	{
-		auto evaluator = BattleEvaluator(env, cb, astack, cb->getPlayerID().value(), bid, battle->battleGetMySide(), 1.0f, 2);
+		auto evaluator = BattleEvaluator(env, cb, astack, cb->getPlayerID().value(), bid, battle->battleGetMySide(), 1.0f, BattleAISettings());
 		cb->battleMakeUnitAction(bid, evaluator.selectStackAction(astack));
 		return;
 	}
@@ -380,7 +381,7 @@ void BAI::_activeStack(const BattleID & bid, const CStack * astack)
 			if(errcounter > 10)
 			{
 				logger.warn("Got 10 consecutive errors, will fall back to BattleAI until this combat ends");
-				auto evaluator = BattleEvaluator(env, cb, astack, cb->getPlayerID().value(), bid, battle->battleGetMySide(), 1.0f, 2);
+				auto evaluator = BattleEvaluator(env, cb, astack, cb->getPlayerID().value(), bid, battle->battleGetMySide(), 1.0f, BattleAISettings());
 				cb->battleMakeUnitAction(bid, evaluator.selectStackAction(astack));
 				inFallback = true;
 				break;
@@ -445,7 +446,7 @@ std::shared_ptr<BattleAction> BAI::buildBattleAction()
 			break;
 			case HexAction::SHOOT:
 				ASSERT(stack != nullptr, "no target to shoot");
-				res = std::make_shared<BattleAction>(BattleAction::makeShotAttack(acstack, stack->cstack));
+				res = std::make_shared<BattleAction>(BattleAction::makeRangedAttack(acstack, stack->cstack));
 				break;
 			case HexAction::AMOVE_TR:
 			case HexAction::AMOVE_R:
@@ -459,7 +460,7 @@ std::shared_ptr<BattleAction> BAI::buildBattleAction()
 				ASSERT(nbh.isAvailable(), "mask allowed attack to an unavailable hex #" + std::to_string(nbh.toInt()));
 				const auto * estack = battle->battleGetStackByPos(nbh);
 				ASSERT(estack != nullptr, "no enemy stack for melee attack");
-				res = std::make_shared<BattleAction>(BattleAction::makeMeleeAttack(acstack, nbh, bhex));
+				res = std::make_shared<BattleAction>(BattleActionType::makeAutomaticAttack(*battle, *acstack, nbh, bhex));
 			}
 			break;
 			case HexAction::AMOVE_2TR:
@@ -476,7 +477,7 @@ std::shared_ptr<BattleAction> BAI::buildBattleAction()
 				ASSERT(nbh.isAvailable(), "mask allowed attack to an unavailable hex #" + std::to_string(nbh.toInt()));
 				const auto * estack = battle->battleGetStackByPos(nbh);
 				ASSERT(estack != nullptr, "no enemy stack for melee attack");
-				res = std::make_shared<BattleAction>(BattleAction::makeMeleeAttack(acstack, nbh, bhex));
+				res = std::make_shared<BattleAction>(BattleActionType::makeAutomaticAttack(*battle, *acstack, nbh, bhex));
 			}
 			break;
 			default:

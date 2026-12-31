@@ -51,6 +51,9 @@ private:
 	/// currently acting player
 	PlayerColor currentPlayerID;
 
+	/// player whose turn the info bar shows, if another player is acting
+	PlayerColor enemyTurnPlayerID;
+
 	/// if true, cursor was changed to scrolling and must be reset back once scroll is over
 	bool scrollingWasActive;
 
@@ -143,6 +146,9 @@ protected:
 public:
 	AdventureMapInterface();
 
+	/// Returns player whose turn info bar should show, or invalid player if there is none
+	PlayerColor getEnemyTurnPlayer() const { return enemyTurnPlayerID; }
+
 	/// Provides access to the shortcut/action registry (callbacks + enabled states)
 	AdventureMapShortcuts & getAdventureShortcuts() const { return *shortcuts; }
 
@@ -173,7 +179,7 @@ public:
 	void onHeroMovementStarted(const CGHeroInstance * hero);
 
 	/// Called by PlayerInterface when hero state changed and hero list must be updated
-	void onHeroChanged(const CGHeroInstance * hero);
+	void onHeroChanged(const CGHeroInstance * hero, bool updateActiveState = true);
 
 	/// Called by PlayerInterface when town state changed and town list must be updated
 	void onTownChanged(const CGTownInstance * town);
@@ -192,6 +198,9 @@ public:
 
 	/// Called when map audio should be resume, opposite to onPaused
 	void onAudioResumed();
+
+	/// Called when someone else stopped all audio, to play again what is expected at the moment
+	void onAudioStoppedExternally();
 
 	/// Requests to display provided information inside infobox
 	void showInfoBoxMessage(const std::vector<Component> & components, std::string message, int timer);

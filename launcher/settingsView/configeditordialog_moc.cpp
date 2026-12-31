@@ -8,6 +8,7 @@
  *
  */
 #include "StdInc.h"
+#include "../EnhancedMessageBox.h"
 #include "configeditordialog_moc.h"
 #include "ui_configeditordialog_moc.h"
 
@@ -66,8 +67,8 @@ void ConfigEditorDialog::showConfigEditorDialog()
 
 bool ConfigEditorDialog::askUnsavedChanges(QWidget *parent)
 {
-	auto reply = QMessageBox::question(parent, tr("Unsaved changes"), tr("Do you want to discard changes?"), QMessageBox::Yes | QMessageBox::No);
-	return reply != QMessageBox::Yes;
+	auto reply = EnhancedMessageBox::question(parent, tr("Unsaved changes"), tr("Do you want to discard changes?"), QDialogButtonBox::Yes | QDialogButtonBox::No);
+	return reply != QDialogButtonBox::Yes;
 }
 
 void ConfigEditorDialog::onComboBoxTextChanged(QString filename)
@@ -120,7 +121,7 @@ void ConfigEditorDialog::onSaveButtonClicked()
 	}
 	catch(const JsonFormatException& e)
 	{
-		QMessageBox::critical(this, tr("JSON file is not valid!"), e.what());
+		EnhancedMessageBox::critical(this, tr("JSON file is not valid!"), e.what());
 		return;
 	}
 

@@ -212,7 +212,7 @@ struct BattleStackAttacked
 	ui32 killedAmount = 0;
 	int64_t damageAmount = 0;
 	UnitChanges newState;
-	enum EFlags { KILLED = 1, SECONDARY = 2, /* 4 was REBIRTH, now a combat script */ CLONE_KILLED = 8, SPELL_EFFECT = 16, };
+	enum EFlags { KILLED = 1, SECONDARY = 2, /* 4 was REBIRTH, now a battle event script */ CLONE_KILLED = 8, SPELL_EFFECT = 16, };
 	ui32 flags = 0; //uses EFlags (above)
 	SpellID spellID = SpellID::NONE; //only if flag SPELL_EFFECT is set
 
@@ -361,6 +361,7 @@ struct DLL_LINKAGE BattleSpellCast : public CPackForClient
 	std::set<ui32> resistedCres; // creatures that resisted the spell (e.g. Dwarves)
 	std::set<ui32> reflectedCres; // creatures that reflected the spell (e.g. Magic Mirror spell)
 	si32 casterStack = -1; // -1 if not cated by creature, >=0 caster stack ID
+	std::vector<ui32> supportingCasters; // units that play cast animation along with the caster without casting, e.g. other Enchanters
 	bool castByHero = true; //if true - spell has been cast by hero, otherwise by a creature
 
 	void visitTyped(ICPackVisitor & visitor) override;
@@ -378,6 +379,8 @@ struct DLL_LINKAGE BattleSpellCast : public CPackForClient
 		h & casterStack;
 		h & castByHero;
 		h & activeCast;
+		if(h.version >= Handler::Version::SPELL_CAST_SUPPORTING_CASTERS)
+			h & supportingCasters;
 		assert(battleID != BattleID::NONE);
 	}
 };
@@ -484,7 +487,7 @@ struct DLL_LINKAGE BattleSetStackProperty : public CPackForClient
 	BattleID battleID = BattleID::NONE;
 	int stackID = 0;
 	BattleStackProperty which = CASTS;
-	int val = 0;
+	int val = 0; ///< for UNBIND - ID of the binding unit
 	int absolute = 0;
 
 	template <typename Handler> void serialize(Handler & h)

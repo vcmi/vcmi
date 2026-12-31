@@ -14,6 +14,8 @@
 
 #include "../IHandlerBase.h"
 
+struct JsonValidator;
+
 /// Registry of every script the game knows, of every kind. Scripts differ only in which engine
 /// interface they implement, declared as `implements`, so they share one entity, one identifier
 /// namespace and one set of features - patches, parameter schema, translatable strings.
@@ -22,6 +24,7 @@ class ScriptHandler final : public IHandlerBase, public ScriptService
 public:
 	const ScriptTypeDescription & getById(ScriptID scriptID) const override;
 	std::shared_ptr<spells::effects::Effect> createSpellEffect(ScriptID scriptID) const override;
+	std::shared_ptr<const BattleActionType> createBattleActionType(ScriptID scriptID, BattleActionID id, const ScriptedBattleActionConfig & config) const override;
 	const IDamageCalculatorScript * getDamageCalculator() const override;
 
 	void prepareParameters(ScriptID scriptID, JsonNode & parameters, IIdentifierResolver & resolver) const override;
@@ -36,7 +39,7 @@ public:
 	void loadObject(LibraryLoadContext & context, const std::string & scope, const std::string & name, const JsonNode & data, size_t index) override;
 
 private:
-	void validateParameters(const ScriptTypeDescription & description, const JsonNode & parameters, IIdentifierResolver & resolver, const std::string & owner) const;
+	void validateParameters(const ScriptTypeDescription & description, const JsonNode & parameters, JsonValidator & validator, IIdentifierResolver & resolver, const std::string & owner) const;
 
 	std::shared_ptr<IScriptFactory> factory;
 	std::shared_ptr<IDamageCalculatorScript> damageCalculator;

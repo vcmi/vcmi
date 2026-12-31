@@ -45,6 +45,9 @@ public:
 	/// to the desired color while drawing.
 	std::shared_ptr<SDLImageShared> getImage(EFonts font, const std::string & text);
 
+	/// Drops every cached string, e.g. once the fonts they were rendered with are replaced
+	void clear();
+
 	/// Offset from the requested position to the string's top left, in scaled pixels
 	static Point getAlignmentOffset(EFonts font, ETextAlignment alignment, const std::string & text);
 };

@@ -46,7 +46,7 @@ Combination rules used by Bonus / BonusDescriptor `valueType`.
 
 ### BonusLimitEffect
 
-Kinds of combat a bonus is limited to, used by Bonus `effectRange`.
+Kinds of attack a bonus is limited to, used by Bonus `effectRange`.
 
 - type: [`BonusLimitEffect`](BonusLimitEffect.md)
 
@@ -97,3 +97,21 @@ Whether a player is still playing, has won, or has lost.
 Kinds of icons shown in message windows, used by Component `type`.
 
 - type: [`ComponentType`](ComponentType.md)
+
+### SpellMode
+
+Ways a spell is cast, used by BattleActionEnvironment `castSpell`.
+
+- type: [`SpellMode`](SpellMode.md)
+
+### BattleEvent
+
+Battle events, used by BattleActionEnvironment `fireBattleEvent`.
+
+- type: [`BattleEvent`](BattleEvent.md)
+
+### HexDirection
+
+Side from which a unit approaches a hex, used by ActionApproach `direction`.
+
+- type: [`HexDirection`](HexDirection.md)

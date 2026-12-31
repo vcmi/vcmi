@@ -18,7 +18,7 @@ class CGObjectInstance;
 class ObjectManager;
 class RmgMap;
 class CMapGenerator;
-class ObjectConfig;
+struct RandomMapInfo;
 
 class TreasurePlacer: public Modificator
 {
@@ -28,20 +28,27 @@ public:
 	void process() override;
 	void init() override;
 	char dump(const int3 &) override;
+	std::string dumpLegend() const override;
 	
 	void createTreasures(ObjectManager & manager);
 	void addObjectToRandomPool(const ObjectInfo& oi);
 	void setBasicProperties(ObjectInfo & oi, CompoundMapObjectID objid) const;
+	/// fills value and probability left at 0 from the object type's rmg defaults; false when either has no default (0)
+	static bool applyCommonObjectDefaults(ObjectInfo & object, const RandomMapInfo & defaults);
 
 	// TODO: Can be defaulted to addAllPossibleObjects, but then each object will need to be configured
 	void addCommonObjects();
 	void addDwellings();
+	/// Erases native dwellings of each randomDwellingLvl level and expands that entry into concrete dwellings
+	void addRandomDwellings();
 	void addPandoraBoxes();
-	void addPandoraBoxesWithGold();
-	void addPandoraBoxesWithExperience();
-	void addPandoraBoxesWithCreatures();
-	void addPandoraBoxesWithSpells();
+	/// Boxes from customObjects.pandoraBoxes; added after zone bans are applied, so bans never remove them
+	void addCustomPandoraBoxes();
+	/// Scrolls from customObjects.spellScrolls; added after zone bans are applied, so bans never remove them
+	void addCustomSpellScrolls();
+	/// Built-in huts go to the pool; custom huts are kept for addCustomSeerHuts
 	void addSeerHuts();
+	void addCustomSeerHuts();
 	void addPrisons();
 	void addScrolls();
 	void addAllPossibleObjects(); //add objects, including zone-specific, to possibleObjects
@@ -51,14 +58,23 @@ public:
 
 	void setMaxPrisons(size_t count);
 	size_t getMaxPrisons() const;
-	int creatureToCount(const CCreature * creature) const;
 	
 protected:
 	bool isGuardNeededForTreasure(int value);
 	
-	ObjectInfo * getRandomObject(ui32 desiredValue, ui32 currentValue, bool allowLargeObjects);
+	ObjectInfo * getRandomObject(ui32 desiredValue, ui32 currentValue, bool allowLargeObjects, const std::vector<ObjectInfo*> & pile);
+	/// templates may belong to another object type than their ObjectInfo, e.g. seer huts with random appearance
+	static bool isVisitableFromTop(const std::vector<std::shared_ptr<const ObjectTemplate>> & templates);
 	std::vector<ObjectInfo*> prepareTreasurePile(const CTreasureInfo & treasureInfo);
-	rmg::Object constructTreasurePile(const std::vector<ObjectInfo*> & treasureInfos, bool densePlacement = false);
+	rmg::Object constructTreasurePile(const std::vector<ObjectInfo*> & treasureInfos);
+	/// Creates the object with a random appearance for the zone terrain; nullptr if the object cannot be created
+	std::shared_ptr<CGObjectInstance> generateTreasureObject(const ObjectInfo & oi);
+	/// Moves an instance just added to the pile to a random tile of accessibleArea where it fits; false if no tile fits
+	bool positionPileInstance(rmg::Object & pile, rmg::Object::Instance & instance, rmg::Area accessibleArea, const rmg::Area & blockedArea);
+	/// Places a constructed pile, connected to the zone and at least minDistance away from other objects; false if it does not fit
+	bool placePile(ObjectManager & manager, rmg::Object & pile, float minDistance, const rmg::Area & roads, const rmg::Area & nextToRoad, ui32 blockingGuardMaxValue);
+	/// Weight of the current position of a guarded pile for placement; negative if the position is not allowed
+	static float guardedPileWeight(const ObjectManager & manager, const rmg::Object & pile, float minDistance, const rmg::Area & roads, const rmg::Area & nextToRoad, ui32 blockingGuardMaxValue);
 
 protected:
 	class ObjectPool
@@ -71,8 +87,6 @@ protected:
 		void sortPossibleObjects();
 		void discardObjectsAboveValue(ui32 value);
 
-		ObjectConfig::EObjectCategory getObjectCategory(CompoundMapObjectID id);
-
 	private:
 
 		std::vector<ObjectInfo> possibleObjects;
@@ -84,11 +98,10 @@ protected:
 	int minGuardedValue = 0;
 	
 	rmg::Area treasureArea;
-	rmg::Area treasureBlockArea;
 	rmg::Area guards;
 
 	size_t maxPrisons;
 
 	std::vector<const CCreature *> creatures; //native creatures for this zone
-	std::vector<int> tierValues;
+	std::vector<ObjectInfo> customSeerHuts; // filled by addSeerHuts, so bans cannot remove them
 };

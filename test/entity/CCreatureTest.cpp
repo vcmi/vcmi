@@ -9,6 +9,9 @@
  */
 #include "StdInc.h"
 
+#include "../../lib/GameLibrary.h"
+#include "../../lib/battle/CombatValue.h"
+#include "../../lib/modding/ModScope.h"
 #include "../../lib/CCreatureHandler.h"
 #include "../../lib/json/JsonNode.h"
 
@@ -47,4 +50,29 @@ TEST_F(CCreatureTest, RegistersIcons)
 	subject->registerIcons(cb);
 }
 
+}
+
+TEST(CombatValueTest, doesNotDependOnBannedCreatures)
+{
+	std::vector<CCreature *> banned;
+	for(const auto * creature : LIBRARY->creh->getObjects())
+	{
+		if(creature->getModScope() == ModScope::scopeBuiltin() && !creature->special)
+			banned.push_back(const_cast<CCreature *>(creature));
+	}
+	ASSERT_FALSE(banned.empty());
+
+	const auto * angel = CreatureID(13).toCreature();
+	const auto expected = CombatValue(*LIBRARY).getAIValue(angel);
+
+	for(auto * creature : banned)
+		creature->special = true;
+
+	const auto withBans = CombatValue(*LIBRARY).getAIValue(angel);
+
+	for(auto * creature : banned)
+		creature->special = false;
+
+	EXPECT_GT(expected, 0);
+	EXPECT_EQ(withBans, expected);
 }

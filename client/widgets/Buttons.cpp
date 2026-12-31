@@ -505,7 +505,10 @@ void CToggleButton::doSelect(bool on)
 
 void CToggleButton::setEnabled(bool enabled)
 {
-	setState(enabled ? EButtonState::NORMAL : EButtonState::BLOCKED);
+	if (enabled)
+		doSelect(isSelected());
+	else
+		setState(EButtonState::BLOCKED);
 }
 
 void CToggleButton::clickPressed(const Point & cursorPosition)

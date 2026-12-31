@@ -9,6 +9,7 @@
  */
 #include "StdInc.h"
 #include "mainwindow.h"
+#include "helper.h"
 
 #ifdef ENABLE_SINGLE_APP_BUILD
 // Q_INIT_RESOURCE must be called outside any namespace.
@@ -18,7 +19,7 @@ static void initEditorResources()
 {
 	Q_INIT_RESOURCE(editor_resources);
 #ifdef ENABLE_TRANSLATIONS
-	Q_INIT_RESOURCE(editor_translations);
+	Q_INIT_RESOURCE(vcmieditor_translations);
 #endif
 }
 #endif
@@ -30,5 +31,5 @@ void openMapEditor(QWidget * parent)
 #endif
 	auto * editorWindow = new EditorMainWindow(parent);
 	editorWindow->setAttribute(Qt::WA_DeleteOnClose);
-	editorWindow->show();
+	Helper::showEditorWindow(editorWindow);
 }

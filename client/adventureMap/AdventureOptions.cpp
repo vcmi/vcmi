@@ -22,6 +22,7 @@
 #include "../gui/Shortcut.h"
 #include "../gui/ShortcutHandler.h"
 #include "../widgets/Buttons.h"
+#include "../widgets/Images.h"
 #include "../widgets/Slider.h"
 #include "AdventureMapInterface.h"
 
@@ -35,7 +36,7 @@
 #include "../widgets/TextControls.h"
 
 AdventureOptions::AdventureOptions()
-	: CWindowObject(PLAYER_COLORED, settings["general"]["enableUiEnhancements"].Bool() ? ImagePath::builtin("AdventureOptionsBackground") : ImagePath::builtin("ADVOPTS"))
+	: CWindowObject(settings["general"]["enableUiEnhancements"].Bool() ? PLAYER_COLORED_BORDERED_STATUSBAR : PLAYER_COLORED, settings["general"]["enableUiEnhancements"].Bool() ? ImagePath::builtin("AdventureOptionsBackground") : ImagePath::builtin("ADVOPTS"))
 {
 	OBJECT_CONSTRUCTION;
 
@@ -48,6 +49,7 @@ AdventureOptions::AdventureOptions()
 			shortcutStates[s.shortcut] = s;
 
 	const JsonNode config(JsonPath::builtin("config/widgets/adventureOptions"));
+	bool generatedButtons = false;
 
 	// Pre-parse all entries from JSON into ButtonEntry records
 	for(const JsonNode & entry : config["buttons"].Vector())
@@ -64,7 +66,7 @@ AdventureOptions::AdventureOptions()
 			auto assetGenerator = ENGINE->renderHandler().getAssetGenerator();
 			auto layout = assetGenerator->createAdventureOptionsButton(ImagePath::builtin(overlayName));
 			assetGenerator->addAnimationFile(animPath, layout);
-			ENGINE->renderHandler().updateGeneratedAssets();
+			generatedButtons = true;
 		}
 		else
 		{
@@ -91,9 +93,13 @@ AdventureOptions::AdventureOptions()
 		be.shortcut  = shortcut;
 		be.isBlocked = isBlocked;
 		be.callback  = callback;
-		be.labelKey  = (enhanced && !entry["label"].isNull()) ? entry["label"].String() : "";
+		const std::string labelKey = entry["label"].isNull() ? "" : entry["label"].String();
+		be.labelKey  = enhanced ? labelKey : "";
+		be.hoverText = labelKey.empty() ? "" : LIBRARY->generaltexth->translate(labelKey);
 		allEntries.push_back(std::move(be));
 	}
+	if(generatedButtons)
+		ENGINE->renderHandler().updateGeneratedAssets();
 
 	// Restore persisted scroll position
 	const int savedScroll = settings["adventure"]["optionsScrollPos"].Integer();
@@ -104,11 +110,12 @@ AdventureOptions::AdventureOptions()
 	// Scrollbar – only when there are more buttons than fit
 	if(static_cast<int>(allEntries.size()) > MAX_VISIBLE)
 	{
+		const int enhancedExtraWidth = enhanced ? 20 : 0;
 		const int sliderY      = 24;
 		const int sliderLength = 282;
 
 		scrollBar = std::make_shared<CSlider>(
-			Point(252, sliderY),
+			Point(252 + enhancedExtraWidth, sliderY),
 			sliderLength,
 			[this, enhanced](int val)
 			{
@@ -127,7 +134,11 @@ AdventureOptions::AdventureOptions()
 		scrollBar->setInertiaEnabled(true);
 	}
 
-	exit = std::make_shared<CButton>(Point(203, 313), AnimationPath::builtin("IOK6432.DEF"), CButton::tooltip(), std::bind(&AdventureOptions::close, this), EShortcut::GLOBAL_RETURN);
+	const int enhancedExtraWidth = enhanced ? 20 : 0;
+	exit = std::make_shared<CButton>(Point(203 + enhancedExtraWidth, 313), AnimationPath::builtin("IOK6432.DEF"), CButton::tooltip(LIBRARY->generaltexth->allTexts[600]), std::bind(&AdventureOptions::close, this), EShortcut::GLOBAL_RETURN);
+	if(enhanced)
+		exit->setBorderColor(Colors::METALLIC_GOLD);
+	statusbar = CGStatusBar::create(std::make_shared<CPicture>(background->getSurface(), Rect(8, pos.h - 26, pos.w - 16, 19), 8, pos.h - 26));
 }
 
 void AdventureOptions::rebuildVisibleButtons(int scrollPos, bool enhanced)
@@ -146,7 +157,7 @@ void AdventureOptions::rebuildVisibleButtons(int scrollPos, bool enhanced)
 		const int slot          = i - from;
 		const Point btnPos(BUTTON_X, BUTTON_START_Y + slot * BUTTON_STEP);
 
-		auto btn = std::make_shared<CButton>(btnPos, be.animPath, CButton::tooltip(), [this](){ close(); }, be.shortcut);
+		auto btn = std::make_shared<CButton>(btnPos, be.animPath, CButton::tooltip(be.hoverText), [this](){ close(); }, be.shortcut);
 		if(be.callback)
 			btn->addCallback(be.callback);
 		btn->block(be.isBlocked);
@@ -160,7 +171,7 @@ void AdventureOptions::rebuildVisibleButtons(int scrollPos, bool enhanced)
 			buttonLabels.push_back(std::make_shared<CMultiLineLabel>(
 				Rect(bgX + margin, BUTTON_START_Y + 1 + slot * BUTTON_STEP + margin, bgW - 2 * margin, bgH - 2 * margin),
 				FONT_MEDIUM, ETextAlignment::CENTERLEFT, Colors::YELLOW,
-				LIBRARY->generaltexth->translate(be.labelKey)));
+				be.hoverText));
 		}
 
 		buttons.push_back(btn);

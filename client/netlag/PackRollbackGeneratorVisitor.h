@@ -41,7 +41,7 @@ private:
 	//void visitInsertNewStack(InsertNewStack & pack) override;
 	void visitSwapStacks(SwapStacks & pack) override;
 	void visitRebalanceStacks(RebalanceStacks & pack) override;
-	void visitBulkRebalanceStacks(BulkRebalanceStacks & pack) override;
+	//void visitBulkRebalanceStacks(BulkRebalanceStacks & pack) override;
 	//void visitGrowUpArtifact(GrowUpArtifact & pack) override;
 	//void visitPutArtifact(PutArtifact & pack) override;
 	//void visitBulkEraseArtifacts(BulkEraseArtifacts & pack) override;
@@ -95,6 +95,7 @@ private:
 	//void visitBattleUpdateGateState(BattleUpdateGateState & pack) override;
 	//void visitPlayerCheated(PlayerCheated & pack) override;
 	//void visitDaysWithoutTown(DaysWithoutTown & pack) override;
+	//void visitExpireOwnerTurnBonuses(ExpireOwnerTurnBonuses & pack) override;
 	//void visitStartAction(StartAction & pack) override;
 	//void visitSetRewardableConfiguration(SetRewardableConfiguration & pack) override;
 	//void visitBattleSetStackProperty(BattleSetStackProperty & pack) override;

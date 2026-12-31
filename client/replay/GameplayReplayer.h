@@ -16,6 +16,7 @@ class ReplayLog;
 class CGameState;
 class CMapHandler;
 class CClient;
+class ReplayAbortOverlay;
 
 /// A single turn that the player may ask to see again
 struct ReplayTurnOption
@@ -120,6 +121,9 @@ private:
 	bool stopRequested = false;
 	bool paused = false;
 	std::optional<PlayerColor> followed;
+
+	/// kept for the whole replay, so the chosen speed and pause survive passes of simultaneous turns
+	std::shared_ptr<ReplayAbortOverlay> abortOverlay;
 
 	void run(ReplaySequence sequence, PlayerColor observer, Options options);
 	void markFinished();

@@ -12,7 +12,7 @@
 
 #include "../json/JsonNode.h"
 
-class ICombatEventScript;
+class IBattleEventScript;
 class IDamageCalculatorScript;
 
 /// (modScope, sourcePath) pair identifying one script source layer
@@ -23,8 +23,9 @@ using ScriptSource = std::pair<std::string, std::string>;
 enum class ScriptKind
 {
 	SPELL_EFFECT,
-	COMBAT_EVENT,
+	BATTLE_EVENT,
 	DAMAGE_CALCULATOR,
+	BATTLE_ACTION,
 
 	INVALID
 };
@@ -37,6 +38,7 @@ struct ScriptTypeDescription
 	std::string modScope; ///< "core"
 	std::string scriptId; ///< modScope + ':' + identifier, unique across all scripts
 	std::string sourcePath; ///< path to the base source, without the SCRIPTS/ prefix
+	std::string sourceScope; ///< mod that provides the base source - another mod may have replaced it
 	ScriptKind kind = ScriptKind::INVALID;
 	std::vector<ScriptSource> patches; ///< extra layers stacked over the base, in declared order
 	JsonNode parametersSchema; ///< json schema validating the parameters of every instance
@@ -44,9 +46,9 @@ struct ScriptTypeDescription
 	std::string descriptionTextID; ///< text shown to the player, empty if the script declares none
 	int priority = 0; ///< scripts reacting to the same event run from lowest to highest
 
-	/// a combat event script is stateless and shared between every unit running it, so the single
+	/// a battle event script is stateless and shared between every unit running it, so the single
 	/// instance is created on load and handed out as is. Null for every other kind
-	std::shared_ptr<ICombatEventScript> combatEventScript;
+	std::shared_ptr<IBattleEventScript> battleEventScript;
 
 	/// the damage calculator is one for the whole game rather than one per bearer, so the single
 	/// instance is likewise created on load. Null for every other kind

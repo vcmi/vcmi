@@ -28,6 +28,7 @@
 #include "../lib/callback/CCallback.h"
 #include "../lib/pathfinder/CGPathNode.h"
 #include "../lib/mapObjects/CGHeroInstance.h"
+#include "../lib/mapObjects/MiscObjects.h"
 #include "../lib/mapping/TerrainTile.h"
 #include "../lib/networkPacks/PacksForClient.h"
 #include "../lib/RoadHandler.h"
@@ -185,8 +186,11 @@ void HeroMovementController::onTryMoveHero(const CGHeroInstance * hero, const Tr
 
 	if(details.stopMovement())
 	{
-		if(duringMovement)
-			endMove(hero);
+		if(duringMovement && hero == currentlyMovingHero)
+		{
+			stoppedByServer = true;
+			stopMovementSound();
+		}
 		return;
 	}
 
@@ -195,7 +199,7 @@ void HeroMovementController::onTryMoveHero(const CGHeroInstance * hero, const Tr
 	GAME->map().waitForOngoingAnimations();
 
 	//move finished
-	adventureInt->onHeroChanged(hero);
+	adventureInt->onHeroChanged(hero, false);
 
 	// Hero attacked creature, set direction to face it.
 	if(directlyAttackingCreature)
@@ -245,10 +249,18 @@ void HeroMovementController::onMoveHeroApplied()
 	if(waitingForQueryApplyReply)
 		return;
 
+	assert(currentlyMovingHero);
+
+	// keep player input received in the meantime, e.g. selection of the next destination
+	if(stoppedByServer)
+	{
+		endMove(currentlyMovingHero);
+		return;
+	}
+
 	if(ENGINE->input().ignoreEventsUntilInput())
 		stoppingMovement = true;
 
-	assert(currentlyMovingHero);
 	const auto * hero = currentlyMovingHero;
 
 	bool canMove = GAME->interface()->localState->hasPath(hero) && GAME->interface()->localState->getPath(hero).nextNode().turns == 0 && !GAME->interface()->showingDialog->isBusy();
@@ -277,6 +289,7 @@ void HeroMovementController::endMove(const CGHeroInstance * hero)
 	assert(currentlyMovingHero != nullptr);
 	duringMovement = false;
 	stoppingMovement = false;
+	stoppedByServer = false;
 	currentlyMovingHero = nullptr;
 	stopMovementSound();
 	adventureInt->onHeroChanged(hero);
@@ -293,6 +306,13 @@ AudioPath HeroMovementController::getMovementSoundFor(const CGHeroInstance * her
 
 	if(moveType == EPathNodeAction::BLOCKING_VISIT)
 		return {};
+
+	if(hero->inBoat())
+	{
+		const auto movementSound = hero->getBoat()->getMovementSound();
+		if(!movementSound.empty())
+			return movementSound;
+	}
 
 	// flying movement sound, unless hero is actually on a boat
 	if(hero->hasBonusOfType(BonusType::FLYING_MOVEMENT) && !hero->inBoat())
@@ -353,6 +373,7 @@ void HeroMovementController::requestMovementStart(const CGHeroInstance * h, cons
 
 	duringMovement = true;
 	currentlyMovingHero = h;
+	adventureInt->onHeroChanged(h);
 
 	ENGINE->cursor().hide();
 	sendMovementRequest(h, path);

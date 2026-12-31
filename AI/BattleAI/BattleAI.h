@@ -13,6 +13,7 @@
 #include "PossibleSpellcast.h"
 #include "PotentialTargets.h"
 #include "TacticsHandler.h"
+#include "BattleAISettings.h"
 
 class CSpell;
 
@@ -49,13 +50,29 @@ struct CurrentOffensivePotential
 
 class CBattleAI : public CBattleGameInterface
 {
-	BattleSide side;
+	/// Neutral AI takes part in several battles at once under simultaneous turns
+	struct BattleState
+	{
+		BattleSide side = BattleSide::NONE;
+		int movesSkippedByDefense = 0;
+		int lastEnemyCreatureCount = std::numeric_limits<int>::max();
+		int lastEnemyLossRound = 0;
+		/// Unit that was active when hero cast a spell, which is then activated again
+		std::optional<uint32_t> heroCastBeforeUnit;
+		bool heroCanBreachWalls = false;
+		/// Round for which castingAllowed was rolled
+		std::optional<int> castingRolledRound;
+		bool castingAllowed = false;
+		std::unique_ptr<TacticsHandler> tacticsHandler;
+	};
+
 	std::shared_ptr<CBattleCallback> cb;
 	std::shared_ptr<Environment> env;
+	std::map<BattleID, BattleState> battles;
 
-	int movesSkippedByDefense;
-
-	std::unique_ptr<TacticsHandler> tacticsHandler;
+	void setCallbacks(std::shared_ptr<Environment> ENV, std::shared_ptr<CBattleCallback> CB);
+	void loadSettings(const std::string & aiType);
+	bool shouldConsiderCasting(BattleState & state, int round, const BattleAISettings & currentSettings) const;
 
 public:
 	CBattleAI();
@@ -74,5 +91,10 @@ public:
 
 	void battleStart(const BattleID & battleID, const CCreatureSet * army1, const CCreatureSet * army2, int3 tile, const CGHeroInstance * hero1, const CGHeroInstance * hero2, BattleSide side, bool replayAllowed) override;
 	void actionFinished(const BattleID & battleID, const BattleAction & action) override;
+	void battleEnd(const BattleID & battleID, const BattleResult * br, QuestionID queryID) override;
 	AutocombatPreferences autobattlePreferences = AutocombatPreferences();
+	BattleAISettings settings;
+	/// Settings of the lowest difficulty, used while our army is much stronger than the enemy one
+	BattleAISettings lopsidedBattleSettings;
+	static float getStrengthRatio(std::shared_ptr<CBattleInfoCallback> cb, BattleSide side);
 };

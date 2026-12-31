@@ -10,7 +10,6 @@
 #pragma once
 
 #include "../StdInc.h"
-#include "modstatecontroller.h"
 #include "../../lib/CConfigHandler.h"
 
 #include <QPointer>
@@ -20,6 +19,7 @@ namespace Ui
 class CModListView;
 }
 
+class ModStateController;
 class CModList;
 class ModStateItemModel;
 class ModStateModel;
@@ -33,24 +33,13 @@ class CModListView : public QWidget
 {
 	Q_OBJECT
 
-	struct ArchiveImportOutcome
-	{
-		QString originalPath;
-		QString sourcePath;
-		bool temporarySource = false;
-		std::shared_ptr<ZipArchive> archive;
-		ModStateController::ArchiveImportResult result;
-	};
-
 	std::shared_ptr<ModStateModel> modStateModel;
 	std::unique_ptr<ModStateController> manager;
 	ModStateItemModel * modModel;
 	CModFilterModel * filterModel;
 	CDownloadManager * dlManager;
 	QPointer<QObject> importOperation;
-	std::shared_ptr<ModStateController::ArchiveImportProgress> importProgress;
 	std::shared_ptr<bool> pendingImportsCanceled;
-	QStringList downloadedArchives;
 	JsonNode accumulatedRepositoryData;
 	QString activatingPreset;
 
@@ -75,10 +64,12 @@ class CModListView : public QWidget
 
 	bool askOverwriteDialog(const QString & windowTitle, const QString & message, int conflictCount, bool & applyToAll, bool & overwriteAll);
 
-	void installMods(QVector<ArchiveImportOutcome> & archives, bool removeGithubSuffix);
-	void cleanupDownloadedArchives(QStringList archives);
-	QStringList applyConfigImport(const ModStateController::ArchiveImportResult & result);
-	static ArchiveImportOutcome prepareImport(const QString & file, ModStateController::ArchiveImportProgress & progress);
+	struct PreparedImport;
+	static PreparedImport prepareImport(const QString & file, const QString & realFilename, bool manualImport);
+	bool confirmConfigImport(std::vector<PreparedImport> & prepared, bool hasOtherData);
+	void applyConfigImport(const std::vector<PreparedImport> & prepared);
+	void installDownloadedFiles(QStringList files);
+	void finishModInstallation(const QStringList & modNames);
 	void installMaps(QStringList maps);
 	void installSaves(QStringList saves);
 
@@ -114,8 +105,8 @@ public:
 	/// update mod by name
 	void doUpdateMod(const QString & modName);
 
-	/// open mod dictionary by name
-	void openModDictionary(const QString & modName);
+	/// open mod directory by name
+	void openModDirectory(const QString & modName);
 
 	/// returns true if mod is available in repository and can be installed
 	bool isModAvailable(const QString & modName);
@@ -150,6 +141,8 @@ public:
 	bool isModInstalled(const QString & modName);
 
 	static bool isDemoDataPresent();
+	static bool isMergedDemoDataPresent();
+	static bool isAnyDemoDataPresent();
 
 	/// offers player to enable "ignoreSslErrors" setting, returns true if it was enabled
 	bool askToIgnoreSslErrors();
@@ -160,7 +153,7 @@ protected:
 public:
 	void downloadMod(const ModState & mod);
 	void downloadFile(QString file, QUrl url, QString description, qint64 sizeBytes = 0);
-	void installFiles(QStringList files, bool removeGithubSuffix = false, QStringList configFiles = {});
+	void installFiles(QStringList files, bool manualImport = false);
 	bool isImportInProgress() const;
 
 	void showExternalProgress(const QString & format, int current, int max);
@@ -180,6 +173,7 @@ private slots:
 	void downloadProgress(QString currentFile, qint64 current, qint64 max);
 	void onDownloadFileFinished(QString fileName);
 	void extractionProgress(qint64 current, qint64 max);
+	void contentExtractionProgress(QString modName, qint64 current, qint64 max);
 	void downloadFinished(QStringList savedFiles, QStringList failedFiles, QStringList errors);
 	void modelReset();
 	void hideProgressBar();

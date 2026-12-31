@@ -64,6 +64,7 @@ struct StackAttackedInfo
 	SpellID spellEffect;
 
 	bool indirectAttack; //if true, stack was attacked indirectly - spell or ranged attack
+	bool secondary; //if true, stack was not the main target of the attack, e.g. hit by dragon breath
 	bool killed; //if true, stack has been killed
 	bool cloneKilled;
 };
@@ -157,7 +158,8 @@ public:
 
 	void trySetActivePlayer( PlayerColor player ); // if in hotseat, will activate interface of chosen player
 	void activateStack(); //sets activeStack to stackToActivate etc. //FIXME: No, it's not clear at all
-	void requestAutofightingAIToTakeAction();
+	/// Creates autocombat AI and lets it act for the player
+	void startAutofighting();
 
 
 	void sendCommand(BattleAction command, const CStack * actor = nullptr);

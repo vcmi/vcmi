@@ -28,14 +28,17 @@ public:
 	static constexpr std::string_view luaName = "Unit";
 	static constexpr std::string_view luaDescription =
 		"Represents a creature stack participating in the current battle. Provides access to the "
-		"live combat state — position, owner, current health, applied bonuses, ability checks. "
+		"live battle state — position, owner, current health, applied bonuses, ability checks. "
 		"To stage modifications, copy into a UnitState, edit it, then commit via server.";
 
 	static void registerMethods(MethodRegistrar & R);
 
 	static const Creature * getCreature(const ::battle::Unit & unit);
 	static std::optional<std::string> getTurretPart(const ::battle::Unit & unit);
-	static BattleHexArray getHexes(const ::battle::Unit & unit);
+	static BattleHexArray getHexes(const ::battle::Unit & unit, std::optional<BattleHex> position);
+	static bool canMove(const ::battle::Unit & unit);
+	static int getMovementRange(const ::battle::Unit & unit);
+	static int getShotsLeft(const ::battle::Unit & unit);
 	static BattleHexArray getSurroundingHexes(const ::battle::Unit & unit);
 	static bool hasAbsoluteImmunity(const ::battle::Unit & unit, const spells::Spell & spell);
 	static LuaUnitState copy(const ::battle::Unit & unit);

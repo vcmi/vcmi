@@ -29,3 +29,11 @@ Returns the bonus at the given 1-based index. Aborts the script if the index is 
 - param `index`: `integer` — 1-based position of the bonus to fetch.
 
 - returns [`Bonus`](Bonus.md) — Bonus stored at the given position.
+
+### withBonuses
+
+Returns a copy of this list with the bonuses added, for example to compute with `totalValue` what bonuses would change.
+
+- param `bonuses`: [`BonusDescriptor[]`](BonusDescriptor.md) — Bonuses to add to the copy.
+
+- returns [`BonusList`](BonusList.md) — Copy of this list with the bonuses added.

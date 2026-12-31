@@ -127,6 +127,8 @@ conan cache restore "%USERPROFILE%\Downloads\dependencies-windows-x64.txz"
 
 #### Choosing `compiler.version`
 
+Simply pass `--profile=dependencies\conan_profiles\base\msvc-user` as an extra parameter to `conan install` - it will choose your latest installed compiler. Information below is just a detailed explanation in case you'd want to specify compiler version manually.
+
 Conan's `compiler.version` is an MSVC binary-compatibility version, not the Visual Studio year or the `v142` toolset number. It is derived from the beginning of the compiler's `19.xx` version number. Common values are:
 
 | Conan `compiler.version` | MSVC compiler version | Visual Studio toolset |
@@ -167,7 +169,7 @@ conan install . ^
   --output-folder=conan-msvc ^
   --build=never ^
   --profile=dependencies\conan_profiles\msvc-x64 ^
-  -s "&:compiler.version=192" ^
+  --profile=dependencies\conan_profiles\base\msvc-user ^
   -s "&:build_type=Debug" ^
   -o "&:target_pre_windows10=True"
 ```
@@ -180,7 +182,7 @@ conan install . ^
   --output-folder=conan-msvc ^
   --build=never ^
   --profile=dependencies\conan_profiles\msvc-x86 ^
-  -s "&:compiler.version=192" ^
+  --profile=dependencies\conan_profiles\base\msvc-user ^
   -s "&:build_type=Debug" ^
   -o "&:target_pre_windows10=True"
 ```
@@ -193,43 +195,36 @@ conan install . ^
   --output-folder=conan-msvc ^
   --build=never ^
   --profile=dependencies\conan_profiles\msvc-arm64 ^
-  -s "&:build_type=Debug" ^
-  -o "&:lua_lib=lua"
+  --profile=dependencies\conan_profiles\base\msvc-user ^
+  -s "&:build_type=Debug"
 ```
-
-> [!TIP]
-> To target only Windows 10 and Windows 11 with a newer MSVC toolset, replace `192` with that compiler's Conan version and omit `-o "&:target_pre_windows10=True"`. Check `%USERPROFILE%\.conan2\profiles\default` after `conan profile detect` for the detected compiler version. If no matching prebuilt dependency exists, use `--build=missing`.
 
 If a compatible prebuilt dependency is unavailable, replace `--build=never` with `--build=missing` to build missing packages locally. This is much slower and may require additional tools.
 
 ### 6. Generate the Visual Studio solution
 
-Run the command matching the installed Visual Studio version. These examples generate an x64 solution with compiler caching enabled.
+Run the command matching the installed Visual Studio version. These examples generate an x64 solution with compiler caching enabled. You can also omit the `-G` parameter, then solution will be generated for the latest installed Visual Studio version.
 
 #### Visual Studio 2019
 
 ```batchfile
 cd /d C:\VCMI
-cmake -S . -B build -G "Visual Studio 16 2019" -A x64 --toolchain conan-msvc\conan_toolchain.cmake -D ENABLE_CCACHE=ON
+cmake -S . -B build -G "Visual Studio 16 2019" --toolchain conan-msvc\conan_toolchain.cmake -D ENABLE_CCACHE=ON
 ```
 
 #### Visual Studio 2022
 
 ```batchfile
 cd /d C:\VCMI
-cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -T v142 --toolchain conan-msvc\conan_toolchain.cmake -D ENABLE_CCACHE=ON
+cmake -S . -B build -G "Visual Studio 17 2022" --toolchain conan-msvc\conan_toolchain.cmake -D ENABLE_CCACHE=ON
 ```
 
 #### Visual Studio 2026
 
 ```batchfile
 cd /d C:\VCMI
-cmake -S . -B build -G "Visual Studio 18 2026" -A x64 -T v142 --toolchain conan-msvc\conan_toolchain.cmake -D ENABLE_CCACHE=ON
+cmake -S . -B build -G "Visual Studio 18 2026" --toolchain conan-msvc\conan_toolchain.cmake -D ENABLE_CCACHE=ON
 ```
-
-- For x86, replace `-A x64` with `-A Win32`.
-- For ARM64, use `-A ARM64`, omit `-T v142`, and use the ARM64 Conan toolchain generated above.
-- When targeting only Windows 10 and Windows 11 with the latest compiler, omit `-T v142`.
 
 The generated solution is `build\VCMI.sln`.
 
@@ -264,10 +259,10 @@ conan install . ^
   --output-folder=conan-msvc ^
   --build=never ^
   --profile=dependencies\conan_profiles\msvc-x64 ^
-  -s "&:compiler.version=192" ^
+  --profile=dependencies\conan_profiles\base\msvc-user ^
   -s "&:build_type=Debug" ^
   -o "&:target_pre_windows10=True"
-cmake -S . -B build -G "Visual Studio 16 2019" -A x64 --toolchain conan-msvc\conan_toolchain.cmake -D ENABLE_CCACHE=ON
+cmake -S . -B build --toolchain conan-msvc\conan_toolchain.cmake -D ENABLE_CCACHE=ON
 ```
 
 Reopen `build\VCMI.sln` and continue building in Visual Studio. If dependencies changed, download and restore the matching dependency archive before running `conan install`.
@@ -277,7 +272,7 @@ Reopen `build\VCMI.sln` and continue building in Visual Studio. If dependencies 
 VCMI requires data files from an installed copy of Heroes of Might and Magic III. Copy the `Data`, `Maps`, and `Mp3` directories to:
 
 ```text
-%USERPROFILE%\Documents\My Games\vcmi\
+%LOCALAPPDATA%\vcmi\
 ```
 
 Then run `build\bin\Debug\VCMI_launcher.exe`, or the launcher from the matching build configuration.
@@ -298,7 +293,7 @@ Confirm that `ccache --version` works in the same Command Prompt used to configu
 
 ### Build succeeds, but starting a game fails
 
-Confirm that the original Heroes III `Data`, `Maps`, and `Mp3` directories exist in `%USERPROFILE%\Documents\My Games\vcmi\`.
+Confirm that the original Heroes III `Data`, `Maps`, and `Mp3` directories exist in `%LOCALAPPDATA%\vcmi\`.
 
 For additional Conan options and platform details, see [Conan dependencies](Conan.md). For general CMake options, see [CMake options](CMake.md).
 

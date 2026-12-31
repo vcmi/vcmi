@@ -57,6 +57,23 @@ void BonusList::stackBonuses()
 	}
 }
 
+std::shared_ptr<Bonus> BonusList::getDecisiveLimit() const
+{
+	const auto isLimit = Selector::valueLimit();
+
+	BonusList unlimited = *this;
+	unlimited.remove_if(isLimit);
+
+	const int total = totalValue();
+	if(unlimited.size() == size() || unlimited.totalValue() == total)
+		return nullptr;
+
+	for(const auto & b : bonuses)
+		if(isLimit(b.get()) && b->val == total)
+			return b;
+	return nullptr;
+}
+
 int BonusList::totalValue(int baseValue) const
 {
 	if (bonuses.empty())
@@ -161,6 +178,10 @@ int BonusList::totalValue(int baseValue) const
 
 	if(notIndepBonuses)
 		return std::clamp(valFirst, accumulated.indepMax, accumulated.indepMin);
+
+	// range without any value to clamp - pick its middle, rounded towards lower bound
+	if (indexMinCount && indexMaxCount)
+		return std::midpoint(accumulated.indepMax, accumulated.indepMin);
 
 	if (indexMinCount)
 		return accumulated.indepMin;

@@ -25,7 +25,8 @@
 #include "../../lib/spells/CSpellHandler.h"
 #include "../translator.h"
 
-StartingBonus::StartingBonus(PlayerColor color, std::shared_ptr<CMap> map, CampaignBonus bonus):
+StartingBonus::StartingBonus(QWidget * parent, PlayerColor color, std::shared_ptr<CMap> map, CampaignBonus bonus):
+	QDialog(parent),
 	ui(new Ui::StartingBonus),
 	bonus(bonus),
 	map(map),
@@ -43,8 +44,6 @@ StartingBonus::StartingBonus(PlayerColor color, std::shared_ptr<CMap> map, Campa
 	initControls();
 
 	loadBonus();
-
-	show();
 }
 
 StartingBonus::~StartingBonus()
@@ -75,13 +74,13 @@ void StartingBonus::initControls()
 		ui->comboBoxSecondarySkillRecipient->addItem(QString::fromStdString(hero.second), QVariant(hero.first));
 	}
 
-	for(auto const & objectPtr : LIBRARY->spellh->objects)
+	for(auto const & objectPtr : LIBRARY->spellh->getObjects())
 	{
 		ui->comboBoxSpellSpell->addItem(QString::fromStdString(objectPtr->getNameTranslated()), QVariant(objectPtr->getId()));
 		ui->comboBoxSpellScrollSpell->addItem(QString::fromStdString(objectPtr->getNameTranslated()), QVariant(objectPtr->getId()));
 	}
 
-	for(auto const & objectPtr : LIBRARY->creh->objects)
+	for(auto const & objectPtr : LIBRARY->creh->getObjects())
 		ui->comboBoxCreatureCreatureType->addItem(QString::fromStdString(objectPtr->getNameSingularTranslated()), QVariant(objectPtr->getId()));
 	
 	if(map->players[color].hasMainTown)
@@ -92,7 +91,7 @@ void StartingBonus::initControls()
 
 			if(town->pos == map->players[color].posOfMainTown)
 			{
-				if(town->getTown()->faction->getId() == FactionID::NEUTRAL)
+				if(town->getTown()->getFaction()->getId() == FactionID::NEUTRAL)
 				{
 					ui->comboBoxBuildingBuilding->addItem(tr("Main town is of random faction"), QVariant(BuildingID::NONE));
 					ui->comboBoxBuildingBuilding->setEnabled(false);
@@ -110,7 +109,7 @@ void StartingBonus::initControls()
 		ui->comboBoxBuildingBuilding->setEnabled(false);
 	}
 
-	for(auto const & objectPtr : LIBRARY->arth->objects)
+	for(auto const & objectPtr : LIBRARY->arth->getObjects())
 		if(!vstd::contains(std::vector<ArtifactID>({
 			ArtifactID::SPELL_SCROLL,
 			ArtifactID::SPELLBOOK,
@@ -122,7 +121,7 @@ void StartingBonus::initControls()
 		}), objectPtr->getId()))
 			ui->comboBoxArtifactArtifact->addItem(QString::fromStdString(objectPtr->getNameTranslated()), QVariant(objectPtr->getId()));
 
-	for(auto const & objectPtr : LIBRARY->skillh->objects)
+	for(auto const & objectPtr : LIBRARY->skillh->getObjects())
 		ui->comboBoxSecondarySkillSecondarySkill->addItem(QString::fromStdString(objectPtr->getNameTranslated()), QVariant(objectPtr->getId()));
 	
 	for(int i = 0; i < 3; i++) // Basic, Advanced, Expert
@@ -296,19 +295,18 @@ void StartingBonus::on_buttonBox_clicked(QAbstractButton * button)
 		saveBonus();
 		accept();
 	}
-	close();
+	else
+		reject();
 }
 
-bool StartingBonus::showStartingBonus(PlayerColor color, std::shared_ptr<CMap> map, CampaignBonus & bonus)
+bool StartingBonus::showStartingBonus(QWidget * parent, PlayerColor color, std::shared_ptr<CMap> map, CampaignBonus & bonus)
 {
-	auto * dialog = new StartingBonus(color, map, bonus);
+	StartingBonus dialog(parent, color, map, bonus);
 
-	dialog->setAttribute(Qt::WA_DeleteOnClose);
-
-	auto result = dialog->exec();
+	auto result = dialog.exec();
 
 	if(result == QDialog::Accepted)
-		bonus = dialog->bonus;
+		bonus = dialog.bonus;
 
 	return result == QDialog::Accepted;
 }

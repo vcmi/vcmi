@@ -102,7 +102,6 @@ public: // TODO: make private
 
 	std::shared_ptr<CCallback> cb; //to communicate with engine
 
-	bool hasQuickSave;
 
 	//During battle is quick combat mode is used
 	std::shared_ptr<CBattleGameInterface> autofightingAI; //AI that makes decisions
@@ -202,8 +201,9 @@ public: // public interface for use by client via GAME->interface() access
 	void update();
 	void showPuzzleMap() override;
 	void viewWorldMap() override;
+	void showJournal();
 	void showQuestLog() override;
-	void showScenarioEventJournal() override;
+	void showScenarioEventLog() override;
 	void scenarioEventJournalChanged() override;
 	bool hasDisplayableQuests() const;
 	bool hasScenarioEventJournalEntries() const;
@@ -215,7 +215,8 @@ public: // public interface for use by client via GAME->interface() access
 	void showHeroExchange(ObjectInstanceID hero1, ObjectInstanceID hero2);
 	void waitWhileDialog();
 	void waitForAllDialogs();
-	void openTownWindow(const CGTownInstance * town); //shows townscreen
+	void openTownWindow(const CGTownInstance * town); //shows townscreen, and visits town by heroes inside
+	void visitTown(const CGTownInstance * town); //visits town by own heroes that are already inside
 	void openHeroWindow(const CGHeroInstance * hero); //shows hero window with given hero
 
 	void showInfoDialog(const std::string &text, std::shared_ptr<CComponent> component);
@@ -228,7 +229,6 @@ public: // public interface for use by client via GAME->interface() access
 	void tryDigging(const CGHeroInstance *h);
 	void showShipyardDialogOrProblemPopup(const IShipyard *obj); //obj may be town or shipyard;
 	void proposeLoadingGame();
-	bool checkQuickLoadingGame(bool verbose = false);
 	void proposeQuickLoadingGame();
 	void quickSaveGame();
 	void performAutosave();
@@ -266,6 +266,7 @@ private:
 		};
 	};
 
+	void showTownWindow(const CGTownInstance * town);
 	void heroKilled(const CGHeroInstance* hero);
 	void closeActiveLevelUpDialog();
 	void queueLevelUpDialog(QuestionID questionID, bool moreLevelsFollow, std::function<void()> showCallback);

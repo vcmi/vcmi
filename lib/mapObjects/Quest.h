@@ -121,6 +121,8 @@ public:
 			h & legacyQuestInstanceID;
 		}
 		h & isCompleted;
+		if(h.hasFeature(Handler::Version::REPEATABLE_QUESTS))
+			h & repeatedQuest; // older saves lost it, so their repeatable quests turn one-time
 		h & activeForPlayers;
 		h & lastDay;
 		h & textOption;
@@ -240,6 +242,7 @@ public:
 
 	void getVisitText(MetaString & text, std::vector<Component> & components, bool FirstVisit, const CGHeroInstance * h = nullptr) const;
 
+	MetaString getObjectName() const override;
 	MetaString getHoverText(PlayerColor player) const override;
 	MetaString getHoverText(const CGHeroInstance * hero) const override;
 	MetaString getPopupText(PlayerColor player) const override;
@@ -250,6 +253,8 @@ public:
 
 	/// Remembers the name and portrait of the hero a "be a specific hero" mission asks for, as placed on the map
 	void resolveRequiredHero(const CMap & map);
+	/// Sets up the quest of a border guard or gate loaded from a pre-QUEST_REWORK save
+	void restoreLegacyKeyGuardQuest();
 
 	template <typename Handler> void serialize(Handler & h)
 	{
@@ -266,6 +271,9 @@ public:
 			quests.resize(1);
 			h & quests[0];
 			currentQuestIndex = 0;
+			// legacy saves kept the reward only in the object configuration
+			if(quests[0] && !configuration.info.empty())
+				quests[0]->reward = configuration.info.back();
 		}
 	}
 protected:
@@ -296,6 +304,8 @@ protected:
 	/// Object name / seer header followed by the active quest's rollover; onHover
 	/// picks the short hover variant, otherwise the longer description variant.
 	MetaString buildText(PlayerColor player, bool onHover) const;
+	/// Border guard or gate of a keymaster colour, whose quest comes from its object type
+	bool isKeyGuard() const;
 	/// Fills the visit and completion texts the map left empty with the defaults of the quest's mission kind.
 	static void defineDefaultTexts(Quest & quest);
 	/// H3M-shaped JSON layout: a single "quest" struct and no separate reward. Used by
@@ -374,23 +384,21 @@ protected:
 };
 
 /// Reads the pre-QUEST_REWORK CGBorderGuard/CGBorderGate byte layout
-/// (a Quest pointer followed by the CGObjectInstance base) into a quest source,
-/// synthesising the requiredKeys limiter from the object's colour subID.
+/// (a Quest pointer followed by the CGObjectInstance base) into a quest source
+/// and rebuilds its quest from the object type.
 template<typename Handler>
 void loadLegacyBorderGuard(Handler & h, QuestSource & object)
 {
-	std::shared_ptr<Quest> quest;
-	h & quest;
+	std::shared_ptr<Quest> legacyQuest; // always empty, 1.7 border guards kept all their logic in code
+	h & legacyQuest;
 	h & static_cast<CGObjectInstance&>(object);
-	Quest & dst = object.addQuest();
-	dst = *quest;
-	dst.mission.requiredKeys.push_back(object.subID);
+	object.restoreLegacyKeyGuardQuest();
 }
 
 /// Key/toll gate: stays in place, passable for a player once its limiter is met
 /// (border gates require the matching keymaster key). A gate without any quest always stands open,
 /// one whose quest expired or is not offered on this difficulty never opens.
-class QuestGate : public QuestSource
+class DLL_LINKAGE QuestGate : public QuestSource
 {
 public:
 	using QuestSource::QuestSource;

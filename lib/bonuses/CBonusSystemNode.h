@@ -55,8 +55,6 @@ private:
 	mutable int32_t cachedLast;
 	std::atomic<int32_t> nodeChanged;
 
-	void invalidateChildrenNodes(int32_t changeCounter);
-
 	// Setting a value to cachingStr before getting any bonuses caches the result for later requests.
 	// This string needs to be unique, that's why it has to be set in the following manner:
 	// [property key]_[value] => only for selector
@@ -87,6 +85,7 @@ private:
 protected:
 	bool isIndependentNode() const; //node is independent when it has no parents nor children
 	void exportBonuses();
+	virtual void invalidateChildrenNodes(int32_t changeCounter);
 
 public:
 	explicit CBonusSystemNode(BonusNodeType nodeType, bool isHypotetic);

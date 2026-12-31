@@ -65,11 +65,24 @@ CGPath::ELayer CGPath::endLayer() const
 	return nodes[0].layer;
 }
 
+// calloc implicitly creates the nodes, which is only valid for such types. All-zero node has
+// generation 0, which is never current, so it is treated as not yet reached
+static_assert(std::is_trivially_copyable_v<CGPathNode> && std::is_trivially_destructible_v<CGPathNode>);
+
 CPathsInfo::CPathsInfo(const int3 & Sizes, const CGHeroInstance * hero_)
-	: sizes(Sizes), hero(hero_)
+	: hero(hero_), sizes(Sizes)
 {
-	nodes.resize(boost::extents[ELayer::NUM_LAYERS][sizes.z][sizes.x][sizes.y]);
+	allocateNodes();
 	heroBonusTreeVersion = hero->getTreeVersion();
+}
+
+void CPathsInfo::allocateNodes()
+{
+	const size_t count = static_cast<size_t>(ELayer::NUM_LAYERS) * sizes.z * sizes.x * sizes.y;
+
+	nodes.reset(static_cast<CGPathNode *>(std::calloc(count, sizeof(CGPathNode))));
+	if(!nodes)
+		throw std::bad_alloc();
 }
 
 CPathsInfo::~CPathsInfo() = default;
@@ -83,11 +96,11 @@ void CPathsInfo::prepareForReuse(const CGHeroInstance * hero_)
 void CPathsInfo::beginSearch()
 {
 	++currentGeneration;
-	if(currentGeneration != 0)
+	if(currentGeneration != CGPathNode::GENERATION_LIMIT)
 		return;
 
-	for(auto * node = nodes.data(); node != nodes.data() + nodes.num_elements(); ++node)
-		node->generation = 0;
+	// fresh memory instead of clearing every node, which would make all pages resident
+	allocateNodes();
 	currentGeneration = 1;
 }
 
@@ -141,7 +154,7 @@ void PathNodeInfo::setNode(const IGameInfoCallback & gameInfo, CGPathNode * n)
 		assert(node->coord.isValid());
 
 		coord = node->coord;
-		tile = gameInfo.getTile(coord);
+		tile = gameInfo.getTileUnchecked(coord);
 		nodeObject = nullptr;
 		nodeHero = nullptr;
 
@@ -207,6 +220,8 @@ bool CDestinationNodeInfo::isBetterWay() const
 {
 	if(node->turns == 0xff) //we haven't been here before
 		return true;
-	else
-		return cost < node->getCost(); //this route is faster
+
+	// Routes that use up all movement points of a turn cost the same regardless of their length.
+	// Rounding errors must not replace the straight route, which is found first, with a detour.
+	return cost < node->getCost() && !vstd::isAlmostEqual(cost, node->getCost());
 }

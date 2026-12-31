@@ -37,6 +37,9 @@ public:
 	/// updates framerate calculations and executes sleep to maintain target frame rate
 	void framerateDelay();
 
+	/// Marks a frame that was not rendered, so its time is not passed to animations
+	void skipFrame();
+
 	/// returns duration of last frame in seconds
 	ui32 getElapsedMilliseconds() const;
 

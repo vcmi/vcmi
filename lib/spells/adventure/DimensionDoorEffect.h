@@ -12,6 +12,8 @@
 
 #include "AdventureSpellEffect.h"
 
+struct TerrainTile;
+
 class DimensionDoorEffect final : public AdventureSpellRangedEffect
 {
 	std::string cursor;
@@ -29,8 +31,13 @@ public:
 	bool doesWaterLandFailureTakePoints() const;
 	bool doesExposeFogOfWar() const;
 	bool isValidTargetFrom(const IGameInfoCallback * cb, const spells::Caster * caster, const int3 & source, const int3 & destination) const final;
+	/// Whether a hero can teleport between these tiles, not counting the range and the fog of war
+	bool canLandOn(const TerrainTile & source, const TerrainTile & destination) const;
 
 private:
+	/// Whether the hero can stand on the destination tile after teleport, by the rule that applies to any movement of the hero
+	static bool canHeroStandOn(const CGHeroInstance * hero, const TerrainTile & destination);
+
 	bool canBeCastImpl(spells::Problem & problem, const IGameInfoCallback * cb, const spells::Caster * caster) const final;
 	bool canBeCastAtImpl(spells::Problem & problem, const IGameInfoCallback * cb, const spells::Caster * caster, const int3 & pos) const final;
 	ESpellCastResult applyAdventureEffects(SpellCastEnvironment * env, const AdventureSpellCastParameters & parameters) const final;

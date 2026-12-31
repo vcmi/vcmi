@@ -165,10 +165,10 @@ int MapTileStorage::groupCount(size_t fileIndex, size_t rotationIndex, size_t im
 }
 
 MapRendererTerrain::MapRendererTerrain()
-	: storage(LIBRARY->terrainTypeHandler->objects.size())
+	: storage(LIBRARY->terrainTypeHandler->size())
 {
 	logGlobal->debug("Loading map terrains");
-	for(const auto & terrain : LIBRARY->terrainTypeHandler->objects)
+	for(const auto & terrain : LIBRARY->terrainTypeHandler->getObjects())
 		storage.load(terrain->getIndex(), AnimationPath::builtin(terrain->tilesFilename.getName() + (terrain->paletteAnimation.size() ? "_Shifted": "")), EImageBlitMode::OPAQUE);
 	logGlobal->debug("Done loading map terrains");
 }
@@ -204,10 +204,10 @@ uint8_t MapRendererTerrain::checksum(IMapRendererContext & context, const int3 &
 }
 
 MapRendererRiver::MapRendererRiver()
-	: storage(LIBRARY->riverTypeHandler->objects.size())
+	: storage(LIBRARY->riverTypeHandler->size())
 {
 	logGlobal->debug("Loading map rivers");
-	for(const auto & river : LIBRARY->riverTypeHandler->objects)
+	for(const auto & river : LIBRARY->riverTypeHandler->getObjects())
 		storage.load(river->getIndex(), AnimationPath::builtin(river->tilesFilename.getName() + (river->paletteAnimation.size() ? "_Shifted": "")), EImageBlitMode::COLORKEY);
 	logGlobal->debug("Done loading map rivers");
 }
@@ -239,10 +239,10 @@ uint8_t MapRendererRiver::checksum(IMapRendererContext & context, const int3 & c
 }
 
 MapRendererRoad::MapRendererRoad()
-	: storage(LIBRARY->roadTypeHandler->objects.size())
+	: storage(LIBRARY->roadTypeHandler->size())
 {
 	logGlobal->debug("Loading map roads");
-	for(const auto & road : LIBRARY->roadTypeHandler->objects)
+	for(const auto & road : LIBRARY->roadTypeHandler->getObjects())
 		storage.load(road->getIndex(), road->tilesFilename, EImageBlitMode::COLORKEY);
 	logGlobal->debug("Done loading map roads");
 }
@@ -346,7 +346,7 @@ uint8_t MapRendererBorder::checksum(IMapRendererContext & context, const int3 & 
 MapRendererFow::MapRendererFow()
 {
 	fogOfWarFullHide = ENGINE->renderHandler().loadAnimation(AnimationPath::builtin("TSHRC"), EImageBlitMode::OPAQUE);
-	fogOfWarPartialHide = ENGINE->renderHandler().loadAnimation(AnimationPath::builtin("TSHRE"), EImageBlitMode::SIMPLE);
+	fogOfWarPartialHide = ENGINE->renderHandler().loadAnimation(AnimationPath::builtin("TSHRE"), EImageBlitMode::COLORKEY);
 
 	static const std::vector<int> rotations = {22, 15, 2, 13, 12, 16, 28, 17, 20, 19, 7, 24, 26, 25, 30, 32, 27};
 
@@ -422,9 +422,8 @@ std::shared_ptr<CAnimation> MapRendererObjects::getBodyAnimation(const CGObjectI
 
 	bool generateMovementGroups = (info->id == Obj::BOAT) || (info->id == Obj::HERO);
 
-	EImageBlitMode mode = EImageBlitMode::WITH_SHADOW;
-	if(objectIsSplitIntoLayers(obj))
-		mode = objectIsFlaggable(obj) ? EImageBlitMode::ONLY_BODY_HIDE_FLAG_COLOR : EImageBlitMode::ONLY_BODY_IGNORE_OVERLAY;
+	// objects that can not be owned, e.g. decorations that reuse image of a dwelling, do not show the flag at all
+	EImageBlitMode mode = objectIsSplitIntoLayers(obj) ? EImageBlitMode::ONLY_BODY : EImageBlitMode::WITH_SHADOW;
 
 	// Boat appearance files only contain single, unanimated image
 	// proper boat animations are actually in different file
@@ -442,7 +441,7 @@ std::shared_ptr<CAnimation> MapRendererObjects::getShadowAnimation(const CGObjec
 	if(!objectIsSplitIntoLayers(obj) || info->animationFile.empty())
 		return nullptr;
 
-	return getAnimation(info->animationFile, false, objectIsFlaggable(obj) ? EImageBlitMode::ONLY_SHADOW_HIDE_FLAG_COLOR : EImageBlitMode::ONLY_SHADOW_HIDE_SELECTION);
+	return getAnimation(info->animationFile, false, EImageBlitMode::ONLY_SHADOW);
 }
 
 std::shared_ptr<CAnimation> MapRendererObjects::getColorOverlayAnimation(const CGObjectInstance * obj)
@@ -452,7 +451,7 @@ std::shared_ptr<CAnimation> MapRendererObjects::getColorOverlayAnimation(const C
 	if(!objectIsSplitIntoLayers(obj) || !objectIsFlaggable(obj) || info->animationFile.empty())
 		return nullptr;
 
-	return getAnimation(info->animationFile, false, EImageBlitMode::ONLY_FLAG_COLOR);
+	return getAnimation(info->animationFile, false, EImageBlitMode::ONLY_OVERLAY);
 }
 
 std::shared_ptr<CAnimation> MapRendererObjects::getAnimation(const AnimationPath & filename, bool generateMovementGroups, EImageBlitMode mode)
@@ -486,7 +485,7 @@ std::shared_ptr<IImage> MapRendererObjects::getImage(const ImagePath & filename)
 	if(it != images.end())
 		return it->second;
 
-	auto ret = ENGINE->renderHandler().loadImage(filename, EImageBlitMode::SIMPLE);
+	auto ret = ENGINE->renderHandler().loadImage(filename, EImageBlitMode::WITH_SHADOW);
 	images[filename] = ret;
 
 	return ret;
@@ -542,7 +541,7 @@ std::shared_ptr<IImage> MapRendererObjects::getImageToRender(const IMapRendererC
 	if(attackerPos != -1)
 	{
 		const auto * creature = dynamic_cast<const CArmedInstance *>(obj);
-		auto const & creatureType = LIBRARY->creh->objects[creature->appearance->subid];
+		auto const & creatureType = (*LIBRARY->creh)[creature->appearance->subid];
 		auto dir = std::vector<int>({1, 2, 7, 8});
 		ImagePath imgPath = std::count(dir.begin(), dir.end(), attackerPos) ? creatureType->mapAttackFromRight : creatureType->mapAttackFromLeft;
 		if(!imgPath.empty())
@@ -554,7 +553,7 @@ std::shared_ptr<IImage> MapRendererObjects::getImageToRender(const IMapRendererC
 	return animation->getImage(frameIndex, groupIndex);
 }
 
-void MapRendererObjects::renderImage(IMapRendererContext & context, Canvas & target, const int3 & coordinates, const CGObjectInstance * object, const std::shared_ptr<IImage>& image, double transparencyFactor, bool applyOwnerColor)
+void MapRendererObjects::renderImage(IMapRendererContext & context, Canvas & target, const int3 & coordinates, const CGObjectInstance * object, const std::shared_ptr<IImage>& image, double transparencyFactor, const Point & imageOffset)
 {
 	if(!image)
 		return;
@@ -565,16 +564,15 @@ void MapRendererObjects::renderImage(IMapRendererContext & context, Canvas & tar
 		return;
 
 	image->setAlpha(transparency);
-	if (applyOwnerColor && object->ID != Obj::HERO) // heroes use separate image with flag instead of player-colored palette
-	{
-		if (object->getOwner().isValidPlayer())
-			image->setOverlayColor(graphics->playerColors[object->getOwner().getNum()]);
 
-		if (object->getOwner() == PlayerColor::NEUTRAL)
-			image->setOverlayColor(graphics->neutralColor);
-	}
+	// only affects image of the player color layer
+	if (object->getOwner().isValidPlayer())
+		image->setOverlayColor(graphics->playerColors[object->getOwner().getNum()]);
 
-	Point offsetPixels = context.objectImageOffset(object->id, coordinates);
+	if (object->getOwner() == PlayerColor::NEUTRAL)
+		image->setOverlayColor(graphics->neutralColor);
+
+	Point offsetPixels = context.objectImageOffset(object->id, coordinates) + imageOffset;
 
 	if ( offsetPixels.x < image->dimensions().x && offsetPixels.y < image->dimensions().y)
 	{
@@ -585,7 +583,7 @@ void MapRendererObjects::renderImage(IMapRendererContext & context, Canvas & tar
 
 void MapRendererObjects::renderShadow(IMapRendererContext & context, Canvas & target, const int3 & coordinates, const CGObjectInstance * object)
 {
-	renderImage(context, target, coordinates, object, getObjectImages(context, object)[LAYER_SHADOW], 1.0, false);
+	renderImage(context, target, coordinates, object, getObjectImages(context, object)[LAYER_SHADOW]);
 }
 
 void MapRendererObjects::renderObject(IMapRendererContext & context, Canvas & target, const int3 & coordinates, const CGObjectInstance * instance, double transparencyFactor)
@@ -593,11 +591,8 @@ void MapRendererObjects::renderObject(IMapRendererContext & context, Canvas & ta
 	// only the images are shared across tiles - transparency and offset stay per-tile
 	const auto & images = getObjectImages(context, instance);
 
-	// player color is a layer of its own for flaggable objects, otherwise it is part of the body image
-	renderImage(context, target, coordinates, instance, images[LAYER_BODY], transparencyFactor, images[LAYER_COLOR_OVERLAY] == nullptr);
-
-	for(auto layer : {LAYER_COLOR_OVERLAY, LAYER_FLAG, LAYER_OVERLAY})
-		renderImage(context, target, coordinates, instance, images[layer], transparencyFactor);
+	for(auto layer : {LAYER_BODY, LAYER_COLOR_OVERLAY, LAYER_FLAG, LAYER_OVERLAY})
+		renderImage(context, target, coordinates, instance, images[layer], transparencyFactor, layer == LAYER_FLAG ? context.objectFlagOffset(instance->id) : Point());
 }
 
 void MapRendererObjects::renderGround(IMapRendererContext & context, Canvas & target, const int3 & coordinates)
@@ -616,8 +611,8 @@ void MapRendererObjects::renderGround(IMapRendererContext & context, Canvas & ta
 
 void MapRendererObjects::renderTile(IMapRendererContext & context, Canvas & target, const int3 & coordinates)
 {
-	const CGObjectInstance * activeHero = nullptr;
-	bool activeHeroCovered = false;
+	const CGObjectInstance * topObject = nullptr;
+	bool topObjectCovered = false;
 
 	MapObjectDrawOrder::drawTile(context.getObjects(coordinates), coordinates,
 		[&](ObjectInstanceID objectID)
@@ -640,18 +635,18 @@ void MapRendererObjects::renderTile(IMapRendererContext & context, Canvas & targ
 		},
 		[&](const CGObjectInstance * object)
 		{
-			if(context.isActiveHero(object))
-				activeHero = object;
-			else if(activeHero)
-				activeHeroCovered = true;
+			if(context.isObjectOnTop(object))
+				topObject = object;
+			else if(topObject)
+				topObjectCovered = true;
 
 			renderObject(context, target, coordinates, object);
 		});
 
-	// Like H3, draw the active hero a second time on top of the objects that cover him,
-	// so he stays visible behind obstacles - e.g. a town, or anything he flies over
-	if(activeHeroCovered)
-		renderObject(context, target, coordinates, activeHero, activeHeroTransparency);
+	// Preserve H3 rendering by redrawing a covered active hero translucently above obstacles.
+	// Objects that fly above obstacles use the same second pass, but remain fully opaque.
+	if(topObjectCovered)
+		renderObject(context, target, coordinates, topObject, context.isActiveHero(topObject) ? activeHeroTransparency : 1.0);
 }
 
 void MapRendererObjects::prepareFrame()
@@ -822,7 +817,7 @@ uint8_t MapRendererOverlay::checksum(IMapRendererContext & context, const int3 &
 }
 
 MapRendererPath::MapRendererPath()
-	: pathNodes(ENGINE->renderHandler().loadAnimation(AnimationPath::builtin("ADAG"), EImageBlitMode::SIMPLE))
+	: pathNodes(ENGINE->renderHandler().loadAnimation(AnimationPath::builtin("ADAG"), EImageBlitMode::COLORKEY))
 {
 }
 

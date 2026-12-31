@@ -40,7 +40,7 @@ AbilitiesWidget::~AbilitiesWidget()
 
 void AbilitiesWidget::loadData()
 {
-	for(const auto & objectPtr : LIBRARY->skillh->objects)
+	for(const auto & objectPtr : LIBRARY->skillh->getObjects())
 	{
 		auto * item = new QListWidgetItem(QString::fromStdString(objectPtr->getNameTranslated()));
 		int skillId = objectPtr->getIndex();
@@ -67,9 +67,11 @@ void AbilitiesWidget::prepareDisplay()
 		{
 			auto * item = ui->skills->item(i);
 			int skillId = item->data(Qt::UserRole).toInt();
-			bool isAllowed = controller.getMapUniquePtr()->allowedAbilities.contains(skillId);
-				item->setFlags(isAllowed ? Qt::ItemIsEnabled | Qt::ItemIsUserCheckable : Qt::NoItemFlags);
-				item->setCheckState(isAllowed && presetAbilities.contains(skillId) ? Qt::Checked : Qt::Unchecked);
+			bool isPreset = presetAbilities.contains(skillId);
+			// a skill the hut already teaches stays selectable even if the map bans it, as H3 maps allow it
+			bool isAllowed = isPreset || controller.getMapUniquePtr()->allowedAbilities.contains(skillId);
+			item->setFlags(isAllowed ? Qt::ItemIsEnabled | Qt::ItemIsUserCheckable : Qt::NoItemFlags);
+			item->setCheckState(isPreset ? Qt::Checked : Qt::Unchecked);
 		}
 	}
 	else
@@ -105,14 +107,22 @@ void AbilitiesWidget::commitChanges()
 	}
 
 	JsonNode paNode;
-	JsonVector anyOfList;
-	for(const auto & skill : presetAbilities)
+	// a single skill is stored as plain name, which overrides map bans, same as the H3M loader does
+	if(presetAbilities.size() == 1)
 	{
-		JsonNode entry;
-		entry.String() = LIBRARY->skills()->getById(skill)->getJsonKey();
-		anyOfList.push_back(entry);
+		paNode.String() = LIBRARY->skills()->getById(*presetAbilities.begin())->getJsonKey();
 	}
-	paNode["anyOf"].Vector() = anyOfList;
+	else
+	{
+		JsonVector anyOfList;
+		for(const auto & skill : presetAbilities)
+		{
+			JsonNode entry;
+			entry.String() = LIBRARY->skills()->getById(skill)->getJsonKey();
+			anyOfList.push_back(entry);
+		}
+		paNode["anyOf"].Vector() = anyOfList;
+	}
 
 	paNode.setModScope(ModScope::scopeGame()); // list may include skills from all mods
 	hut.configuration.presetVariable(V_CATEGORY, V_NAME, paNode);
@@ -129,7 +139,7 @@ std::set<SecondarySkill> AbilitiesWidget::getPresetAbilities()
 
 std::set<SecondarySkill> AbilitiesWidget::getDefaultAbilities()
 {
-	std::unique_ptr<IObjectInfo> objectInfo = LIBRARY->objtypeh->getHandlerFor(hut.ID, hut.subID)->getObjectInfo();
+	std::unique_ptr<IObjectInfo> objectInfo = LIBRARY->objtypeh->getHandlerFor(hut.ID, hut.subID).getObjectInfo();
 	JsonNode defaultParameters = static_cast<Rewardable::Info *>(objectInfo.get())->getParameters()["variables"][V_CATEGORY][V_NAME];
 	if(defaultParameters.isNull())
 		return controller.getMapUniquePtr()->allowedAbilities;

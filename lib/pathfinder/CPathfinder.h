@@ -46,7 +46,16 @@ private:
 
 	std::shared_ptr<PathfinderConfig> config;
 
-	boost::heap::fibonacci_heap<CGPathNode *, boost::heap::compare<NodeComparer<CGPathNode>> > pq;
+	struct QueueEntry
+	{
+		float cost; ///< cost of the node when it was queued
+		CGPathNode * node;
+
+		bool operator<(const QueueEntry & other) const { return cost > other.cost; } // cheapest on top
+	};
+
+	/// A node gets a new entry whenever its cost changes, entries with outdated cost are skipped when taken
+	std::priority_queue<QueueEntry> pq;
 
 	PathNodeInfo source; //current (source) path node -> we took it from the queue
 	CDestinationNodeInfo destination; //destination node -> it's a neighbour of source that we consider
@@ -58,10 +67,9 @@ private:
 
 	void initializeGraph();
 
-	inline
+	/// Puts node into the queue, or moves it to its current cost if it is already there
 	void push(CGPathNode * node);
-
-	inline
+	/// Takes the cheapest node from the queue, or nullptr if the queue is empty
 	CGPathNode * topAndPop();
 };
 
@@ -102,7 +110,8 @@ public:
 
 	TeleporterTilesVector getCastleGates(const PathNodeInfo & source) const;
 	bool isAllowedTeleportEntrance(const CGTeleport * obj) const;
-	TeleporterTilesVector getAllowedTeleportChannelExits(const TeleportChannelID & channelID) const;
+	/// Exit tiles of the entrance channel, except tiles of the entrance itself - teleport never leads back into the entered object
+	TeleporterTilesVector getAllowedTeleportChannelExits(const CGTeleport * entrance) const;
 	bool addTeleportTwoWay(const CGTeleport * obj) const;
 	bool addTeleportOneWay(const CGTeleport * obj) const;
 	bool addTeleportOneWayRandom(const CGTeleport * obj) const;
@@ -133,7 +142,7 @@ public:
 		const int remainingMovePoints = -1,
 		const bool checkLast = true) const;
 
-	int movementPointsAfterEmbark(int movement, int basicCost, bool disembark) const;
+	int movementPointsAfterEmbark(int movement, int basicCost, EPathfindingLayer sourceLayer, EPathfindingLayer destinationLayer) const;
 	bool passOneTurnLimitCheck(const PathNodeInfo & source) const;
 
 	int getGuardiansCount(int3 tile) const;

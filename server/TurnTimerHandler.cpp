@@ -111,21 +111,13 @@ void TurnTimerHandler::update(int waitTimeMs)
 
 	for(PlayerColor player(0); player < PlayerColor::PLAYER_LIMIT; ++player)
 	{
+		if(!gameHandler.gameInfo().tryGetPlayerState(player))
+			continue;
+
 		if(gameHandler.gameState().isPlayerMakingTurn(player))
 			onPlayerMakingTurn(player, waitTimeMs);
 		
-		int movementPoints = 0;
-		int movementPointsLimit = 0;
-		for(auto & hero : gameHandler.gameState().getHeroes(player))
-		{
-			movementPoints += hero->movementPointsRemaining();
-			movementPointsLimit += hero->movementPointsLimit();
-		}
-		if(movementPointsLimit)
-			// limit to 100 - ignore overflow conditions: if hero unequips boots of speed or visits rally flag he will end up with movement points over 100%
-			timers[player].remainingMovementPointsPercent = std::min(100, (movementPoints * 100) / movementPointsLimit);
-		else
-			timers[player].remainingMovementPointsPercent = 0;
+		timers[player].remainingMovementPointsPercent = gameHandler.gameState().getRemainingMovementPercent(player);
 	}
 
 	// create copy for iterations - battle might end during onBattleLoop call
@@ -181,9 +173,12 @@ void TurnTimerHandler::onPlayerMakingTurn(PlayerColor player, int waitTime)
 
 bool TurnTimerHandler::isPvpBattle(const BattleID & battleID) const
 {
-	const auto & gs = gameHandler.gameState();
-	auto attacker = gs.getBattle(battleID)->getSidePlayer(BattleSide::ATTACKER);
-	auto defender = gs.getBattle(battleID)->getSidePlayer(BattleSide::DEFENDER);
+	const auto * battle = gameHandler.gameState().getBattle(battleID);
+	return isPvpBattle(battle->getSidePlayer(BattleSide::ATTACKER), battle->getSidePlayer(BattleSide::DEFENDER));
+}
+
+bool TurnTimerHandler::isPvpBattle(PlayerColor attacker, PlayerColor defender) const
+{
 	if(attacker.isValidPlayer() && defender.isValidPlayer())
 	{
 		const auto * attackerState = gameHandler.gameInfo().tryGetPlayerState(attacker);
@@ -194,17 +189,13 @@ bool TurnTimerHandler::isPvpBattle(const BattleID & battleID) const
 	return false;
 }
 
-void TurnTimerHandler::onBattleStart(const BattleID & battleID)
+void TurnTimerHandler::onBattleStart(PlayerColor attacker, PlayerColor defender)
 {
-	const auto & gs = gameHandler.gameState();
 	const auto * si = gameHandler.gameInfo().getStartInfo();
 	if(!si)
 		return;
 
-	auto attacker = gs.getBattle(battleID)->getSidePlayer(BattleSide::ATTACKER);
-	auto defender = gs.getBattle(battleID)->getSidePlayer(BattleSide::DEFENDER);
-	
-	bool pvpBattle = isPvpBattle(battleID);
+	bool pvpBattle = isPvpBattle(attacker, defender);
 	
 	for(auto i : {attacker, defender})
 	{
@@ -332,7 +323,7 @@ void TurnTimerHandler::onBattleLoop(const BattleID & battleID, int waitTime)
 
 		if(isPvpBattle(battleID))
 		{
-			BattleAction doNothing = isTactisPhase ? BattleAction::makeEndOFTacticPhase(side) : BattleAction::makeDefend(stack);
+			BattleAction doNothing = isTactisPhase ? BattleAction::makeEndTacticsPhase(side) : BattleAction::makeDefend(stack);
 			gameHandler.battles->makePlayerBattleAction(battleID, player, doNothing);
 		}
 		else

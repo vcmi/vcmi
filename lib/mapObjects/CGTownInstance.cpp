@@ -13,6 +13,7 @@
 
 #include "TownBuildingInstance.h"
 
+#include "../GameLibrary.h"
 #include "../IGameSettings.h"
 #include "../bonuses/Bonus.h"
 #include "../battle/IBattleInfoCallback.h"
@@ -24,6 +25,7 @@
 #include "../gameState/UpgradeInfo.h"
 #include "../mapping/CCastleEvent.h"
 #include "../mapping/CMap.h"
+#include "../mapObjectConstructors/CommonConstructors.h"
 #include "../CPlayerState.h"
 #include "../StartInfo.h"
 #include "../TerrainHandler.h"
@@ -336,14 +338,23 @@ void CGTownInstance::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroIn
 	else
 	{
 		assert(h->visitablePos() == this->visitablePos());
+		const bool isArriving = getVisitingHero() != h && getGarrisonHero() != h;
 		gameEvents.heroVisitCastle(this, h);
 		if(h->getCommander() && !h->getCommander()->alive)
 		{
+			const auto & resurrectionPrice = LIBRARY->creh->getCommanderResurrectionPrice(h->getCommander()->getCreature());
+			if(!cb->getPlayerState(h->getOwner())->resources.canAfford(resurrectionPrice))
+			{
+				// visit repeats whenever town screen is opened
+				if(isArriving)
+					showCommanderResurrectionUnaffordable(gameEvents, h);
+				return;
+			}
+
 			BlockingDialog dialog(true, false);
 			dialog.player = h->tempOwner;
 			dialog.text.appendTextID("vcmi.commander.resurrectionOffer");
 			dialog.components.emplace_back(ComponentType::CREATURE, h->getCommander()->getId(), h->getCommander()->getCount());
-			const auto & resurrectionPrice = LIBRARY->creh->getCommanderResurrectionPrice(h->getCommander()->getCreature());
 			for(const auto & resource : LIBRARY->resourceTypeHandler->getAllObjects())
 			{
 				if(resurrectionPrice[resource] > 0)
@@ -354,6 +365,14 @@ void CGTownInstance::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroIn
 	}
 }
 
+void CGTownInstance::showCommanderResurrectionUnaffordable(IGameEventCallback & gameEvents, const CGHeroInstance * hero) const
+{
+	InfoWindow dialog;
+	dialog.player = hero->tempOwner;
+	dialog.text.appendTextID("vcmi.commander.insufficientResources");
+	gameEvents.showInfoDialog(&dialog);
+}
+
 void CGTownInstance::blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance * hero, int32_t answer, const JsonNode & visitState) const
 {
 	if(!answer || !hero->getCommander() || hero->getCommander()->alive)
@@ -362,10 +381,7 @@ void CGTownInstance::blockingDialogAnswered(IGameEventCallback & gameEvents, con
 	const auto & resurrectionPrice = LIBRARY->creh->getCommanderResurrectionPrice(hero->getCommander()->getCreature());
 	if(!cb->getPlayerState(hero->tempOwner)->resources.canAfford(resurrectionPrice))
 	{
-		InfoWindow dialog;
-		dialog.player = hero->tempOwner;
-		dialog.text.appendTextID("vcmi.commander.insufficientResources");
-		gameEvents.showInfoDialog(&dialog);
+		showCommanderResurrectionUnaffordable(gameEvents, hero);
 		return;
 	}
 
@@ -398,7 +414,7 @@ MetaString CGTownInstance::getObjectName() const
 
 	MetaString result = MetaString::createFromTextID(getNameTextID());
 	result.appendRawString(", ");
-	result.appendTextID(getTown()->faction->getNameTextID());
+	result.appendTextID(getTown()->getFaction()->getNameTextID());
 	return result;
 }
 
@@ -651,7 +667,22 @@ void CGTownInstance::clearArmy(IGameEventCallback & gameEvents) const
 
 BoatId CGTownInstance::getBoatType() const
 {
-	return getTown()->faction->boatType;
+	return getTown()->getFaction()->boatType;
+}
+
+std::string CGTownInstance::getShipyardDialogTitleTextID() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardDialogTitleTextID();
+}
+
+std::string CGTownInstance::getShipyardBuildButtonTooltipTextID() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardBuildButtonTooltipTextID();
+}
+
+std::string CGTownInstance::getShipyardCancelButtonTooltipTextID() const
+{
+	return dynamic_cast<const BoatInstanceConstructor &>(LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, getBoatType())).getShipyardCancelButtonTooltipTextID();
 }
 
 int CGTownInstance::getMarketEfficiency() const
@@ -710,7 +741,7 @@ void CGTownInstance::updateAppearance()
 
 	auto terrain = tile->getTerrainID();
 	//FIXME: not the best way to do this
-	auto app = getObjectHandler()->getOverride(terrain, this);
+	auto app = getObjectHandler().getOverride(terrain, this);
 	if (app)
 		appearance = app;
 }
@@ -813,6 +844,16 @@ void CGTownInstance::setGarrisonedHero(CGHeroInstance *h)
 	updateMoraleBonusFromArmy(); //avoid giving morale bonus for same army twice
 }
 
+std::vector<const CGHeroInstance *> CGTownInstance::getHeroesInside() const
+{
+	// garrison hero first - consistent with original H3 Mana Vortex and Battle Scholar Academy levelup windows order
+	std::vector<const CGHeroInstance *> result;
+	for(const auto * hero : {getGarrisonHero(), getVisitingHero()})
+		if(hero)
+			result.push_back(hero);
+	return result;
+}
+
 const CGHeroInstance * CGTownInstance::getVisitingHero() const
 {
 	if (!visitingHero.hasValue())
@@ -827,6 +868,14 @@ const CGHeroInstance * CGTownInstance::getGarrisonHero() const
 		return nullptr;
 
 	return cb->getHero(garrisonHero);
+}
+
+bool CGTownInstance::canBeVisitedBy(PlayerColor player, BuildingID building) const
+{
+	if(getOwner() == player)
+		return true;
+
+	return getVisitingHero() && getVisitingHero()->getOwner() == player && rewardableBuildings.count(building);
 }
 
 bool CGTownInstance::armedGarrison() const
@@ -1072,37 +1121,29 @@ void CGTownInstance::serializeJsonOptions(JsonSerializeFormat & handler)
 
 		if(handler.saving)
 		{
-			bool customBuildings = false;
-
+			bool hasDefault = vstd::contains(builtBuildings, BuildingID::DEFAULT);
 			bool hasFort = false;
 
 			for(const BuildingID & id : forbiddenBuildings)
-			{
 				buildingsLIC.none.insert(id.getNum());
-				customBuildings = true;
-			}
 
 			for(const BuildingID & id : builtBuildings)
 			{
-				if(id == BuildingID::DEFAULT)
+				if(id == BuildingID::DEFAULT || getTown()->buildings.at(id)->mode == CBuilding::BUILD_AUTO)
 					continue;
 
-				const auto & building = getTown()->buildings.at(id);
-
-				if(building->mode == CBuilding::BUILD_AUTO)
-					continue;
-
-				if(id == BuildingID::FORT)
+				if(id == BuildingID::FORT && hasDefault)
 					hasFort = true;
-
-				buildingsLIC.all.insert(id.getNum());
-				customBuildings = true;
+				else
+					buildingsLIC.all.insert(id.getNum());
 			}
 
-			if(customBuildings)
+			// maps without "defaultBuildings" field use default buildings only if building list is empty
+			bool legacyDefault = buildingsLIC.all.empty() && buildingsLIC.none.empty();
+			if(!legacyDefault)
 				handler.serializeLIC("buildings", buildingsLIC);
-			else
-				handler.serializeBool("hasFort",hasFort);
+			handler.serializeBool("hasFort", hasFort, false);
+			handler.serializeBool("defaultBuildings", hasDefault, legacyDefault);
 		}
 		else
 		{
@@ -1110,22 +1151,24 @@ void CGTownInstance::serializeJsonOptions(JsonSerializeFormat & handler)
 
 			addBuilding(BuildingID::VILLAGE_HALL);
 
-			if(buildingsLIC.none.empty() && buildingsLIC.all.empty())
+			bool legacyDefault = buildingsLIC.all.empty() && buildingsLIC.none.empty();
+			bool hasDefault = legacyDefault;
+			handler.serializeBool("defaultBuildings", hasDefault, legacyDefault);
+
+			if(hasDefault)
 			{
 				addBuilding(BuildingID::DEFAULT);
 
 				bool hasFort = false;
-				handler.serializeBool("hasFort",hasFort);
+				handler.serializeBool("hasFort", hasFort);
 				if(hasFort)
 					addBuilding(BuildingID::FORT);
 			}
-			else
-			{
-				for(const si32 item : buildingsLIC.none)
-					forbiddenBuildings.insert(BuildingID(item));
-				for(const si32 item : buildingsLIC.all)
-					addBuilding(BuildingID(item));
-			}
+
+			for(const si32 item : buildingsLIC.none)
+				forbiddenBuildings.insert(BuildingID(item));
+			for(const si32 item : buildingsLIC.all)
+				addBuilding(BuildingID(item));
 		}
 	}
 
@@ -1158,9 +1201,9 @@ const CFaction * CGTownInstance::getFaction() const
 const CTown * CGTownInstance::getTown() const
 {
 	if(ID == Obj::RANDOM_TOWN)
-		return LIBRARY->townh->randomFaction->town.get();
+		return LIBRARY->townh->getRandomFaction()->getTown();
 
-	return getFaction()->town.get();
+	return getFaction()->getTown();
 }
 
 FactionID CGTownInstance::getFactionID() const
@@ -1170,13 +1213,13 @@ FactionID CGTownInstance::getFactionID() const
 
 bool CGTownInstance::isNativeTerrain(TerrainId terrain) const
 {
-	return getTown()->faction->isNativeTerrain(terrain);
+	return getTown()->getFaction()->isNativeTerrain(terrain);
 }
 
 TerrainId CGTownInstance::getBattleTerrain() const
 {
 	// a siege takes place on the town's native terrain; NONE falls back to the map tile terrain
-	const auto & nativeTerrains = getTown()->faction->nativeTerrains;
+	const auto & nativeTerrains = getTown()->getFaction()->nativeTerrains;
 	if(nativeTerrains.empty())
 		return TerrainId::NONE;
 
@@ -1222,7 +1265,7 @@ GrowthInfo::Entry::Entry(int subID, const BuildingID & building, int _count): co
 {
 	MetaString formatter;
 	formatter.appendRawString("%s %+d");
-	formatter.replaceTextID(FactionID(subID).toFaction()->town->buildings.at(building)->getNameTextID());
+	formatter.replaceTextID(FactionID(subID).toFaction()->getTown()->buildings.at(building)->getNameTextID());
 	formatter.replacePositiveNumber(count);
 
 	description = formatter.toString(LIBRARY->staticTexts());

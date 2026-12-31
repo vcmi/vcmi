@@ -268,9 +268,21 @@ void LuaContext::initialize()
 		scriptTable = head;
 }
 
+/// Compiles source text, refusing compiled chunks: they bypass the parser and are not verified
+static int loadSourceChunk(lua_State * L, const std::string & sourceText, const std::string & name)
+{
+	// every compiled chunk, of Lua and LuaJIT alike, starts with ESC
+	if(!sourceText.empty() && sourceText[0] == '\x1b')
+	{
+		lua_pushfstring(L, "%s: precompiled scripts are not allowed", name.c_str());
+		return LUA_ERRSYNTAX;
+	}
+	return luaL_loadbuffer(L, sourceText.c_str(), sourceText.size(), name.c_str());
+}
+
 bool LuaContext::loadLayerChunk(const std::string & sourceText, const std::string & identifier)
 {
-	return luaL_loadbuffer(L, sourceText.c_str(), sourceText.size(), identifier.c_str()) == 0;
+	return loadSourceChunk(L, sourceText, identifier) == 0;
 }
 
 void LuaContext::installChunkEnvWithBase(LuaReference & base)
@@ -299,6 +311,9 @@ std::string LuaContext::toStringRaw(int index)
 {
 	size_t len = 0;
 	const auto *raw = lua_tolstring(L, index, &len);
+	// error() may be called with nil or a table
+	if(!raw)
+		return std::string("(") + luaL_typename(L, index) + " value)";
 	return std::string(raw, len);
 }
 
@@ -380,6 +395,13 @@ int LuaContext::loadModule()
 		modulePath = temp.at(1);
 	}
 
+	// MOD COMPATIBILITY: remove after 1.8 release - path used before the release
+	if(modulePath == "combat/combatScript")
+	{
+		logMod->warn("require: module 'combat/combatScript' was renamed to 'battleEvent/battleEvent'");
+		modulePath = "battleEvent/battleEvent";
+	}
+
 	auto * loader = scope.empty() ? CResourceHandler::get() : CResourceHandler::get(scope);
 
 	ScriptPath id = ScriptPath::builtinTODO(modulePath).addPrefix("SCRIPTS/");
@@ -392,10 +414,10 @@ int LuaContext::loadModule()
 
 	auto rawData = loader->load(id)->readAll();
 	auto sourceText = std::string(reinterpret_cast<char *>(rawData.first.get()), rawData.second);
-	int ret = luaL_loadbuffer(L, sourceText.c_str(), sourceText.size(), modulePath.c_str());
+	int ret = loadSourceChunk(L, sourceText, modulePath);
 
 	if(ret)
-		return -1; // error string already on stack from luaL_loadbuffer
+		return -1; // error string already on stack
 
 	ret = lua_pcall(L, 0, 1, 0);
 

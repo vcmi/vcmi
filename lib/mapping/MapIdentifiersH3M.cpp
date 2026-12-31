@@ -20,6 +20,7 @@
 #include "../mapObjectConstructors/AObjectTypeHandler.h"
 #include "../mapObjectConstructors/CObjectClassesHandler.h"
 #include "../mapObjects/ObjectTemplate.h"
+#include "../modding/CModHandler.h"
 #include "../modding/IdentifierStorage.h"
 
 template<typename IdentifierID>
@@ -36,6 +37,8 @@ void MapIdentifiersH3M::loadMapping(const GameLibrary & library, std::map<Identi
 
 void MapIdentifiersH3M::loadMapping(const GameLibrary & library, const JsonNode & mapping)
 {
+	const auto & filesystem = library.modh->getRootFilesystem();
+
 	if (!mapping["supported"].Bool())
 		throw std::runtime_error("Unsupported map format!");
 
@@ -62,8 +65,8 @@ void MapIdentifiersH3M::loadMapping(const GameLibrary & library, const JsonNode 
 		AnimationPath h3mName = AnimationPath::builtinTODO(entryTemplate.second.String());
 		AnimationPath vcmiName = AnimationPath::builtinTODO(entryTemplate.first);
 
-		if (!CResourceHandler::get()->existsResource(vcmiName.addPrefix("SPRITES/")) &&
-		   !CResourceHandler::get()->existsResource(vcmiName.addPrefix("SPRITES/").toType<EResType::JSON>()))
+		if (!filesystem.existsResource(vcmiName.addPrefix("SPRITES/")) &&
+		   !filesystem.existsResource(vcmiName.addPrefix("SPRITES/").toType<EResType::JSON>()))
 			logMod->warn("Template animation file %s was not found!", vcmiName.getOriginalName());
 
 		mappingObjectTemplate[h3mName] = vcmiName;
@@ -75,21 +78,21 @@ void MapIdentifiersH3M::loadMapping(const GameLibrary & library, const JsonNode 
 		{
 			for (auto entryInner : entryOuter.second.Struct())
 			{
-				auto handler = library.objtypeh->getHandlerFor(*library.identifiers(), entryInner.second.getModScope(), entryOuter.first, entryInner.first);
+				auto & handler = library.objtypeh->getHandlerFor(*library.identifiers(), entryInner.second.getModScope(), entryOuter.first, entryInner.first);
 
 				auto entryValues = entryInner.second.Vector();
 				ObjectTypeIdentifier h3mID{Obj(entryValues[0].Integer()), int32_t(entryValues[1].Integer())};
-				ObjectTypeIdentifier vcmiID{Obj(handler->getIndex()), handler->getSubIndex()};
+				ObjectTypeIdentifier vcmiID{Obj(handler.getIndex()), handler.getSubIndex()};
 				mappingObjectIndex[h3mID] = vcmiID;
 			}
 		}
 		else
 		{
-			auto handler = library.objtypeh->getHandlerFor(*library.identifiers(), entryOuter.second.getModScope(), entryOuter.first, entryOuter.first);
+			auto & handler = library.objtypeh->getHandlerFor(*library.identifiers(), entryOuter.second.getModScope(), entryOuter.first, entryOuter.first);
 
 			auto entryValues = entryOuter.second.Vector();
 			ObjectTypeIdentifier h3mID{Obj(entryValues[0].Integer()), int32_t(entryValues[1].Integer())};
-			ObjectTypeIdentifier vcmiID{Obj(handler->getIndex()), handler->getSubIndex()};
+			ObjectTypeIdentifier vcmiID{Obj(handler.getIndex()), handler.getSubIndex()};
 			mappingObjectIndex[h3mID] = vcmiID;
 		}
 	}
@@ -178,7 +181,7 @@ BuildingID MapIdentifiersH3M::remapBuilding(std::optional<FactionID> owner, Buil
 
 			if (hordeLevel != -1)
 			{
-				const auto & town = owner->toFaction()->town;
+				const auto * town = owner->toFaction()->getTown();
 				if (town->hordeLvl.at(0) == hordeLevel)
 					return BuildingID::HORDE_1;
 				if (town->hordeLvl.at(1) == hordeLevel)

@@ -31,14 +31,18 @@ public:
 	bool getResult() const { return result; }
 
 	void visitLobbyQuickLoadGame(LobbyQuickLoadGame & pack) override;
+	void visitLobbyQuickLoadInfo(LobbyQuickLoadInfo & pack) override;
 	void visitLobbyClientConnected(LobbyClientConnected & pack) override;
 	void visitLobbyClientDisconnected(LobbyClientDisconnected & pack) override;
+	void visitLobbyReloadMods(LobbyReloadMods & pack) override;
 	void visitLobbyRestartGame(LobbyRestartGame & pack) override;
+	void visitLobbyNextCampaignScenario(LobbyNextCampaignScenario & pack) override;
 	void visitLobbyPrepareStartGame(LobbyPrepareStartGame & pack) override;
 	void visitLobbyStartGame(LobbyStartGame & pack) override;
 	void visitLobbyModsCheck(LobbyModsCheck & pack) override;
 	void visitLobbyUpdateState(LobbyUpdateState & pack) override;
 	void visitLobbyUpdateMapInfo(LobbyUpdateMapInfo & pack) override;
+	void visitLobbyShowMessage(LobbyShowMessage & pack) override;
 };
 
 class ApplyOnLobbyScreenNetPackVisitor : public ::ICPackVisitor
@@ -61,5 +65,7 @@ public:
 	void visitLobbyLoadProgress(LobbyLoadProgress & pack) override;
 	void visitLobbyUpdateState(LobbyUpdateState & pack) override;
 	void visitLobbyShowMessage(LobbyShowMessage & pack) override;
+	void visitLobbyScenarioList(LobbyScenarioList & pack) override;
+	void visitLobbyScenarioInfo(LobbyScenarioInfo & pack) override;
 	void visitLobbySetBattleOnlyModeStartInfo(LobbySetBattleOnlyModeStartInfo & pack) override;
 };

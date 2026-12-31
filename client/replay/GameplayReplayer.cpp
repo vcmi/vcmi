@@ -26,7 +26,9 @@
 
 #include "../../lib/CPlayerState.h"
 #include "../../lib/CThreadHelper.h"
+#include "../../lib/StartInfo.h"
 #include "../../lib/battle/BattleInfo.h"
+#include "../../lib/campaign/CampaignState.h"
 #include "../../lib/callback/CCallback.h"
 #include "../../lib/GameLibrary.h"
 #include "../../lib/gameState/CGameState.h"
@@ -42,6 +44,7 @@ struct LiveSessionBackup
 	std::shared_ptr<AdventureMapInterface> adventureMap;
 	std::shared_ptr<BattleInterface> battleInterface;
 	CPlayerInterface * playerInterface = nullptr;
+	Point screenSize;
 };
 
 static CPackForClient & asClientPack(CPack & pack)
@@ -174,9 +177,12 @@ std::unique_ptr<CMapHandler> GameplayReplayer::beginPass(CClient & client, CGame
 		adventureInt->centerOnTile(viewCenter);
 
 	// drawn outside of the window stack, so it stays reachable even during a combat
-	ENGINE->windows().setOverlay(std::make_shared<ReplayAbortOverlay>(
-		[this](){ requestStop(); },
-		[this](bool value){ setPaused(value); }));
+	if(!abortOverlay)
+		abortOverlay = std::make_shared<ReplayAbortOverlay>(
+			[this](){ requestStop(); },
+			[this](bool value){ setPaused(value); });
+	// attached after the adventure map of every pass, as on the first one
+	ENGINE->windows().setOverlay(abortOverlay);
 
 	return previousMapHandler;
 }
@@ -205,6 +211,8 @@ void GameplayReplayer::run(ReplaySequence sequence, PlayerColor observer, Option
 	logGlobal->info("Replay: day %d, player %s, %d days", sequence.day, sequence.replayedPlayer.toString(), sequence.days.size());
 
 	CClient & client = *GAME->server().client;
+	const auto & liveCampaignState = client.gameState().getStartInfo()->campState;
+	const auto campaign = liveCampaignState ? liveCampaignState->getCampaignPtr() : nullptr;
 	LiveSessionBackup backup;
 	std::shared_ptr<CGameState> replayState;
 	bool sessionInstalled = false;
@@ -215,7 +223,7 @@ void GameplayReplayer::run(ReplaySequence sequence, PlayerColor observer, Option
 		// fast-forwarding through earlier turns costs nothing but CPU time.
 		replayState = std::make_shared<CGameState>();
 		replayState->preInit(LIBRARY);
-		replayState->loadFromMemory(std::move(sequence.snapshot));
+		replayState->loadFromMemory(std::move(sequence.snapshot), campaign);
 
 		for(const auto & data : sequence.fastForwardPacks)
 		{
@@ -240,6 +248,7 @@ void GameplayReplayer::run(ReplaySequence sequence, PlayerColor observer, Option
 			previousViewCenter = adventureInt ? adventureInt->getMapViewCenter() : int3();
 			backup.battleInterface = CPlayerInterface::battleInt;
 			backup.windows = ENGINE->windows().detachAll();
+			backup.screenSize = ENGINE->screenDimensions();
 
 			ClientSession replaySession;
 			replaySession.gamestate = replayState;
@@ -280,7 +289,7 @@ void GameplayReplayer::run(ReplaySequence sequence, PlayerColor observer, Option
 					if(passIndex > 0)
 					{
 						endPass(client, replayState);
-						replayState->loadFromMemory(dayStart);
+						replayState->loadFromMemory(dayStart, campaign);
 						beginPass(client, *replayState, observer, pass.followedPlayer.value_or(sequence.replayedPlayer), previousViewCenter);
 					}
 				}
@@ -335,6 +344,7 @@ void GameplayReplayer::run(ReplaySequence sequence, PlayerColor observer, Option
 
 		// windows go first, so that a battle window is gone before the interface it points to
 		ENGINE->windows().setOverlay(nullptr);
+		abortOverlay.reset();
 		ENGINE->windows().clear();
 		CPlayerInterface::battleInt.reset();
 
@@ -351,7 +361,15 @@ void GameplayReplayer::run(ReplaySequence sequence, PlayerColor observer, Option
 		GAME->setInterfaceInstance(backup.playerInterface);
 
 		ENGINE->windows().attachAll(std::move(backup.windows));
-		ENGINE->windows().totalRedraw();
+		// the live windows were out of the stack during the replay and missed any window resize
+		if(backup.screenSize != ENGINE->screenDimensions())
+			ENGINE->windows().onScreenResize();
+		else
+			ENGINE->windows().totalRedraw();
+
+		// map audio of the replay stopped all music and sounds on its destruction
+		if(adventureInt)
+			adventureInt->onAudioStoppedExternally();
 
 		client.observerMode = false;
 	}
@@ -437,7 +455,7 @@ ReplaySequence ReplayPlanner::prepareTurn(const ReplayLog & log, const ReplayTur
 	ReplaySequence result;
 	result.replayedPlayer = turn.player;
 	result.day = chapter.day;
-	result.snapshot = chapters[anchor].gamestateSnapshot;
+	result.snapshot = chapters[anchor].decompressSnapshot();
 
 	// everything between the anchor and the replayed turn is applied without any visuals
 	for(size_t i = anchor; i < option.chapter; ++i)
@@ -461,7 +479,7 @@ ReplaySequence ReplayPlanner::prepareEntireGame(const ReplayLog & log)
 	const auto & chapters = log.getChapters();
 
 	ReplaySequence result;
-	result.snapshot = chapters.front().gamestateSnapshot;
+	result.snapshot = chapters.front().decompressSnapshot();
 
 	// the first chapter holds the packs sent before any turn was announced, so it may carry no turn
 	for(const auto & chapter : chapters)

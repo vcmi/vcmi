@@ -136,6 +136,8 @@ namespace Selector
 	CSelector DLL_LINKAGE targetSource(BonusSource source, BonusSourceID sourceID = BonusSourceID());
 
 	CSelector DLL_LINKAGE valueType(BonusValueType valType);
+	/// Selects independent min and max bonuses, which limit total value instead of adding to it
+	CSelector DLL_LINKAGE valueLimit();
 	CSelector DLL_LINKAGE typeSubtypeValueType(BonusType Type, BonusSubtypeID Subtype, BonusValueType valType);
 
 	/**

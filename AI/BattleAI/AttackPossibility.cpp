@@ -20,6 +20,8 @@
 
 #include "../../lib/GameLibrary.h"
 
+#include <tbb/parallel_for.h>
+
 #include <vcmi/spells/Service.h>
 #include <vcmi/spells/Spell.h>
 
@@ -29,11 +31,11 @@ uint64_t averageDmg(const DamageRange & range)
 	return (range.min + range.max) / 2;
 }
 
-void DamageCache::cacheDamage(const battle::Unit * attacker, const battle::Unit * defender, std::shared_ptr<CBattleInfoCallback> hb)
+float DamageCache::computeDamagePerCreature(const battle::Unit * attacker, const battle::Unit * defender, std::shared_ptr<CBattleInfoCallback> hb) const
 {
 	auto damage = averageDmg(hb->battleEstimateDamage(attacker, defender, 0).damage);
 
-	damageCache[attacker->unitId()][defender->unitId()] = static_cast<float>(damage) / attacker->getCount();
+	return static_cast<float>(damage) / attacker->getCount();
 }
 
 void DamageCache::buildObstacleDamageCache(std::shared_ptr<HypotheticBattle> hb, BattleSide side)
@@ -99,7 +101,7 @@ void DamageCache::buildObstacleDamageCache(std::shared_ptr<HypotheticBattle> hb,
 	}
 }
 
-void DamageCache::buildDamageCache(std::shared_ptr<HypotheticBattle> hb, BattleSide side)
+void DamageCache::buildDamageCache(std::shared_ptr<HypotheticBattle> hb, BattleSide side, bool onlyChanged)
 {
 	if(parent == nullptr)
 	{
@@ -123,44 +125,58 @@ void DamageCache::buildDamageCache(std::shared_ptr<HypotheticBattle> hb, BattleS
 		for(auto stack : stacks)
 			unitValues[stack->unitId()] = LIBRARY->creh->getCombatValue().getAIValue(stack, facing.at(stack->unitSide()));
 
-	battle::Units ourUnits;
-	battle::Units enemyUnits;
-
-	for(auto stack : stacks)
+	if(onlyChanged)
 	{
-		if(stack->unitSide() == side)
-			ourUnits.push_back(stack);
-		else
-			enemyUnits.push_back(stack);
+		assert(parent);
+		damageCache = parent->damageCache;
 	}
 
-	for(auto ourUnit : ourUnits)
+	auto isChanged = [&](const battle::Unit * unit)
 	{
-		if(!ourUnit->alive())
-			continue;
+		return !onlyChanged || hb->stackStates.contains(unit->unitId());
+	};
 
-		for(auto enemyUnit : enemyUnits)
+	std::vector<std::pair<const battle::Unit *, const battle::Unit *>> attacks;
+
+	for(auto attacker : stacks)
+	{
+		for(auto defender : stacks)
 		{
-			if(enemyUnit->alive())
-			{
-				cacheDamage(ourUnit, enemyUnit, hb);
-				cacheDamage(enemyUnit, ourUnit, hb);
-			}
+			// hypnotized units have opponents on both sides
+			const bool opposing = hb->battleMatchOwner(attacker, defender) || hb->battleMatchOwner(defender, attacker);
+
+			if(opposing && (isChanged(attacker) || isChanged(defender)))
+				attacks.emplace_back(attacker, defender);
 		}
 	}
+
+	// estimated in parallel, since each estimate runs the damage script
+	std::vector<float> damages(attacks.size());
+	tbb::parallel_for(size_t(0), attacks.size(), [&](size_t i)
+	{
+		damages[i] = computeDamagePerCreature(attacks[i].first, attacks[i].second, hb);
+	});
+
+	for(size_t i = 0; i < attacks.size(); ++i)
+		damageCache[attacks[i].first->unitId()][attacks[i].second->unitId()] = damages[i];
 }
 
-int64_t DamageCache::getDamage(const battle::Unit * attacker, const battle::Unit * defender, std::shared_ptr<CBattleInfoCallback> hb)
+int64_t DamageCache::getDamage(const battle::Unit * attacker, const battle::Unit * defender, std::shared_ptr<CBattleInfoCallback> hb) const
 {
-	bool wasComputedBefore = damageCache[attacker->unitId()].count(defender->unitId());
+	auto attackerDamages = damageCache.find(attacker->unitId());
 
-	if (!wasComputedBefore)
-		cacheDamage(attacker, defender, hb);
+	if(attackerDamages != damageCache.end())
+	{
+		auto damage = attackerDamages->second.find(defender->unitId());
 
-	return damageCache[attacker->unitId()][defender->unitId()] * attacker->getCount();
+		if(damage != attackerDamages->second.end())
+			return damage->second * attacker->getCount();
+	}
+
+	return computeDamagePerCreature(attacker, defender, hb) * attacker->getCount();
 }
 
-int64_t DamageCache::getObstacleDamage(const BattleHex & hex, const battle::Unit * defender)
+int64_t DamageCache::getObstacleDamage(const BattleHex & hex, const battle::Unit * defender) const
 {
 	if(parent)
 		return parent->getObstacleDamage(hex, defender);
@@ -177,7 +193,7 @@ int64_t DamageCache::getObstacleDamage(const BattleHex & hex, const battle::Unit
 		: damage->second;
 }
 
-int64_t DamageCache::getOriginalDamage(const battle::Unit * attacker, const battle::Unit * defender, std::shared_ptr<CBattleInfoCallback> hb)
+int64_t DamageCache::getOriginalDamage(const battle::Unit * attacker, const battle::Unit * defender, std::shared_ptr<CBattleInfoCallback> hb) const
 {
 	if(parent)
 	{
@@ -290,7 +306,7 @@ float AttackPossibility::calculateDamageReduce(
 int64_t AttackPossibility::evaluateBlockedShootersDmg(
 	const BattleAttackInfo & attackInfo,
 	BattleHex hex,
-	DamageCache & damageCache,
+	const DamageCache & damageCache,
 	std::shared_ptr<CBattleInfoCallback> state)
 {
 	int64_t res = 0;
@@ -337,7 +353,7 @@ int64_t AttackPossibility::evaluateBlockedShootersDmg(
 AttackPossibility AttackPossibility::evaluate(
 	const BattleAttackInfo & attackInfo,
 	BattleHex hex,
-	DamageCache & damageCache,
+	const DamageCache & damageCache,
 	std::shared_ptr<CBattleInfoCallback> state)
 {
 	auto attacker = attackInfo.attacker;
@@ -429,6 +445,10 @@ AttackPossibility AttackPossibility::evaluate(
 			if(!ap.attackerState->alive() || !defenderStates[defender->unitId()]->alive())
 				break;
 
+			// as on the server, each shot of a multi-shot attack needs its own ammo
+			if(attackInfo.shooting && !ap.attackerState->shots.canUse())
+				break;
+
 			for(auto u : defenderUnits)
 			{
 				auto defenderState = defenderStates.at(u->unitId());
@@ -444,12 +464,11 @@ AttackPossibility AttackPossibility::evaluate(
 				vstd::amin(damageDealt, defenderState->getAvailableHealth());
 
 				defenderDamageReduce = calculateDamageReduce(u, damageDealt, damageCache);
-				ap.attackerState->afterAttack(attackInfo.shooting, false);
 
 				//FIXME: use ranged retaliation
 				attackerDamageReduce = 0;
 
-				if(i == 0 && !attackInfo.shooting && u->unitId() == defender->unitId() && defenderState->ableToRetaliate() && !counterAttacksBlocked)
+				if(i == 0 && !attackInfo.shooting && u->unitId() == defender->unitId() && defenderState->ableToRetaliateAfterBeingAttacked() && !counterAttacksBlocked)
 				{
 					for(auto retaliated : retaliatedUnits)
 					{
@@ -479,7 +498,11 @@ AttackPossibility AttackPossibility::evaluate(
 						
 					}
 
-					defenderState->afterAttack(attackInfo.shooting, true);
+					// a defender that can retaliate only once the attack removes bonuses such as petrification
+					// keeps them in this state, so its retaliation is counted by the exchange instead
+					ap.defenderRetaliated = true;
+					if(defenderState->ableToRetaliate())
+						defenderState->afterAttack(false, true);
 				}
 
 				bool isEnemy = state->battleMatchOwner(attacker, u);
@@ -506,6 +529,9 @@ AttackPossibility AttackPossibility::evaluate(
 					ap.defenderDead = !defenderState->alive();
 				}
 			}
+
+			// one attack uses one shot, however many units it hits
+			ap.attackerState->afterAttack(attackInfo.shooting, false);
 		}
 
 #if BATTLE_TRACE_LEVEL>=2

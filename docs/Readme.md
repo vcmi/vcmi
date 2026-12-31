@@ -1,9 +1,7 @@
 # VCMI - Open Heroes 3
 
 [![VCMI](https://github.com/vcmi/vcmi/actions/workflows/github.yml/badge.svg?branch=develop&event=push)](https://github.com/vcmi/vcmi/actions/workflows/github.yml?query=branch%3Adevelop+event%3Apush)
-[![Github Downloads](https://img.shields.io/github/downloads/vcmi/vcmi/1.7.3/total)](https://github.com/vcmi/vcmi/releases/tag/1.7.3)
-[![Github Downloads](https://img.shields.io/github/downloads/vcmi/vcmi/1.7.4/total)](https://github.com/vcmi/vcmi/releases/tag/1.7.4)
-[![Github Downloads](https://img.shields.io/github/downloads/vcmi/vcmi/1.7.5/total)](https://github.com/vcmi/vcmi/releases/tag/1.7.5)
+[![Github Downloads](https://img.shields.io/github/downloads/vcmi/vcmi/1.8.0/total)](https://github.com/vcmi/vcmi/releases/tag/1.8.0)
 [![Github Downloads](https://img.shields.io/github/downloads/vcmi/vcmi/total)](https://github.com/vcmi/vcmi/releases)
 
 VCMI is an open-source recreation of Heroes of Might & Magic III engine, giving it new and extended possibilities.
@@ -21,7 +19,7 @@ VCMI is an open-source recreation of Heroes of Might & Magic III engine, giving 
 * Forums:     <https://forum.vcmi.eu/>
 * Bugtracker: <https://github.com/vcmi/vcmi/issues>
 * Discord:    <https://discord.gg/chBT42V>
-* GPT Store:  <https://chat.openai.com/g/g-1kNhX0mlO-vcmi-assistant>
+* Knowledge Base Chatbot: <https://chatbot.vcmi.eu>
 
 VCMI translations are powered by Weblate
 

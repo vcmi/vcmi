@@ -146,6 +146,8 @@ class WindowBase : public CIntObject
 public:
 	WindowBase(int used_ = 0, Point pos_ = Point());
 	virtual void close();
+	/// True while the server waits for an answer that only this window can give
+	virtual bool awaitsAnswer() const { return false; }
 };
 
 class IGarrisonHolder

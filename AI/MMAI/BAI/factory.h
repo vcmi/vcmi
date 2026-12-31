@@ -42,12 +42,13 @@ struct NNContainer
 };
 
 // Factory method for versioned derived NNModel (e.g. BAI::V13::NNModel)
-std::shared_ptr<MMAI::Schema::IModel> CreateNNModel(const std::string & path, float temperature = 1.0, uint64_t seed = 0);
+std::shared_ptr<MMAI::Schema::IModel> CreateNNModel(const std::string & path, float temperature, uint64_t seed, double shootActionWeight);
 
 std::shared_ptr<CBattleGameInterface> CreateBAI(
 	Schema::IModel * model,
 	const std::shared_ptr<Environment> & env,
 	const std::shared_ptr<CBattleCallback> & cb,
+	double fallbackValueThreshold,
 	bool useCreatureSpells,
 	bool useHeroSpells,
 	bool enableTactics

@@ -6,6 +6,8 @@ OPERATING_SYSTEMS = ("windows", "macos", "linux", "android", "ios")
 ARCHITECTURES = ("x86", "x64", "arm32", "arm64")
 DISTRIBUTIONS = ("installer", "package", "googleplay", "fdroid", "flatpak", "testflight", "unknown")
 CHANNELS = ("stable", "beta", "develop")
+# Channels offered the latest build of the branch of the same name; all others are offered releases
+BRANCH_CHANNELS = ("beta", "develop")
 
 # Ordered from lowest to highest
 ACTIONS = ("external", "download", "install")

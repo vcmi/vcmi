@@ -24,6 +24,7 @@
 #include "../../lib/battle/BattleAction.h"
 #include "../../lib/battle/BattleStateInfoForRetreat.h"
 #include "../../lib/battle/CObstacleInstance.h"
+#include "../../lib/CRandomGenerator.h"
 #include "../../lib/StartInfo.h"
 #include "../../lib/CStack.h" // TODO: remove
                               // Eventually only IBattleInfoCallback and battle::Unit should be used,
@@ -33,10 +34,7 @@
 #define LOGL(text) print(text)
 #define LOGFL(text, formattingEl) print(boost::str(boost::format(text) % formattingEl))
 
-CBattleAI::CBattleAI()
-	: side(BattleSide::NONE)
-{
-}
+CBattleAI::CBattleAI() = default;
 
 CBattleAI::~CBattleAI() = default;
 
@@ -51,33 +49,48 @@ void logHexNumbers()
 #endif
 }
 
-void CBattleAI::initBattleInterface(std::shared_ptr<Environment> ENV, std::shared_ptr<CBattleCallback> CB)
+void CBattleAI::setCallbacks(std::shared_ptr<Environment> ENV, std::shared_ptr<CBattleCallback> CB)
 {
 	env = ENV;
 	cb = CB;
 	playerID = CB->getPlayerID().value();
-	movesSkippedByDefense = 0;
 
 	logHexNumbers();
 }
 
+void CBattleAI::initBattleInterface(std::shared_ptr<Environment> ENV, std::shared_ptr<CBattleCallback> CB)
+{
+	setCallbacks(ENV, CB);
+	loadSettings(playerID == PlayerColor::NEUTRAL ? "neutral" : "enemy");
+}
+
 void CBattleAI::initBattleInterface(std::shared_ptr<Environment> ENV, std::shared_ptr<CBattleCallback> CB, AutocombatPreferences autocombatPreferences)
 {
-	initBattleInterface(ENV, CB);
+	setCallbacks(ENV, CB);
 	autobattlePreferences = autocombatPreferences;
+	loadSettings("autocombat");
+	// for auto-combat this is set by the game option instead of the config
+	settings.useSpells = autocombatPreferences.enableSpellsUsage;
+	lopsidedBattleSettings.useSpells = autocombatPreferences.enableSpellsUsage;
+}
+
+void CBattleAI::loadSettings(const std::string & aiType)
+{
+	settings = BattleAISettings::load(aiType, env->game()->getStartInfo()->difficulty);
+	lopsidedBattleSettings = BattleAISettings::load(aiType, 0);
 }
 
 void CBattleAI::yourTacticPhase(const BattleID & battleID, int distance)
 {
-	tacticsHandler->onTacticsStarted();
+	battles.at(battleID).tacticsHandler->onTacticsStarted();
 }
 
 void CBattleAI::actionFinished(const BattleID & battleID, const BattleAction & action)
 {
-	tacticsHandler->onActionFinished(action);
+	battles.at(battleID).tacticsHandler->onActionFinished(action);
 }
 
-static float getStrengthRatio(std::shared_ptr<CBattleInfoCallback> cb, BattleSide side)
+float CBattleAI::getStrengthRatio(std::shared_ptr<CBattleInfoCallback> cb, BattleSide side)
 {
 	auto stacks = cb->battleGetAllStacks();
 	uint64_t our = 0;
@@ -98,11 +111,6 @@ static float getStrengthRatio(std::shared_ptr<CBattleInfoCallback> cb, BattleSid
 	return enemy == 0 ? 1.0f : static_cast<float>(our) / enemy;
 }
 
-int getSimulationTurnsCount(const StartInfo * startInfo)
-{
-	return startInfo->difficulty < 4 ? 2 : 10;
-}
-
 void CBattleAI::activeStack(const BattleID & battleID, const CStack * stack )
 {
 	LOG_TRACE_PARAMS(logAi, "stack: %s", stack->nodeName());
@@ -114,6 +122,7 @@ void CBattleAI::activeStack(const BattleID & battleID, const CStack * stack )
 		return std::chrono::duration_cast<std::chrono::milliseconds>(end - start).count();
 	};
 
+	auto & state = battles.at(battleID);
 	BattleAction result = BattleAction::makeDefend(stack);
 
 	auto start = std::chrono::high_resolution_clock::now();
@@ -133,20 +142,35 @@ void CBattleAI::activeStack(const BattleID & battleID, const CStack * stack )
 	logAi->trace("Build evaluator and targets");
 #endif
 
+	const float strengthRatio = getStrengthRatio(cb->getBattle(battleID), state.side);
+	const bool lopsided = settings.lopsidedStrengthRatio > 0 && strengthRatio > settings.lopsidedStrengthRatio;
+	const auto & currentSettings = lopsided ? lopsidedBattleSettings : settings;
+
 	BattleEvaluator evaluator(
-		env, cb, stack, playerID, battleID, side,
-		getStrengthRatio(cb->getBattle(battleID), side),
-		getSimulationTurnsCount(env->game()->getStartInfo()));
+		env, cb, stack, playerID, battleID, state.side,
+		strengthRatio,
+		currentSettings);
 
 	result = evaluator.selectStackAction(stack);
 
-	if(autobattlePreferences.enableSpellsUsage && evaluator.canCastSpell())
+	// re-evaluating spells after each cast is slow when hero has many casts per turn (e.g. from cheats)
+	if(currentSettings.useSpells
+		&& state.heroCastBeforeUnit != stack->unitId()
+		&& evaluator.canCastSpell()
+		&& shouldConsiderCasting(state, cb->getBattle(battleID)->battleGetRound(), currentSettings))
 	{
 		auto spelCasted = evaluator.attemptCastingSpell(stack);
 
+		// only known while hero can cast, so kept until the next chance to cast
+		state.heroCanBreachWalls = evaluator.canBreachWalls();
+
 		if(spelCasted)
+		{
+			state.heroCastBeforeUnit = stack->unitId();
 			return;
+		}
 	}
+	state.heroCastBeforeUnit.reset();
 
 	logAi->trace("Spellcast attempt completed in %lld", timeElapsed(start));
 
@@ -156,13 +180,13 @@ void CBattleAI::activeStack(const BattleID & battleID, const CStack * stack )
 		return;
 	}
 
-	if(result.actionType == EActionType::DEFEND)
+	if(result.actionType == BattleActionID::DEFEND)
 	{
-		movesSkippedByDefense++;
+		state.movesSkippedByDefense++;
 	}
-	else if(result.actionType != EActionType::WAIT)
+	else if(result.actionType != BattleActionID::WAIT)
 	{
-		movesSkippedByDefense = 0;
+		state.movesSkippedByDefense = 0;
 	}
 
 	logAi->trace("BattleAI decision made in %lld", timeElapsed(start));
@@ -170,12 +194,24 @@ void CBattleAI::activeStack(const BattleID & battleID, const CStack * stack )
 	cb->battleMakeUnitAction(battleID, result);
 }
 
+bool CBattleAI::shouldConsiderCasting(BattleState & state, int round, const BattleAISettings & currentSettings) const
+{
+	// rolled once per round, since a roll for every unit would almost always let a hero of a large army cast
+	if(state.castingRolledRound != round)
+	{
+		state.castingRolledRound = round;
+		state.castingAllowed = CRandomGenerator::getDefault().nextInt(0, 99) < currentSettings.spellCastChance;
+	}
+
+	return state.castingAllowed;
+}
+
 BattleAction CBattleAI::useCatapult(const BattleID & battleID, const CStack * stack)
 {
 	if(cb->getBattle(battleID)->getAttackableWallParts().empty())
 		return BattleAction::makeDefend(stack);
 
-	movesSkippedByDefense = 0;
+	battles.at(battleID).movesSkippedByDefense = 0;
 
 	// catapult will pick a target on its own, according to its targeting rules
 	return BattleAction::makeCatapultShot(stack);
@@ -184,9 +220,16 @@ BattleAction CBattleAI::useCatapult(const BattleID & battleID, const CStack * st
 void CBattleAI::battleStart(const BattleID & battleID, const CCreatureSet *army1, const CCreatureSet *army2, int3 tile, const CGHeroInstance *hero1, const CGHeroInstance *hero2, BattleSide Side, bool replayAllowed)
 {
 	LOG_TRACE(logAi);
-	side = Side;
 	auto tacticsSettings = TacticsHandler::Settings{.enabled = autobattlePreferences.enableTacticsUsage};
-	tacticsHandler = std::make_unique<TacticsHandler>(cb, battleID, tacticsSettings);
+	auto & state = battles[battleID];
+	state = BattleState();
+	state.side = Side;
+	state.tacticsHandler = std::make_unique<TacticsHandler>(cb, battleID, tacticsSettings);
+}
+
+void CBattleAI::battleEnd(const BattleID & battleID, const BattleResult * br, QuestionID queryID)
+{
+	battles.erase(battleID);
 }
 
 void CBattleAI::print(const std::string &text) const
@@ -203,6 +246,7 @@ std::optional<BattleAction> CBattleAI::considerFleeingOrSurrendering(const Battl
 	bs.ourSide = cb->getBattle(battleID)->battleGetMySide();
 	bs.ourHero = cb->getBattle(battleID)->battleGetMyHero();
 	bs.enemyHero = nullptr;
+	int enemyCreatureCount = 0;
 
 	for(auto stack : cb->getBattle(battleID)->battleGetAllStacks(false))
 	{
@@ -213,27 +257,32 @@ std::optional<BattleAction> CBattleAI::considerFleeingOrSurrendering(const Battl
 			else
 			{
 				bs.enemyStacks.push_back(stack);
+				enemyCreatureCount += stack->getCount();
 				bs.enemyHero = cb->getBattle(battleID)->battleGetOwnerHero(stack);
 			}
 		}
 	}
 
-	bs.turnsSkippedByDefense = movesSkippedByDefense / bs.ourStacks.size();
+	auto & state = battles.at(battleID);
+	int round = cb->getBattle(battleID)->battleGetRound();
+	if(enemyCreatureCount < state.lastEnemyCreatureCount)
+		state.lastEnemyLossRound = round;
+	state.lastEnemyCreatureCount = enemyCreatureCount;
+
+	// units wait behind intact walls while hero still has mana to breach them
+	if(state.heroCanBreachWalls)
+	{
+		state.movesSkippedByDefense = 0;
+		state.lastEnemyLossRound = round;
+	}
+
+	bs.turnsSkippedByDefense = state.movesSkippedByDefense / bs.ourStacks.size();
+	bs.turnsWithoutEnemyLosses = round - state.lastEnemyLossRound;
 
 	if(!bs.canFlee && !bs.canSurrender)
 	{
 		return std::nullopt;
 	}
 
-	auto result = cb->makeSurrenderRetreatDecision(battleID, bs);
-
-	if(!result && bs.canFlee && bs.turnsSkippedByDefense > 30)
-	{
-		return BattleAction::makeRetreat(bs.ourSide);
-	}
-
-	return result;
+	return cb->makeSurrenderRetreatDecision(battleID, bs);
 }
-
-
-

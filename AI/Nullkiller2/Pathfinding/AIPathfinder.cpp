@@ -76,6 +76,17 @@ void AIPathfinder::calculatePathSummaries(
 		storage->calculatePathSummaries(summaries, tile, !tileInfo->isWater());
 }
 
+void AIPathfinder::calculateTileReach(std::vector<AITileReach> & result, const int3 & tile) const
+{
+	result.clear();
+	if(!storage->hasCurrentNodes(tile))
+		return;
+
+	const TerrainTile * tileInfo = aiNk->cc->tryGetTile(tile);
+	if(tileInfo)
+		storage->calculateTileReach(result, tile, !tileInfo->isWater());
+}
+
 bool AIPathfinder::calculatePathInfo(AIPath & path, const AIPathSummary & summary) const
 {
 	return storage->calculatePathInfo(path, summary);

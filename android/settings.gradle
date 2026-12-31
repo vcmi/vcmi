@@ -5,6 +5,8 @@ dependencyResolutionManagement {
 	repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
 	repositories {
 		google()
+		// Maven Central rate-limits shared CI runner IPs (HTTP 429)
+		maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
 		mavenCentral()
 	}
 }
@@ -17,7 +19,7 @@ File absolutePath(String fileName) {
 	return new File(rootProject.projectDir, fileName)
 }
 
-// androiddeployqt requires presence of package attribute, but AGP 8.0+ requires it to be absent
+// Qt 5 androiddeployqt requires presence of package attribute, but AGP 8.0+ requires it to be absent
 def xmlFile = absolutePath('AndroidManifest.xml')
 def xml = new XmlParser().parse(xmlFile)
 xml.attributes().remove('package')

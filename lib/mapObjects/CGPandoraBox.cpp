@@ -77,11 +77,14 @@ void CGPandoraBox::showRewardMessage(IGameEventCallback & gameEvents, const CGHe
 		reward.loadComponents(iw.components, h);
 		iw.type = EInfoWindowMode::MODAL;
 		if(!iw.components.empty())
+		{
 			gameEvents.showInfoDialog(&iw);
+			return true;
+		}
+		return false;
 	};
 
 	Rewardable::Reward temp;
-	temp.spells = vi.reward.spells;
 	temp.heroExperience = vi.reward.heroExperience;
 	temp.heroLevel = vi.reward.heroLevel;
 	temp.primary = vi.reward.primary;
@@ -165,6 +168,64 @@ void CGPandoraBox::showRewardMessage(IGameEventCallback & gameEvents, const CGHe
 	temp.heroBonuses.clear();
 	temp.grantedArtifacts.clear();
 	sendInfoWindow(setText(true, 175, 175, h), temp);
+}
+
+void CGPandoraBox::showSpellRewardMessage(IGameEventCallback & gameEvents, const Rewardable::VisitInfo & visitInfo, const CGHeroInstance * h) const
+{
+	// an object with its own message shows it instead of the split reward messages, see showRewardMessage
+	if(!visitInfo.message.empty())
+		return;
+
+	Rewardable::Reward learnedSpells;
+	Rewardable::Reward wisdomBlockedSpells;
+	Rewardable::Reward spellbookBlockedSpells;
+	for(const auto & spell : visitInfo.reward.spells)
+	{
+		const auto * spellEntity = spell.toEntity(LIBRARY);
+		if(h->canLearnSpell(spellEntity, true))
+			learnedSpells.spells.push_back(spell);
+		else if(!h->hasSpellbook() && !h->spellbookContainsSpell(spell))
+			spellbookBlockedSpells.spells.push_back(spell);
+		else if(h->hasSpellbook() && !h->spellbookContainsSpell(spell) && spellEntity->getLevel() > h->maxSpellLevel())
+			wisdomBlockedSpells.spells.push_back(spell);
+	}
+
+	const auto sendInfoWindow = [&](const MetaString & text, const Rewardable::Reward & reward)
+	{
+		if(reward.spells.empty())
+			return;
+
+		InfoWindow iw;
+		iw.player = h->tempOwner;
+		iw.text = text;
+		reward.loadComponents(iw.components, h);
+		iw.type = EInfoWindowMode::MODAL;
+		gameEvents.showInfoDialog(&iw);
+	};
+
+	if(!learnedSpells.spells.empty())
+	{
+		MetaString text;
+		text.appendLocalString(EMetaText::ADVOB_TXT, learnedSpells.spells.size() == 1 ? 184 : 188);
+		text.replaceTextID(h->getNameTextID());
+		sendInfoWindow(text, learnedSpells);
+	}
+
+	const auto wisdomTextID = wisdomBlockedSpells.spells.size() == 1 ? "core.advevent.108" : "vcmi.adventureMap.pandoraBox.insufficientWisdom";
+	sendInfoWindow(MetaString::createFromTextID(wisdomTextID), wisdomBlockedSpells);
+
+	const auto spellbookTextID = spellbookBlockedSpells.spells.size() == 1 ? "core.advevent.109" : "vcmi.adventureMap.pandoraBox.noSpellbook";
+	sendInfoWindow(MetaString::createFromTextID(spellbookTextID), spellbookBlockedSpells);
+
+	if(!visitInfo.reward.spells.empty() && learnedSpells.spells.empty() && wisdomBlockedSpells.spells.empty() && spellbookBlockedSpells.spells.empty())
+	{
+		Rewardable::Reward otherRewards = visitInfo.reward;
+		otherRewards.spells.clear();
+		std::vector<Component> otherComponents;
+		otherRewards.loadComponents(otherComponents, h);
+		if(otherComponents.empty())
+			h->showInfoDialog(gameEvents, 15, 0, EInfoWindowMode::MODAL);
+	}
 }
 
 void CGPandoraBox::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const
@@ -329,17 +390,17 @@ void CGEvent::configureInfoWindow(InfoWindow & infoWindow, const CGHeroInstance 
 	infoWindow.journalInfo = ScenarioEventJournalInfo{visitablePos()};
 }
 
-void CGEvent::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const
+bool CGEvent::isActivatableBy(const CGHeroInstance * h) const
 {
 	if(availableFor.count(h->tempOwner) == 0)
-		return;
+		return false;
 
-	if(cb->getPlayerSettings(h->tempOwner)->isControlledByHuman())
-	{
-		if(humanActivate)
-			activated(gameEvents, h);
-	}
-	else if(computerActivate)
+	return cb->getPlayerSettings(h->tempOwner)->isControlledByHuman() ? humanActivate : computerActivate;
+}
+
+void CGEvent::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const
+{
+	if(isActivatableBy(h))
 		activated(gameEvents, h);
 }
 

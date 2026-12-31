@@ -26,6 +26,7 @@
 #include "../replay/GameplayReplayer.h"
 #include "../windows/InfoWindows.h"
 #include "../widgets/RadialMenu.h"
+#include "../widgets/CArtifactsOfHeroMain.h"
 #include "../gui/CursorHandler.h"
 #include "../GameEngine.h"
 #include "../GameInstance.h"
@@ -96,6 +97,11 @@ void AdventureMapInterface::onAudioResumed()
 	mapAudio->onAudioResumed();
 }
 
+void AdventureMapInterface::onAudioStoppedExternally()
+{
+	mapAudio->onAudioStoppedExternally();
+}
+
 void AdventureMapInterface::onAudioPaused()
 {
 	mapAudio->onAudioPaused();
@@ -110,14 +116,15 @@ void AdventureMapInterface::onHeroMovementStarted(const CGHeroInstance * hero)
 	}
 }
 
-void AdventureMapInterface::onHeroChanged(const CGHeroInstance *h)
+void AdventureMapInterface::onHeroChanged(const CGHeroInstance *h, bool updateActiveState)
 {
 	widget->getHeroList()->updateElement(h);
 
 	if (h && h == GAME->interface()->localState->getCurrentHero() && !widget->getInfoBar()->showingComponents())
 		widget->getInfoBar()->showSelection();
 
-	widget->updateActiveState();
+	if(updateActiveState)
+		widget->updateActiveState();
 }
 
 void AdventureMapInterface::onTownChanged(const CGTownInstance * town)
@@ -358,6 +365,20 @@ void AdventureMapInterface::keyPressed(EShortcut key)
 			break;
 	}
 
+	// switch costume sets (artifact configurations) of the currently selected hero
+	// only on the local player's turn, outside world view where the same keys set zoom level
+	if (getState() == EAdventureState::MAKING_TURN && GAME->interface()->makingTurn)
+	{
+		if (const CGHeroInstance * hero = GAME->interface()->localState->getCurrentHero())
+		{
+			const int saveIdx = vstd::find_pos(CArtifactsOfHeroMain::costumeSaveShortcuts, key);
+			const int loadIdx = vstd::find_pos(CArtifactsOfHeroMain::costumeLoadShortcuts, key);
+
+			if (saveIdx != -1 || loadIdx != -1)
+				GAME->interface()->cb->manageHeroCostume(hero->id, saveIdx != -1 ? saveIdx : loadIdx, saveIdx != -1);
+		}
+	}
+
 	if (key == EShortcut::GLOBAL_CANCEL && spellBeingCasted)
 		hotkeyAbortCastingMode();
 	if (key == EShortcut::GLOBAL_CANCEL && getState() == EAdventureState::DISEMBARKING)
@@ -389,11 +410,18 @@ void AdventureMapInterface::onSelectionChanged(const CArmedInstance *sel)
 	if (centerView)
 		centerOnObject(sel);
 
+	// player can not select anything during AI turn, but selection also changes when selected hero or town is lost
+	if(getState() == EAdventureState::AI_PLAYER_TURN)
+		widget->getInfoBar()->showSelection();
+	else if(sel->ID == Obj::TOWN)
+		widget->getInfoBar()->showTownSelection(dynamic_cast<const CGTownInstance*>(sel));
+	else
+		widget->getInfoBar()->showHeroSelection(dynamic_cast<const CGHeroInstance*>(sel));
+
 	if(sel->ID==Obj::TOWN)
 	{
 		auto town = dynamic_cast<const CGTownInstance*>(sel);
 
-		widget->getInfoBar()->showTownSelection(town);
 		widget->getTownList()->updateWidget();
 		widget->getTownList()->select(town);
 		widget->getHeroList()->select(nullptr);
@@ -403,7 +431,6 @@ void AdventureMapInterface::onSelectionChanged(const CArmedInstance *sel)
 	{
 		auto hero = dynamic_cast<const CGHeroInstance*>(sel);
 
-		widget->getInfoBar()->showHeroSelection(hero);
 		widget->getHeroList()->select(hero);
 		widget->getTownList()->select(nullptr);
 
@@ -449,6 +476,7 @@ void AdventureMapInterface::onEnemyTurnStarted(PlayerColor playerID, bool isHuma
 		return;
 
 	mapAudio->onEnemyTurnStarted();
+	enemyTurnPlayerID = playerID;
 	widget->getMinimap()->setAIRadar(!isHuman);
 	widget->getInfoBar()->startEnemyTurn(playerID);
 	setState(isHuman ? EAdventureState::MAKING_TURN : EAdventureState::AI_PLAYER_TURN);
@@ -483,6 +511,8 @@ void AdventureMapInterface::adjustActiveness()
 
 	widget->setInputEnabled(widgetMustBeActive);
 	widget->getMapView()->setInputEnabled(mapViewMustBeActive);
+	// disabled input also blocks timers, which would freeze progress of enemy turn
+	widget->getInfoBar()->setInputEnabled(widgetMustBeActive || (isActive() && getState() == EAdventureState::AI_PLAYER_TURN));
 }
 
 void AdventureMapInterface::onCurrentPlayerChanged(PlayerColor playerID)
@@ -503,6 +533,7 @@ void AdventureMapInterface::onPlayerTurnStarted(PlayerColor playerID)
 	setState(EAdventureState::MAKING_TURN);
 	if(playerID == GAME->interface()->playerID || settings["session"]["spectate"].Bool())
 	{
+		enemyTurnPlayerID = PlayerColor();
 		widget->getMinimap()->setAIRadar(false);
 		widget->getInfoBar()->showSelection();
 
@@ -897,7 +928,7 @@ void AdventureMapInterface::onTileHovered(const int3 &targetPosition)
 
 void AdventureMapInterface::showMoveDetailsInStatusbar(const CGHeroInstance & hero, const CGPathNode & pathNode)
 {
-	const int maxMovementPointsAtStartOfLastTurn = pathNode.turns > 0 ? hero.getTurnInfo(0)->getMaxMovePoints(pathNode.layer) : hero.movementPointsRemaining();
+	const int maxMovementPointsAtStartOfLastTurn = pathNode.turns > 0 ? hero.getTurnInfo(pathNode.turns)->getMaxMovePoints(pathNode.layer) : hero.movementPointsRemaining();
 	const int movementPointsLastTurnCost = maxMovementPointsAtStartOfLastTurn - pathNode.moveRemains;
 	const int remainingPointsAfterMove = pathNode.moveRemains;
 
@@ -907,7 +938,7 @@ void AdventureMapInterface::showMoveDetailsInStatusbar(const CGHeroInstance & he
 		auto turnInfo = hero.getTurnInfo(i);
 		if (pathNode.layer == EPathfindingLayer::SAIL)
 			totalMovementCost += turnInfo->getMovePointsLimitWater();
-		if (pathNode.layer == EPathfindingLayer::AVIATE)
+		else if (pathNode.layer == EPathfindingLayer::AVIATE)
 			totalMovementCost += turnInfo->getMovePointsLimitAir();
 		else
 			totalMovementCost += turnInfo->getMovePointsLimitLand();
@@ -1086,6 +1117,7 @@ void AdventureMapInterface::hotkeyScreenshotWholeMap()
 void AdventureMapInterface::onScreenResize()
 {
 	OBJECT_CONSTRUCTION;
+	auto mapView = widget->getMapView();
 
 	// remember our activation state and reactive after reconstruction
 	// since othervice activate() calls for created elements will bypass virtual dispatch
@@ -1100,15 +1132,12 @@ void AdventureMapInterface::onScreenResize()
 	pos.w = ENGINE->screenDimensions().x;
 	pos.h = ENGINE->screenDimensions().y;
 
-	widget = std::make_shared<AdventureMapWidget>(shortcuts);
-	widget->getMapView()->onViewMapActivated();
+	widget = std::make_shared<AdventureMapWidget>(shortcuts, mapView);
 	widget->setPlayerColor(currentPlayerID);
 	widget->updateActiveState();
-	widget->getMinimap()->update();
-	widget->getInfoBar()->showSelection();
+	widget->getMinimap()->setAIRadar(getState() == EAdventureState::AI_PLAYER_TURN || getState() == EAdventureState::HOTSEAT_WAIT);
 
-	if (GAME->interface() && GAME->interface()->localState->getCurrentArmy())
-		widget->getMapView()->onCenteredObject(GAME->interface()->localState->getCurrentArmy());
+	widget->getInfoBar()->showSelection();
 
 	adjustActiveness();
 
