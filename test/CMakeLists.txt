@@ -185,6 +185,7 @@ set(test_SRCS
 		mapObjects/PyramidTest.cpp
 		server/ArmyManagementTest.cpp
 		server/NeutralTownEventsTest.cpp
+		server/SimultaneousTurnsTest.cpp
 		server/TavernRumorsTest.cpp
 		server/TurnStartSaveTest.cpp
 
