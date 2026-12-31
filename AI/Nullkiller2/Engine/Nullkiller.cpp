@@ -798,6 +798,9 @@ void Nullkiller::makeTurn()
 			}
 		}
 
+		// building built in this pass may have opened a level-up, and server rejects trades and artifact swaps until it is answered
+		aiGw->waitTillFree();
+
 		if(!resourcesTradedThisTurn)
 		{
 			resourcesTradedThisTurn = ResourceTrader::trade(*buildAnalyzer, *cc, getFreeResources());
