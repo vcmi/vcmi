@@ -442,6 +442,9 @@ void TurnOrderProcessor::onGameStarted()
 {
 	if(gameHandler->gameInfo().getMapHeader()->battleOnly)
 	{
+		if(!gameHandler->gameState().currentBattles.empty())
+			return; // loaded game, its battle will be resumed
+
 		auto towns = gameHandler->gameState().getMap().getObjects<CGTownInstance>();
 		auto heroes = gameHandler->gameState().getMap().getObjects<CGHeroInstance>();
 		for (auto hero : heroes)

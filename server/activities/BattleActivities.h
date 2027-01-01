@@ -21,14 +21,22 @@ class BattleActivity : public Activity
 public:
 	static constexpr ActivityType TYPE = ActivityType::Battle;
 
-	BattleSideArray<const CArmedInstance *> belligerents;
-
 	BattleID battleID;
 	std::optional<BattleResult> result;
 
 	BattleActivity(CGameHandler * owner, const IBattleInfo * Bi);
+	/// For deserialization only
+	explicit BattleActivity(CGameHandler * owner);
+
 	void notifyObjectAboutRemoval(const IObjectInterface * visitedObject, const CGHeroInstance * visitingHero, const JsonNode & visitState) const override;
 	bool blocksPack(const CPackForServer *pack) const override;
+
+	/// Result is not stored, since a battle with a result can not be saved
+	template <typename Handler> void serialize(Handler & h)
+	{
+		h & static_cast<Activity &>(*this);
+		h & battleID;
+	}
 };
 
 class BattleResultActivity : public DialogActivity

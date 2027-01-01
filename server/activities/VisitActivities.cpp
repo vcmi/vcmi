@@ -30,6 +30,11 @@ ObjectInteractionActivity::ObjectInteractionActivity(CGameHandler * owner, const
 	addPlayer(Hero->tempOwner);
 }
 
+ObjectInteractionActivity::ObjectInteractionActivity(CGameHandler * owner, ActivityType type)
+	: Activity(owner, type)
+{
+}
+
 bool ObjectInteractionActivity::blocksPack(const CPackForServer * pack) const
 {
 	// All packs are blocked during the visit, except answers to questions, which may have
@@ -53,6 +58,12 @@ MapObjectVisitActivity::MapObjectVisitActivity(CGameHandler * owner, const CGObj
 {
 }
 
+MapObjectVisitActivity::MapObjectVisitActivity(CGameHandler * owner)
+	: ObjectInteractionActivity(owner, TYPE)
+	, removeObjectAfterVisit(false)
+{
+}
+
 StepResult MapObjectVisitActivity::advance()
 {
 	if(started)
@@ -63,6 +74,16 @@ StepResult MapObjectVisitActivity::advance()
 	return StepResult::Continue;
 }
 
+void MapObjectVisitActivity::notifyVisitStarted() const
+{
+	HeroVisit hv;
+	hv.objId = visitedObject;
+	hv.heroId = visitingHero;
+	hv.player = getPlayers().front();
+	hv.starting = true;
+	gh->sendAndApply(hv);
+}
+
 void MapObjectVisitActivity::startVisit()
 {
 	const auto * object = gh->gameInfo().getObj(visitedObject);
@@ -71,12 +92,7 @@ void MapObjectVisitActivity::startVisit()
 	if(!object || !hero)
 		throw std::runtime_error("Visit started without its object or hero");
 
-	HeroVisit hv;
-	hv.objId = visitedObject;
-	hv.heroId = visitingHero;
-	hv.player = hero->tempOwner;
-	hv.starting = true;
-	gh->sendAndApply(hv);
+	notifyVisitStarted();
 
 	// The object continues from here. A dialog or battle that it starts is pushed on top
 	// of this routine, which resumes once that child is done.
@@ -118,6 +134,12 @@ void MapObjectVisitActivity::onAdded()
 	owner->registerVisit(this);
 }
 
+void MapObjectVisitActivity::onLoaded()
+{
+	onAdded();
+	notifyVisitStarted();
+}
+
 void MapObjectVisitActivity::onRemoval()
 {
 	owner->unregisterVisit(this);
@@ -135,6 +157,11 @@ TownBuildingVisitActivity::TownBuildingVisitActivity(CGameHandler * owner, const
 	for (const auto * hero : heroes)
 		for (const auto & building : buildingToVisit)
 			visits.push_back({ hero->id, building });
+}
+
+TownBuildingVisitActivity::TownBuildingVisitActivity(CGameHandler * owner)
+	: ObjectInteractionActivity(owner, TYPE)
+{
 }
 
 void TownBuildingVisitActivity::onChildCompleted(const ActivityPtr & child)
@@ -192,6 +219,11 @@ TownVisitActivity::TownVisitActivity(CGameHandler * owner, const CGTownInstance 
 		heroes.push_back(hero->id);
 }
 
+TownVisitActivity::TownVisitActivity(CGameHandler * owner)
+	: ObjectInteractionActivity(owner, TYPE)
+{
+}
+
 StepResult TownVisitActivity::advance()
 {
 	if(cursor >= heroes.size())
@@ -223,6 +255,11 @@ TurnStartRoutine::TurnStartRoutine(CGameHandler * owner, PlayerColor player, Act
 	, turnPause(std::move(turnPause))
 {
 	addPlayer(player);
+}
+
+TurnStartRoutine::TurnStartRoutine(CGameHandler * owner)
+	: Activity(owner, TYPE)
+{
 }
 
 StepResult TurnStartRoutine::advance()

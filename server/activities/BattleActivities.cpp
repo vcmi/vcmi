@@ -31,9 +31,6 @@ BattleActivity::BattleActivity(CGameHandler * owner, const IBattleInfo * bi):
 	Activity(owner, TYPE),
 	battleID(bi->getBattleID())
 {
-	belligerents[BattleSide::ATTACKER] = bi->getSideArmy(BattleSide::ATTACKER);
-	belligerents[BattleSide::DEFENDER] = bi->getSideArmy(BattleSide::DEFENDER);
-
 	// Only the defender can be neutral
 	addPlayer(bi->getSidePlayer(BattleSide::ATTACKER));
 
@@ -42,12 +39,20 @@ BattleActivity::BattleActivity(CGameHandler * owner, const IBattleInfo * bi):
 		addPlayer(defender);
 }
 
+BattleActivity::BattleActivity(CGameHandler * owner):
+	Activity(owner, TYPE)
+{
+}
+
 bool BattleActivity::blocksPack(const CPackForServer * pack) const
 {
 	if(dynamic_cast<const MakeAction*>(pack) != nullptr)
 		return false;
 
 	if(dynamic_cast<const GamePause*>(pack) != nullptr)
+		return false;
+
+	if(dynamic_cast<const SaveGame*>(pack) != nullptr)
 		return false;
 
 	if(const auto * trade = dynamic_cast<const TradeOnMarketplace *>(pack); trade && trade->mode == EMarketMode::RESOURCE_RESOURCE)

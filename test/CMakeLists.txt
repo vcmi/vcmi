@@ -151,6 +151,7 @@ set(test_SRCS
 		server/battles/AttackSequenceTest.cpp
 		server/battles/BallistaDamageTest.cpp
 		server/battles/BattleDrawTest.cpp
+		server/battles/BattleSaveTest.cpp
 		server/battles/BattleTestFixture.cpp
 		server/battles/BattleEventTriggerTest.cpp
 		server/battles/DamageCalculatorTest.cpp

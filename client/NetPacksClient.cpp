@@ -818,6 +818,11 @@ void ApplyClientNetPackVisitor::visitBattleStart(BattleStart & pack)
 	cl.battleStarted(pack.battleID);
 }
 
+void ApplyClientNetPackVisitor::visitBattleResumed(BattleResumed & pack)
+{
+	cl.battleStarted(pack.battleID);
+}
+
 void ApplyFirstClientNetPackVisitor::visitBattleNextRound(BattleNextRound & pack)
 {
 	callBattleInterfaceIfPresentForBothSides(cl, pack.battleID, &IBattlePacksReceiver::battleNewRoundFirst, pack.battleID);

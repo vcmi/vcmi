@@ -82,6 +82,13 @@ void BattleFlowProcessor::onBattleStarted(const CBattleInfoCallback & battle)
 		onTacticsEnded(battle);
 }
 
+void BattleFlowProcessor::onBattleResumed(const CBattleInfoCallback & battle)
+{
+	// there is no active unit during tactics phase
+	if(battle.battleGetTacticDist() == 0)
+		setActiveStack(battle, battle.battleActiveUnit(), BattleUnitTurnReason::GAME_LOADED);
+}
+
 void BattleFlowProcessor::castOpeningSpells(const CBattleInfoCallback & battle)
 {
 	for(auto i : {BattleSide::ATTACKER, BattleSide::DEFENDER})

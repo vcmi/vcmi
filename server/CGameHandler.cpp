@@ -699,8 +699,16 @@ void CGameHandler::start(bool resume)
 		for(const auto & player : gameState().players)
 			turnTimerHandler->onGameplayStart(player.first);
 	}
+	else
+	{
+		activities->notifyLoaded();
+		battles->onBeforeTurnsResumed();
+	}
 
 	turnOrder->onGameStarted();
+
+	if (resume)
+		battles->resumeLoadedBattles();
 }
 
 void CGameHandler::tick(int millisecondsPassed)
@@ -1871,12 +1879,6 @@ std::unique_ptr<SerializedSave> CGameHandler::serializeSave(const std::string & 
 {
 	logGlobal->info("Saving to %s", filename);
 	auto result = std::make_unique<SerializedSave>();
-	result->savePath = ResourcePath(filename, EResType::SAVEGAME);
-	const auto savefname = result->savePath.getOriginalName() + ".vsgm1";
-
-	if(!CResourceHandler::get("local")->createResource(savefname))
-		throw std::runtime_error("Failed to create save file " + savefname);
-	result->saveFile = *CResourceHandler::get("local")->getResourceName(result->savePath);
 
 	CMemorySerializer header;
 	gameState().saveHeader(header.oser);
@@ -1889,6 +1891,14 @@ std::unique_ptr<SerializedSave> CGameHandler::serializeSave(const std::string & 
 	game.oser & *this;
 	result->game = game.extractBuffer();
 	result->replay = replay.extractBuffer();
+
+	// file is created after serialization, so that a failed save does not leave an empty file
+	result->savePath = ResourcePath(filename, EResType::SAVEGAME);
+	const auto savefname = result->savePath.getOriginalName() + ".vsgm1";
+
+	if(!CResourceHandler::get("local")->createResource(savefname))
+		throw std::runtime_error("Failed to create save file " + savefname);
+	result->saveFile = *CResourceHandler::get("local")->getResourceName(result->savePath);
 
 	result->entry.type = ScenarioListEntry::EType::SAVE;
 	result->entry.fileURI = result->savePath.getName();

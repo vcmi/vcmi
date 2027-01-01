@@ -159,6 +159,11 @@ void Activity::onAdded()
 {
 }
 
+void Activity::onLoaded()
+{
+	onAdded();
+}
+
 void Activity::setReply(std::optional<int32_t> reply)
 {
 

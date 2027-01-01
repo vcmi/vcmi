@@ -23,6 +23,7 @@ class ObjectInteractionActivity : public Activity
 {
 protected:
 	ObjectInteractionActivity(CGameHandler * owner, const CGHeroInstance * Hero, ActivityType type);
+	ObjectInteractionActivity(CGameHandler * owner, ActivityType type);
 
 public:
 	/// Hero whose interaction is running now. A town walks several heroes through its
@@ -35,6 +36,13 @@ public:
 
 	bool blocksPack(const CPackForServer * pack) const final;
 	std::string toString() const override;
+
+	template <typename Handler> void serialize(Handler & h)
+	{
+		h & static_cast<Activity &>(*this);
+		h & visitingHero;
+		h & visitState;
+	}
 };
 
 /// Hero visit to a map object: starts the visit and waits for the object. One of these makes
@@ -44,6 +52,7 @@ class MapObjectVisitActivity final : public ObjectInteractionActivity, public IR
 	bool started = false;
 
 	void startVisit();
+	void notifyVisitStarted() const;
 
 public:
 	static constexpr ActivityType TYPE = ActivityType::MapObjectVisit;
@@ -52,12 +61,23 @@ public:
 	bool removeObjectAfterVisit;
 
 	MapObjectVisitActivity(CGameHandler * owner, const CGObjectInstance * Obj, const CGHeroInstance * Hero);
+	/// For deserialization only
+	explicit MapObjectVisitActivity(CGameHandler * owner);
 
 	IRoutine * asRoutine() final { return this; }
 	StepResult advance() final;
 	void onChildCompleted(const ActivityPtr & child) final;
 	void onAdded() final;
 	void onRemoval() final;
+	void onLoaded() final;
+
+	template <typename Handler> void serialize(Handler & h)
+	{
+		h & static_cast<ObjectInteractionActivity &>(*this);
+		h & started;
+		h & visitedObject;
+		h & removeObjectAfterVisit;
+	}
 };
 
 /// Visits a list of hero/building pairs one at a time. A building may open a dialog or
@@ -68,11 +88,17 @@ class TownBuildingVisitActivity final : public ObjectInteractionActivity, public
 	{
 		ObjectInstanceID hero;
 		BuildingID building;
+
+		template <typename Handler> void serialize(Handler & h)
+		{
+			h & hero;
+			h & building;
+		}
 	};
 
 	std::vector<BuildingVisit> visits;
 
-	size_t cursor = 0; ///< index of the next pair to visit
+	uint32_t cursor = 0; ///< index of the next pair to visit
 
 	/// Town whose buildings are being walked. Not a visited object: entering the town is a
 	/// separate MapObjectVisitActivity, and a building may also be visited from the town
@@ -87,10 +113,21 @@ public:
 	static constexpr ActivityType TYPE = ActivityType::TownBuildingVisit;
 
 	TownBuildingVisitActivity(CGameHandler * owner, const CGTownInstance * Obj, std::vector<const CGHeroInstance *> heroes, std::vector<BuildingID> buildingToVisit);
+	/// For deserialization only
+	explicit TownBuildingVisitActivity(CGameHandler * owner);
 
 	IRoutine * asRoutine() final { return this; }
 	StepResult advance() final;
 	void onChildCompleted(const ActivityPtr & child) final;
+
+	template <typename Handler> void serialize(Handler & h)
+	{
+		h & static_cast<ObjectInteractionActivity &>(*this);
+		h & visits;
+		h & cursor;
+		h & town;
+		h & visitedBuilding;
+	}
 };
 
 /// Visit to a town by heroes that are already inside, one at a time. Unlike on entering the town,
@@ -100,16 +137,26 @@ class TownVisitActivity final : public ObjectInteractionActivity, public IRoutin
 	ObjectInstanceID town;
 	std::vector<ObjectInstanceID> heroes;
 
-	size_t cursor = 0; ///< index of the next hero
+	uint32_t cursor = 0; ///< index of the next hero
 
 public:
 	static constexpr ActivityType TYPE = ActivityType::TownVisit;
 
 	TownVisitActivity(CGameHandler * owner, const CGTownInstance * Obj, const std::vector<const CGHeroInstance *> & visitors);
+	/// For deserialization only
+	explicit TownVisitActivity(CGameHandler * owner);
 
 	IRoutine * asRoutine() final { return this; }
 	StepResult advance() final;
 	void onChildCompleted(const ActivityPtr & child) final;
+
+	template <typename Handler> void serialize(Handler & h)
+	{
+		h & static_cast<ObjectInteractionActivity &>(*this);
+		h & town;
+		h & heroes;
+		h & cursor;
+	}
 };
 
 /// Runs what happens at the start of a player's turn, in order: the pause that the player
@@ -127,7 +174,16 @@ public:
 	static constexpr ActivityType TYPE = ActivityType::TurnStart;
 
 	TurnStartRoutine(CGameHandler * owner, PlayerColor player, ActivityPtr turnPause);
+	/// For deserialization only
+	explicit TurnStartRoutine(CGameHandler * owner);
 
 	IRoutine * asRoutine() final { return this; }
 	StepResult advance() final;
+
+	/// turnPause is not stored, since it is always empty once turn-start events run
+	template <typename Handler> void serialize(Handler & h)
+	{
+		h & static_cast<Activity &>(*this);
+		h & eventsHandled;
+	}
 };
