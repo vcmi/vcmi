@@ -19,13 +19,7 @@ class ZipArchive;
 
 namespace Helper
 {
-	inline const QStringList userConfigFiles = {
-		"settings.json",
-		"persistentStorage.json",
-		"modSettings.json",
-		"keyBindingsConfig.json",
-	};
-
+	const QStringList & userConfigFiles();
 	void loadSettings();
 	void reLoadSettings();
 

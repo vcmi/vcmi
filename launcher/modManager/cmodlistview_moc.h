@@ -64,6 +64,10 @@ class CModListView : public QWidget
 
 	bool askOverwriteDialog(const QString & windowTitle, const QString & message, int conflictCount, bool & applyToAll, bool & overwriteAll);
 
+	struct ImportBatch;
+	void processImportFile(ImportBatch & batch, const QString & filename, int index);
+	void processRepositoryFile(ImportBatch & batch, const QString & filename, const QString & realFilename);
+	void finishImport(const ImportBatch & batch);
 	void finishModInstallation(const QStringList & modNames);
 	void installMaps(QStringList maps);
 	void installSaves(QStringList saves);

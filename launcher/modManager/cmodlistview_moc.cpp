@@ -1204,6 +1204,18 @@ struct ManualImport
 	std::optional<QTemporaryDir> localCopies;
 	Helper::ConfigImport configs;
 	std::vector<InspectedFile> pendingMods;
+
+	QString localPath(const QString & file, const QString & originalName, int index)
+	{
+		if(!file.startsWith("content://", Qt::CaseInsensitive) && QFileInfo(file).isFile())
+			return file;
+
+		if(!localCopies)
+			localCopies.emplace(CLauncherDirs::downloadsPath() + "/.import-XXXXXX");
+		if(!localCopies->isValid())
+			throw std::runtime_error(localCopies->errorString().toStdString());
+		return localCopies->filePath(QString::number(index) + '.' + QFileInfo(originalName).suffix().toLower());
+	}
 };
 
 InspectedFile inspectImportFile(const QString & file, const QString & originalName, const QString & localPath,
@@ -1236,6 +1248,27 @@ InspectedFile inspectImportFile(const QString & file, const QString & originalNa
 	return result;
 }
 }
+
+struct CModListView::ImportBatch
+{
+	std::unique_ptr<ManualImport> manual;
+	QStringList installedMods;
+	QStringList maps;
+	QStringList saves;
+	QStringList exe;
+	bool hasScreenshots = false;
+	bool repositoryFilesEnqueued = false;
+
+	void installMods(CModListView & view, InspectedFile archive)
+	{
+		if(!view.activatingPreset.isEmpty())
+		{
+			view.modStateModel->activatePreset(view.activatingPreset);
+			view.activatingPreset.clear();
+		}
+		installedMods += view.manager->installMods(*archive.zip, archive.mods);
+	}
+};
 
 bool CModListView::isImportInProgress() const
 {
@@ -1270,9 +1303,9 @@ void CModListView::installFiles(QStringList files, FileSource source)
 	ui->abortButton->setEnabled(false);
 	emit importStateChanged();
 
-	std::unique_ptr<ManualImport> manualImport;
+	ImportBatch batch;
 	if(source == FileSource::MANUAL)
-		manualImport = std::make_unique<ManualImport>();
+		batch.manual = std::make_unique<ManualImport>();
 
 	if(std::any_of(files.begin(), files.end(), [](const QString & file)
 	{
@@ -1287,159 +1320,141 @@ void CModListView::installFiles(QStringList files, FileSource source)
 		qApp->processEvents();
 	}
 
-	QStringList installedMods;
-	const auto install = [this, &installedMods](InspectedFile archive)
-	{
-		if(!activatingPreset.isEmpty())
-		{
-			modStateModel->activatePreset(activatingPreset);
-			activatingPreset.clear();
-		}
-		installedMods += manager->installMods(*archive.zip, archive.mods);
-	};
-
-	QStringList maps;
-	QStringList saves;
-	QStringList images;
-	QStringList exe;
-	bool repositoryFilesEnqueued = false;
-
 	for(int index = 0; index < files.size(); ++index)
+		processImportFile(batch, files.at(index), index);
+
+	if(batch.manual)
 	{
-		const QString & filename = files.at(index);
-		const QString realFilename = Helper::getRealPath(filename);
-		if(manualImport)
-			logGlobal->info("Importing file %s", realFilename.toStdString());
-
-		const bool isZip = realFilename.endsWith(".zip", Qt::CaseInsensitive);
-		if(isZip || (manualImport && realFilename.endsWith(".json", Qt::CaseInsensitive)))
-		{
-			try
-			{
-				QString localPath = filename;
-				if(manualImport && (filename.startsWith("content://", Qt::CaseInsensitive) || !QFileInfo(filename).isFile()))
-				{
-					auto & localCopies = manualImport->localCopies;
-					if(!localCopies)
-						localCopies.emplace(CLauncherDirs::downloadsPath() + "/.import-XXXXXX");
-					if(!localCopies->isValid())
-						throw std::runtime_error(localCopies->errorString().toStdString());
-					localPath = localCopies->filePath(QString::number(index) + (isZip ? ".zip" : ".json"));
-				}
-
-				auto inspection = std::async(std::launch::async, inspectImportFile,
-					filename, realFilename, localPath, manualImport.get());
-				while(inspection.wait_for(std::chrono::milliseconds(10)) != std::future_status::ready)
-					qApp->processEvents();
-				auto result = inspection.get();
-
-				if(result.type == EZipType::MAPS)
-					maps.push_back(localPath);
-				else if(result.type == EZipType::SAVES)
-					saves.push_back(localPath);
-				else if(result.type == EZipType::MODS)
-				{
-					if(manualImport)
-						manualImport->pendingMods.push_back(std::move(result));
-					else
-						install(std::move(result));
-				}
-				else if(result.type == EZipType::UNKNOWN)
-					EnhancedMessageBox::warning(this, tr("Import failed"),
-						tr("Archive does not contain any supported files."));
-			}
-			catch(const std::runtime_error & e)
-			{
-				logGlobal->warn("Install file failed for %s. Reason: %s", realFilename.toStdString(), e.what());
-				EnhancedMessageBox::warning(this, tr("Import failed"),
-					tr("Failed to install file %1.\nReason: %2.\nPlease report this issue to developers")
-						.arg(realFilename, QString::fromUtf8(e.what())));
-			}
-		}
-		else if(realFilename.endsWith(".h3m", Qt::CaseInsensitive) || realFilename.endsWith(".h3c", Qt::CaseInsensitive) || realFilename.endsWith(".vmap", Qt::CaseInsensitive) || realFilename.endsWith(".vcmp", Qt::CaseInsensitive))
-			maps.push_back(filename);
-		else if(realFilename.endsWith(".vsgm1", Qt::CaseInsensitive))
-			saves.push_back(filename);
-		else if(realFilename.endsWith(".exe", Qt::CaseInsensitive))
-			exe.push_back(filename);
-		else if(realFilename.endsWith(".json", Qt::CaseInsensitive))
-		{
-			//download and merge additional files
-			JsonNode repoData = JsonUtils::jsonFromFile(filename);
-			if(repoData["name"].isNull())
-			{
-				// MODS COMPATIBILITY: in 1.6, repository list contains mod list directly, in 1.7 it is located in 'availableMods' node
-				const auto & availableRepositoryMods = repoData["availableMods"].isNull() ? repoData : repoData["availableMods"];
-
-				// This is main repository index. Download all referenced mods
-				for(const auto & [modName, modJson] : availableRepositoryMods.Struct())
-				{
-					auto modNameLower = boost::algorithm::to_lower_copy(modName);
-
-					// plain string is URL to mod.json, which is expected to provide all other fields
-					JsonNode modEntry;
-					if(modJson.isString())
-						modEntry["mod"] = modJson;
-					else
-						modEntry = modJson;
-
-					auto modJsonUrl = std::as_const(modEntry)["mod"];
-					auto modDescriptionUrl = std::as_const(modEntry)["descriptionURL"];
-					if(!modJsonUrl.isNull())
-					{
-						downloadFile(QString::fromStdString(modName + ".json"), QString::fromStdString(modJsonUrl.String()), tr("mods repository index"));
-						repositoryFilesEnqueued = true;
-					}
-					if(!modDescriptionUrl.isNull())
-					{
-						downloadFile(QString::fromStdString(modName + ".md"), QString::fromStdString(modDescriptionUrl.String()), tr("mods repository index"));
-						repositoryFilesEnqueued = true;
-					}
-
-					accumulatedRepositoryData[modNameLower] = modEntry;
-				}
-			}
-			else
-			{
-				// This is json of a single mod. Extract name of mod and add it to repo
-				auto modName = QFileInfo(realFilename).completeBaseName().toStdString();
-				auto modNameLower = boost::algorithm::to_lower_copy(modName);
-				JsonUtils::merge(accumulatedRepositoryData[modNameLower], repoData);
-			}
-		}
-		else if(realFilename.endsWith(".png", Qt::CaseInsensitive))
-			images.push_back(filename);
-		else if(realFilename.endsWith(".md", Qt::CaseInsensitive))
-		{
-			// This is description of a single mod. Extract name of mod and add it to index
-			auto modName = QFileInfo(realFilename).completeBaseName().toStdString();
-			auto modNameLower = boost::algorithm::to_lower_copy(modName);
-			QFile file(realFilename);
-			if(file.open(QFile::ReadOnly))
-			{
-				const auto data = file.readAll();
-				std::string modDescriptions(data.data(), data.size());
-				ModDescription::mergeModDescriptions(accumulatedRepositoryData[modNameLower], modDescriptions);
-			}
-			else
-				logGlobal->error("Failed to open file %s. Reason: %s", qUtf8Printable(filename), qUtf8Printable(file.errorString()));
-		}
-
-	}
-
-	if(manualImport)
-	{
-		const bool hasOtherData = !manualImport->pendingMods.empty() || !maps.empty() || !saves.empty() || !exe.empty();
-		if(!manualImport->configs.confirm(this, hasOtherData))
+		const bool hasOtherData = !batch.manual->pendingMods.empty() || !batch.maps.empty() || !batch.saves.empty() || !batch.exe.empty();
+		if(!batch.manual->configs.confirm(this, hasOtherData))
 		{
 			++importGeneration;
 			return;
 		}
-		for(auto & archive : manualImport->pendingMods)
-			install(std::move(archive));
+		for(auto & archive : batch.manual->pendingMods)
+			batch.installMods(*this, std::move(archive));
 	}
 
-	if (!accumulatedRepositoryData.isNull() && !repositoryFilesEnqueued)
+	finishImport(batch);
+}
+
+void CModListView::processImportFile(ImportBatch & batch, const QString & filename, int index)
+{
+	const QString realFilename = Helper::getRealPath(filename);
+	if(batch.manual)
+		logGlobal->info("Importing file %s", realFilename.toStdString());
+
+	const bool isJson = realFilename.endsWith(".json", Qt::CaseInsensitive);
+	if(realFilename.endsWith(".zip", Qt::CaseInsensitive) || (batch.manual && isJson))
+	{
+		try
+		{
+			const QString localPath = batch.manual ? batch.manual->localPath(filename, realFilename, index) : filename;
+			auto inspection = std::async(std::launch::async, inspectImportFile,
+				filename, realFilename, localPath, batch.manual.get());
+			while(inspection.wait_for(std::chrono::milliseconds(10)) != std::future_status::ready)
+				qApp->processEvents();
+			auto result = inspection.get();
+
+			switch(result.type)
+			{
+				case EZipType::MAPS:
+					batch.maps.push_back(localPath);
+					break;
+				case EZipType::SAVES:
+					batch.saves.push_back(localPath);
+					break;
+				case EZipType::MODS:
+					if(batch.manual)
+						batch.manual->pendingMods.push_back(std::move(result));
+					else
+						batch.installMods(*this, std::move(result));
+					break;
+				case EZipType::CONFIG:
+					break;
+				case EZipType::UNKNOWN:
+					EnhancedMessageBox::warning(this, tr("Import failed"),
+						tr("Archive does not contain any supported files."));
+					break;
+			}
+		}
+		catch(const std::runtime_error & e)
+		{
+			logGlobal->warn("Install file failed for %s. Reason: %s", realFilename.toStdString(), e.what());
+			EnhancedMessageBox::warning(this, tr("Import failed"),
+				tr("Failed to install file %1.\nReason: %2.\nPlease report this issue to developers")
+					.arg(realFilename, QString::fromUtf8(e.what())));
+		}
+	}
+	else if(realFilename.endsWith(".h3m", Qt::CaseInsensitive) || realFilename.endsWith(".h3c", Qt::CaseInsensitive) || realFilename.endsWith(".vmap", Qt::CaseInsensitive) || realFilename.endsWith(".vcmp", Qt::CaseInsensitive))
+		batch.maps.push_back(filename);
+	else if(realFilename.endsWith(".vsgm1", Qt::CaseInsensitive))
+		batch.saves.push_back(filename);
+	else if(realFilename.endsWith(".exe", Qt::CaseInsensitive))
+		batch.exe.push_back(filename);
+	else if(realFilename.endsWith(".png", Qt::CaseInsensitive))
+		batch.hasScreenshots = true;
+	else if(isJson || realFilename.endsWith(".md", Qt::CaseInsensitive))
+		processRepositoryFile(batch, filename, realFilename);
+}
+
+void CModListView::processRepositoryFile(ImportBatch & batch, const QString & filename, const QString & realFilename)
+{
+	const auto modId = boost::algorithm::to_lower_copy(QFileInfo(realFilename).completeBaseName().toStdString());
+	if(realFilename.endsWith(".md", Qt::CaseInsensitive))
+	{
+		QFile file(realFilename);
+		if(!file.open(QFile::ReadOnly))
+		{
+			logGlobal->error("Failed to open file %s. Reason: %s", qUtf8Printable(filename), qUtf8Printable(file.errorString()));
+			return;
+		}
+		const auto data = file.readAll();
+		ModDescription::mergeModDescriptions(accumulatedRepositoryData[modId], std::string(data.constData(), data.size()));
+		return;
+	}
+
+	JsonNode repoData = JsonUtils::jsonFromFile(filename);
+	if(!repoData["name"].isNull())
+	{
+		JsonUtils::merge(accumulatedRepositoryData[modId], repoData);
+		return;
+	}
+
+	// VCMI 1.6 repositories store the mod list at the root, 1.7 uses availableMods.
+	const auto & availableRepositoryMods = repoData["availableMods"].isNull() ? repoData : repoData["availableMods"];
+
+	for(const auto & [modName, modJson] : availableRepositoryMods.Struct())
+	{
+		const auto modNameLower = boost::algorithm::to_lower_copy(modName);
+
+		// A string entry contains only the URL of mod.json.
+		JsonNode modEntry;
+		if(modJson.isString())
+			modEntry["mod"] = modJson;
+		else
+			modEntry = modJson;
+
+		const auto & modJsonUrl = std::as_const(modEntry)["mod"];
+		const auto & modDescriptionUrl = std::as_const(modEntry)["descriptionURL"];
+		if(!modJsonUrl.isNull())
+		{
+			downloadFile(QString::fromStdString(modName + ".json"), QString::fromStdString(modJsonUrl.String()), tr("mods repository index"));
+			batch.repositoryFilesEnqueued = true;
+		}
+		if(!modDescriptionUrl.isNull())
+		{
+			downloadFile(QString::fromStdString(modName + ".md"), QString::fromStdString(modDescriptionUrl.String()), tr("mods repository index"));
+			batch.repositoryFilesEnqueued = true;
+		}
+
+		accumulatedRepositoryData[modNameLower] = modEntry;
+	}
+}
+
+void CModListView::finishImport(const ImportBatch & batch)
+{
+	if(!accumulatedRepositoryData.isNull() && !batch.repositoryFilesEnqueued)
 	{
 		logGlobal->info("Installing repository: started");
 		manager->setRepositoryData(accumulatedRepositoryData);
@@ -1451,24 +1466,25 @@ void CModListView::installFiles(QStringList files, FileSource source)
 		logGlobal->info("Installing repository: ended");
 	}
 
-	if(!installedMods.empty())
-		finishModInstallation(installedMods);
+	if(!batch.installedMods.empty())
+		finishModInstallation(batch.installedMods);
 	checkManagerErrors();
 
-	if(!maps.empty())
+	if(!batch.maps.empty())
 	{
 		logGlobal->info("Installing maps: started");
-		installMaps(maps);
+		installMaps(batch.maps);
 		logGlobal->info("Installing maps: ended");
 	}
 
-	if(!saves.empty())
+	if(!batch.saves.empty())
 	{
 		logGlobal->info("Installing saves: started");
-		installSaves(saves);
+		installSaves(batch.saves);
 		logGlobal->info("Installing saves: ended");
 	}
 
+	const auto & exe = batch.exe;
 	if(!exe.empty())
 	{
 		logGlobal->info("Installing chronicles: started");
@@ -1515,12 +1531,12 @@ void CModListView::installFiles(QStringList files, FileSource source)
 			EnhancedMessageBox::critical(this, tr("Invalid file selected"), tr("You have to select a Heroes Chronicles installer file!"));
 	}
 
-	if(!images.empty())
+	if(batch.hasScreenshots)
 		loadScreenshots();
 
 	// Reloading installed mods writes modSettings.json, so restore the backup last.
-	if(manualImport)
-		manualImport->configs.apply(this);
+	if(batch.manual)
+		batch.manual->configs.apply(this);
 }
 
 namespace

@@ -34,7 +34,7 @@ ConfigEditorDialog::ConfigEditorDialog(QWidget *parent):
 	show();
 #endif
 
-	const auto & files = Helper::userConfigFiles;
+	const auto & files = Helper::userConfigFiles();
 	ui->comboBox->addItems(files);
 
 	QFont font("Monospace");

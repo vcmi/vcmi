@@ -19,6 +19,7 @@
 #include "../lib/VCMIDirs.h"
 #include "../lib/filesystem/CZipLoader.h"
 #include "../lib/filesystem/Filesystem.h"
+#include "../lib/json/JsonFormatException.h"
 
 #include <QObject>
 #include <QScroller>
@@ -69,6 +70,17 @@ static QString safeEncode(QString uri)
 
 namespace Helper
 {
+const QStringList & userConfigFiles()
+{
+	static const QStringList files = {
+		"settings.json",
+		"persistentStorage.json",
+		"modSettings.json",
+		"keyBindingsConfig.json",
+	};
+	return files;
+}
+
 void loadSettings()
 {
 	settings.init("config/settings.json", "vcmi:settings");
@@ -108,7 +120,7 @@ static bool isValidConfig(const QByteArray & data, const QString & name)
 	{
 		return JsonNode(data.constData(), data.size(), JsonParsingSettings{.strict = true}, name.toStdString()).isStruct();
 	}
-	catch(const std::runtime_error & e)
+	catch(const JsonFormatException & e)
 	{
 		logGlobal->warn("Invalid config file '%s': %s", name.toStdString(), e.what());
 		return false;
@@ -141,7 +153,7 @@ void ConfigImport::addFile(const QString & path, const QString & fileName)
 
 bool ConfigImport::addArchive(ZipArchive & archive, const std::vector<std::string> & entries, const QStringList & excludedDirs)
 {
-	const QStringList allowed = existing + userConfigFiles;
+	const QStringList allowed = existing + userConfigFiles();
 	std::optional<QTemporaryDir> temp;
 	for(const auto & entry : entries)
 	{
@@ -178,7 +190,7 @@ bool ConfigImport::confirm(QWidget * parent, bool hasOtherData)
 		QMessageBox::NoButton, parent);
 	dialog.setTextFormat(Qt::PlainText);
 	auto * replace = dialog.addButton(tr("Replace config"), QMessageBox::ActionRole);
-	auto * skip = hasOtherData ? dialog.addButton(tr("Skip config"), QMessageBox::ActionRole) : nullptr;
+	const auto * skip = hasOtherData ? dialog.addButton(tr("Skip config"), QMessageBox::ActionRole) : nullptr;
 	auto * cancel = dialog.addButton(tr("Cancel import"), QMessageBox::ActionRole);
 	dialog.setDefaultButton(replace);
 	dialog.setEscapeButton(cancel);
