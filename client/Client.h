@@ -12,6 +12,7 @@
 #include <memory>
 #include <vcmi/Environment.h>
 
+#include "../lib/callback/BattleInterfaceHost.h"
 #include "../lib/callback/IClient.h"
 #include "../lib/callback/CGameInfoCallback.h"
 #include "../lib/ConditionalWait.h"
@@ -122,13 +123,11 @@ struct ClientSession
 };
 
 /// Class which handles client - server logic
-class CClient : public Environment, public IClient, public ClientSession
+class CClient : public Environment, public IClient, public BattleInterfaceHost, public ClientSession
 {
 	int requestCounter = 1;
 
 public:
-	std::unique_ptr<BattleAction> currentBattleAction;
-
 	CClient();
 	~CClient();
 
@@ -195,9 +194,11 @@ public:
 	int sendRequest(const CPackForServer & request, PlayerColor player, bool waitTillRealize) override; //returns ID given to that request
 	std::optional<BattleAction> makeSurrenderRetreatDecision(PlayerColor player, const BattleID & battleID, const BattleStateInfoForRetreat & battleState) override;
 
-	void battleStarted(const BattleID & battle);
-	void battleFinished(const BattleID & battleID);
-	void startPlayerBattleAction(const BattleID & battleID, PlayerColor color);
+	// BattleInterfaceHost impl
+	void forEachBattleInterface(const BattleInfo & battle, const std::function<void(IBattlePacksReceiver &)> & functor) override;
+	void battleStarted(const BattleID & battle) override;
+	void battleFinished(const BattleID & battleID) override;
+	void startPlayerBattleAction(const BattleID & battleID, PlayerColor color) override;
 
 	friend class CCallback; //handling players actions
 	friend class CBattleCallback; //handling players actions

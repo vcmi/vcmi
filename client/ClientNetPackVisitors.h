@@ -9,23 +9,17 @@
  */
 #pragma once
 
-#include "../lib/networkPacks/NetPackVisitor.h"
+#include "../lib/callback/BattlePackVisitors.h"
 
 class CClient;
 
-class CGameState;
-
-class ApplyClientNetPackVisitor : public ::ICPackVisitor
+class ApplyClientNetPackVisitor : public BattlePackAfterApplyVisitor
 {
 private:
 	CClient & cl;
-	const CGameState & gs;
 
 public:
-	ApplyClientNetPackVisitor(CClient & cl, const CGameState & gs)
-		:cl(cl), gs(gs)
-	{
-	}
+	ApplyClientNetPackVisitor(CClient & cl, const CGameState & gs);
 
 	void visitSetResources(SetResources & pack) override;
 	void visitSetPrimarySkill(SetPrimarySkill & pack) override;
@@ -73,22 +67,8 @@ public:
 	void visitExchangeDialog(ExchangeDialog & pack) override;
 	void visitTeleportDialog(TeleportDialog & pack) override;
 	void visitMapObjectSelectDialog(MapObjectSelectDialog & pack) override;
-	void visitBattleStart(BattleStart & pack) override;
-	void visitBattleNextRound(BattleNextRound & pack) override;
-	void visitBattleTacticsEnded(BattleTacticsEnded & pack) override;
-	void visitBattleSetActiveStack(BattleSetActiveStack & pack) override;
-	void visitBattleLogMessage(BattleLogMessage & pack) override;
-	void visitBattleTriggerEffect(BattleTriggerEffect & pack) override;
-	void visitBattleAnimationPlayed(BattleAnimationPlayed & pack) override;
-	void visitBattleAttack(BattleAttack & pack) override;
-	void visitBattleSpellCast(BattleSpellCast & pack) override;
-	void visitSetStackEffect(SetStackEffect & pack) override;
 	void visitBattleResultsApplied(BattleResultsApplied & pack) override;
 	void visitBattleEnded(BattleEnded & pack) override;
-	void visitBattleUnitsChanged(BattleUnitsChanged & pack) override;
-	void visitBattleObstaclesChanged(BattleObstaclesChanged & pack) override;
-	void visitCatapultAttack(CatapultAttack & pack) override;
-	void visitEndAction(EndAction & pack) override;
 	void visitPackageApplied(PackageApplied & pack) override;
 	void visitQuestionResolved(QuestionResolved & pack) override;
 	void visitSystemMessage(SystemMessage & pack) override;
@@ -108,29 +88,18 @@ public:
 	void visitResponseStatistic(ResponseStatistic & pack) override;
 };
 
-class ApplyFirstClientNetPackVisitor : public ::ICPackVisitor
+class ApplyFirstClientNetPackVisitor : public BattlePackBeforeApplyVisitor
 {
 private:
 	CClient & cl;
-	const CGameState & gs;
 
 public:
-	ApplyFirstClientNetPackVisitor(CClient & cl, const CGameState & gs)
-		:cl(cl), gs(gs)
-	{
-	}
+	ApplyFirstClientNetPackVisitor(CClient & cl, const CGameState & gs);
 
 	void visitChangeObjPos(ChangeObjPos & pack) override;
 	void visitRemoveObject(RemoveObject & pack) override;
 	void visitTryMoveHero(TryMoveHero & pack) override;
 	void visitGiveHero(GiveHero & pack) override;
 	void visitBattleStart(BattleStart & pack) override;
-	void visitBattleNextRound(BattleNextRound & pack) override;
-	void visitBattleUpdateGateState(BattleUpdateGateState & pack) override;
-	void visitBattleResult(BattleResult & pack) override;
-	void visitBattleStackMoved(BattleStackMoved & pack) override;
-	void visitBattleAttack(BattleAttack & pack) override;
-	void visitStartAction(StartAction & pack) override;
 	void visitSetObjectProperty(SetObjectProperty & pack) override;
-	void visitStacksInjured(StacksInjured & pack) override;
 };

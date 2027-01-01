@@ -541,6 +541,26 @@ int CClient::sendRequest(const CPackForServer & request, PlayerColor player, boo
 	return requestID;
 }
 
+void CClient::forEachBattleInterface(const BattleInfo & battle, const std::function<void(IBattlePacksReceiver &)> & functor)
+{
+	const auto notifyPlayer = [&](const PlayerColor & player)
+	{
+		if(vstd::contains(battleints, player))
+			functor(*battleints[player]);
+
+		if(additionalBattleInts.count(player))
+		{
+			for(auto bInt : additionalBattleInts[player])
+				functor(*bInt);
+		}
+	};
+
+	notifyPlayer(battle.getSide(BattleSide::ATTACKER).color);
+	notifyPlayer(battle.getSide(BattleSide::DEFENDER).color);
+	if(settings["session"]["spectate"].Bool() && !settings["session"]["spectate-skip-battle"].Bool() && GAME->interface()->battleInt)
+		notifyPlayer(PlayerColor::SPECTATOR);
+}
+
 void CClient::battleStarted(const BattleID & battleID)
 {
 	const BattleInfo * info = gameState().getBattle(battleID);
