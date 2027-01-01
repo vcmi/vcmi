@@ -14,6 +14,7 @@
 #include "TradeItem.h"
 
 #include "../int3.h"
+#include "../battle/AutocombatPreferences.h"
 #include "../battle/BattleAction.h"
 
 struct DLL_LINKAGE GamePause : public CPackForServer
@@ -738,6 +739,22 @@ struct DLL_LINKAGE MakeAction : public CPackForServer
 		h & static_cast<CPackForServer &>(*this);
 		h & ba;
 		h & battleID;
+	}
+};
+
+/// Request to transfer control of the side of this player to server-side AI until the end of the battle
+struct DLL_LINKAGE FinishBattleWithAI : public CPackForServer
+{
+	BattleID battleID;
+	AutocombatPreferences preferences;
+
+	void visitTyped(ICPackVisitor & visitor) override;
+
+	template <typename Handler> void serialize(Handler & h)
+	{
+		h & static_cast<CPackForServer &>(*this);
+		h & battleID;
+		h & preferences;
 	}
 };
 

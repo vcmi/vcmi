@@ -12,6 +12,7 @@
 #include "NetPacksBase.h"
 #include "BattleChanges.h"
 #include "PacksForClient.h"
+#include "../battle/AutocombatPreferences.h"
 #include "../battle/BattleAction.h"
 #include "../battle/BattleInfo.h"
 #include "../battle/BattleHexArray.h"
@@ -66,6 +67,24 @@ struct DLL_LINKAGE BattleTacticsEnded : public CPackForClient
 	template <typename Handler> void serialize(Handler & h)
 	{
 		h & battleID;
+		assert(battleID != BattleID::NONE);
+	}
+};
+
+/// Transfers control of one side to server-side AI until the end of the battle
+struct DLL_LINKAGE BattleSideControlledByAI : public CPackForClient
+{
+	BattleID battleID = BattleID::NONE;
+	BattleSide side = BattleSide::NONE;
+	AutocombatPreferences preferences;
+
+	void visitTyped(ICPackVisitor & visitor) override;
+
+	template <typename Handler> void serialize(Handler & h)
+	{
+		h & battleID;
+		h & side;
+		h & preferences;
 		assert(battleID != BattleID::NONE);
 	}
 };

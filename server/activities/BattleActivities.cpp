@@ -47,6 +47,9 @@ bool BattleActivity::blocksPack(const CPackForServer * pack) const
 	if(dynamic_cast<const MakeAction*>(pack) != nullptr)
 		return false;
 
+	if(dynamic_cast<const FinishBattleWithAI*>(pack) != nullptr)
+		return false;
+
 	if(dynamic_cast<const GamePause*>(pack) != nullptr)
 		return false;
 

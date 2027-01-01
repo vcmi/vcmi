@@ -19,6 +19,7 @@ class CArmedInstance;
 class BattleAction;
 class int3;
 class CBattleInfoCallback;
+struct AutocombatPreferences;
 struct BattleResult;
 struct BattleLayout;
 struct BattleStackAttacked;
@@ -87,6 +88,10 @@ public:
 
 	/// Processing of incoming battle action netpack
 	bool makePlayerBattleAction(const BattleID & battleID, PlayerColor player, const BattleAction & ba);
+	/// Transfers control of the side of this player to server-side AI. Returns false if player is not in this battle, or if both sides are human
+	bool finishBattleWithAI(const BattleID & battleID, const PlayerColor & player, const AutocombatPreferences & preferences);
+	/// Returns true if server-side AI controls the side of this player in its current battle
+	bool isControlledByAI(const PlayerColor & player) const;
 	/// Dispatches one battle event to the given unit
 	void processBattleEventTriggers(const CBattleInfoCallback & battle, BattleEventType event, const battle::Unit * target, const battle::Unit * secondary);
 	/// Dispatches SPELL_HIT to all affected units after a deliberate cast

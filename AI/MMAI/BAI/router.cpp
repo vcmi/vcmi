@@ -106,7 +106,10 @@ namespace
 	/// Settings and models come from MMAI mod, so the repository is rebuilt for every game library
 	const ModelRepository * GetModelRepository()
 	{
-		// no lock: battle start runs on network thread or in GUI events, both under interface mutex
+		// battles may start at the same time on client and on server that runs in the same process
+		static std::mutex repoMutex;
+		const std::lock_guard lock(repoMutex);
+
 		static std::shared_ptr<ModelRepository> repo;
 		static uint64_t repoLibraryID = 0; // library IDs start from 1
 

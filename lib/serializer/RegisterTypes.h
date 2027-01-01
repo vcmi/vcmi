@@ -328,4 +328,6 @@ void registerTypes(Serializer &s)
 	s.template registerType<LobbyReloadMods>(281);
 	s.template registerType<ExpireOwnerTurnBonuses>(282);
 	s.template registerType<VisitTown>(283);
+	s.template registerType<BattleSideControlledByAI>(284);
+	s.template registerType<FinishBattleWithAI>(285);
 }

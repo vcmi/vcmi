@@ -115,6 +115,11 @@ void BattlePackAfterApplyVisitor::visitBattleTacticsEnded(BattleTacticsEnded & p
 	notifyBattleInterfaces(pack.battleID, &IBattlePacksReceiver::battleTacticsEnded);
 }
 
+void BattlePackAfterApplyVisitor::visitBattleSideControlledByAI(BattleSideControlledByAI & pack)
+{
+	host.battleSideControlledByAI(pack.battleID, pack.side, pack.preferences);
+}
+
 void BattlePackAfterApplyVisitor::visitBattleSetActiveStack(BattleSetActiveStack & pack)
 {
 	if(pack.reason == BattleUnitTurnReason::AUTOMATIC_ACTION)

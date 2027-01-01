@@ -16,6 +16,9 @@ class BattleInfo;
 class IBattlePacksReceiver;
 class PlayerColor;
 
+enum class BattleSide : int8_t;
+struct AutocombatPreferences;
+
 /// Owner of interfaces that take part in battles, either controlled by AI or by a human.
 /// Battle packs are forwarded to these interfaces by BattlePackBeforeApplyVisitor and BattlePackAfterApplyVisitor
 class DLL_LINKAGE BattleInterfaceHost
@@ -35,4 +38,6 @@ public:
 	virtual void battleFinished(const BattleID & battleID) = 0;
 	/// Called on BattleSetActiveStack, except for automatic actions. Color is the player that controls the active unit
 	virtual void startPlayerBattleAction(const BattleID & battleID, PlayerColor color) = 0;
+	/// Called when control of this side is transferred to server-side AI until the end of the battle
+	virtual void battleSideControlledByAI(const BattleID & battleID, BattleSide side, const AutocombatPreferences & preferences) = 0;
 };

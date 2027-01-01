@@ -17,6 +17,7 @@ namespace battle
 	using Units = boost::container::small_vector<const Unit *, 4>;
 }
 
+class BattleAction;
 class CGHeroInstance;
 
 class DLL_LINKAGE BattleStateInfoForRetreat
@@ -36,6 +37,6 @@ public:
 	BattleStateInfoForRetreat();
 	uint64_t getOurStrength() const;
 	uint64_t getEnemyStrength() const;
-	/// Battle that none of the sides seems able to win, e.g. due to kiting or regeneration
-	bool isStalemate() const;
+	/// Returns retreat action if none of the sides seems able to win the battle, e.g. due to kiting or regeneration
+	std::optional<BattleAction> retreatFromStalemate() const;
 };

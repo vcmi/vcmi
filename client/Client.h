@@ -150,10 +150,8 @@ public:
 	void initMapHandler();
 	void initPlayerEnvironments();
 	void initPlayerInterfaces();
-	std::string aiNameForPlayer(const PlayerSettings & ps, bool battleAI, bool alliedToHuman) const; //empty means no AI -> human
-	std::string aiNameForPlayer(bool battleAI, bool alliedToHuman) const;
+	std::string aiNameForPlayer(const PlayerSettings & ps, bool alliedToHuman) const; //empty means no AI -> human
 	void installNewPlayerInterface(std::shared_ptr<CGameInterface> gameInterface, PlayerColor color, bool battlecb = false);
-	void installNewBattleInterface(std::shared_ptr<CBattleGameInterface> battleInterface, PlayerColor color, bool needCallback = true);
 
 	//Set of metrhods that allows adding more interfaces for this player that'll receive game event call-ins.
 	void registerBattleInterface(std::shared_ptr<IBattlePacksReceiver> battleEvents, PlayerColor color);
@@ -199,6 +197,7 @@ public:
 	void battleStarted(const BattleID & battle) override;
 	void battleFinished(const BattleID & battleID) override;
 	void startPlayerBattleAction(const BattleID & battleID, PlayerColor color) override;
+	void battleSideControlledByAI(const BattleID & battleID, BattleSide side, const AutocombatPreferences & preferences) override;
 
 	friend class CCallback; //handling players actions
 	friend class CBattleCallback; //handling players actions

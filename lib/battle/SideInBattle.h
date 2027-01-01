@@ -45,6 +45,7 @@ struct DLL_LINKAGE SideInBattle : public GameCallbackHolder
 	int32_t initialMana = 0;
 	int32_t additionalMana = 0;
 	std::vector<InitialArtifactCharges> initialArtifactCharges;
+	bool controlledByServerAI = false; ///< server-side AI controls this side until the end of the battle, actions sent by the player are ignored
 
 	void init(const CGHeroInstance * Hero, const CArmedInstance * Army, const CGTownInstance * town);
 	const CArmedInstance * getArmy() const;
@@ -62,5 +63,7 @@ struct DLL_LINKAGE SideInBattle : public GameCallbackHolder
 		h & additionalMana;
 		if (h.hasFeature(Handler::Version::BATTLE_RESTORE_ARTIFACT_CHARGES))
 			h & initialArtifactCharges;
+		if (h.hasFeature(Handler::Version::SERVER_BATTLE_AI))
+			h & controlledByServerAI;
 	}
 };

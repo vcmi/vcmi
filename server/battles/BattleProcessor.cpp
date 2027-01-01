@@ -363,6 +363,35 @@ bool BattleProcessor::makePlayerBattleAction(const BattleID & battleID, PlayerCo
 	return result;
 }
 
+bool BattleProcessor::finishBattleWithAI(const BattleID & battleID, const PlayerColor & player, const AutocombatPreferences & preferences)
+{
+	const auto * battle = gameHandler->gameState().getBattle(player);
+	if(!battle || battle->getBattleID() != battleID || resultProcessor->battleIsEnding(*battle))
+		return false;
+
+	// timer may expire before the request is received
+	if(isControlledByAI(player))
+		return true;
+
+	const BattleSide side = battle->playerToSide(player);
+	const auto * enemy = gameHandler->gameInfo().tryGetPlayerState(battle->getSidePlayer(CBattleInfoEssentials::otherSide(side)));
+	if(enemy && enemy->isHuman())
+		return false;
+
+	BattleSideControlledByAI pack;
+	pack.battleID = battleID;
+	pack.side = side;
+	pack.preferences = preferences;
+	gameHandler->sendAndApply(pack);
+	return true;
+}
+
+bool BattleProcessor::isControlledByAI(const PlayerColor & player) const
+{
+	const auto * battle = gameHandler->gameState().getBattle(player);
+	return battle && battle->getSide(battle->playerToSide(player)).controlledByServerAI;
+}
+
 void BattleProcessor::cheatBattleVictory(PlayerColor player)
 {
 	auto * battle = gameHandler->gameState().getBattle(player);

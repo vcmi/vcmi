@@ -54,6 +54,7 @@ public:
 	void visitBattleStart(BattleStart & pack) override;
 	void visitBattleNextRound(BattleNextRound & pack) override;
 	void visitBattleTacticsEnded(BattleTacticsEnded & pack) override;
+	void visitBattleSideControlledByAI(BattleSideControlledByAI & pack) override;
 	void visitBattleSetActiveStack(BattleSetActiveStack & pack) override;
 	void visitBattleLogMessage(BattleLogMessage & pack) override;
 	void visitBattleTriggerEffect(BattleTriggerEffect & pack) override;

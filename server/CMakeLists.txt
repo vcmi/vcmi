@@ -5,6 +5,7 @@ set(vcmiservercommon_SRCS
 		battles/BattleFlowProcessor.cpp
 		battles/BattleProcessor.cpp
 		battles/BattleResultProcessor.cpp
+		battles/ServerBattleAI.cpp
 
 		activities/BattleActivities.cpp
 		activities/Activity.cpp
@@ -41,6 +42,7 @@ set(vcmiservercommon_HEADERS
 		battles/BattleFlowProcessor.h
 		battles/BattleProcessor.h
 		battles/BattleResultProcessor.h
+		battles/ServerBattleAI.h
 
 		activities/BattleActivities.h
 		activities/Activity.h

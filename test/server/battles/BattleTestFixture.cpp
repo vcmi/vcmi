@@ -15,6 +15,7 @@
 
 #include "../../../server/CGameHandler.h"
 #include "../../../server/battles/BattleProcessor.h"
+#include "../../../server/battles/ServerBattleAI.h"
 
 #include "../../../lib/CSkillHandler.h"
 #include "../../../lib/CStack.h"
@@ -47,7 +48,11 @@
 void RecordingGameServer::applyPack(CPackForClient & pack)
 {
 	record(pack);
+	if(battleAI)
+		battleAI->beforePackApplied(pack);
 	gameState->apply(pack);
+	if(battleAI)
+		battleAI->afterPackApplied(pack);
 }
 
 /// A cast arrives as an announcement, then the damage it did, then the log it printed. Anything

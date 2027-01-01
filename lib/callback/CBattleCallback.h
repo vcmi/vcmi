@@ -11,6 +11,7 @@
 
 #include "IBattleCallback.h"
 
+struct AutocombatPreferences;
 struct CPackForServer;
 
 class IBattleInfo;
@@ -30,6 +31,8 @@ public:
 	void battleMakeSpellAction(const BattleID & battleID, const BattleAction & action) override;//for casting spells by hero - DO NOT use it for moving active stack
 	void battleMakeUnitAction(const BattleID & battleID, const BattleAction & action) override;
 	void battleMakeTacticAction(const BattleID & battleID, const BattleAction & action) override; // performs tactic phase actions
+	/// Transfers control of the side of this player to server-side AI until the end of the battle
+	void battleFinishWithAI(const BattleID & battleID, const AutocombatPreferences & preferences);
 	std::optional<BattleAction> makeSurrenderRetreatDecision(const BattleID & battleID, const BattleStateInfoForRetreat & battleState) override;
 
 	std::shared_ptr<CPlayerBattleCallback> getBattle(const BattleID & battleID) override;

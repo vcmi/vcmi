@@ -301,7 +301,10 @@ void TurnTimerHandler::onBattleLoop(const BattleID & battleID, int waitTime)
 	assert(state && state->status == EPlayerStatus::INGAME);
 	if(!state || state->status != EPlayerStatus::INGAME || !state->human)
 		return;
-	
+
+	if(gameHandler.battles->isControlledByAI(player))
+		return;
+
 	auto & timer = timers[player];
 	if(timer.isActive && timer.isBattle)
 	{
@@ -328,8 +331,19 @@ void TurnTimerHandler::onBattleLoop(const BattleID & battleID, int waitTime)
 		}
 		else
 		{
-			// battle vs neutrals - no-op, let battle run till the end
+			// turn timer is refilled only at the start of own turn, so outside of it only battle timer can limit the battle
+			const bool turnTimerActive = si->turnTimerInfo.turnTimer > 0 && gs.isPlayerMakingTurn(player);
+			if(si->turnTimerInfo.battleTimer == 0 && !turnTimerActive)
+				return;
+
 			// once battle is over player turn will be over due to running out of timer on adventure map
+			if(!gameHandler.battles->finishBattleWithAI(battleID, player, AutocombatPreferences()))
+				return; // battle is over, but its result is not confirmed yet
+
+			InfoWindow notification;
+			notification.player = player;
+			notification.text.appendTextID("vcmi.battle.outOfTime");
+			gameHandler.showInfoDialog(&notification);
 		}
 	}
 }
