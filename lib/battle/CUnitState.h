@@ -267,6 +267,8 @@ public:
 	HealInfo heal(int64_t & amount, EHealLevel level, EHealPower power) override;
 
 	void localInit(const IUnitEnvironment * env_);
+	/// Sets environment without changing state of the unit
+	void setEnvironment(const IUnitEnvironment * env_);
 	void serializeJson(JsonSerializeFormat & handler);
 
 	FactionID getFactionID() const override;

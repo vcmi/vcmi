@@ -11,6 +11,7 @@
 
 #include "CBattleInfoCallback.h"
 #include "IBattleState.h"
+#include "BattleLayout.h"
 #include "SideInBattle.h"
 #include "SiegeInfo.h"
 
@@ -23,15 +24,17 @@ class CStack;
 class CStackInstance;
 class CStackBasicDescriptor;
 class BattleField;
-struct BattleLayout;
 
 class DLL_LINKAGE BattleInfo : public CBonusSystemNode, public CBattleInfoCallback, public IBattleState, public GameCallbackHolder
 {
 	BattleSideArray<SideInBattle> sides; //sides[0] - attacker, sides[1] - defender
-	std::unique_ptr<BattleLayout> layout;
+	BattleLayout layout;
 	si32 round;
 
 	void postDeserialize();
+	void attachArmies();
+	/// Attaches defending hero to the town node instead of townAndVis, so that bonuses of the town affect the hero
+	void attachDefenderToTown();
 public:
 	BattleID battleID = BattleID(0);
 
@@ -66,6 +69,8 @@ public:
 		h & tacticDistance;
 		h & static_cast<CBonusSystemNode&>(*this);
 		h & replayAllowed;
+		if(h.hasFeature(Handler::Version::BATTLE_SAVES))
+			h & layout;
 
 		if(!h.saving)
 			postDeserialize();
@@ -163,6 +168,10 @@ public:
 	const CGHeroInstance * getHero(const PlayerColor & player) const; //returns fighting hero that belongs to given player
 
 	void localInit();
+	/// Attaches armies and units of a battle from a loaded game to bonus system
+	void restoreBonusSystem();
+	/// Reverts attachDefenderToTown()
+	void detachDefenderFromTown();
 	static std::unique_ptr<BattleInfo> setupBattle(IGameInfoCallback *cb, const int3 & tile, TerrainId, const BattleField & battlefieldType, BattleSideArray<const CArmedInstance *> armies, BattleSideArray<const CGHeroInstance *> heroes, const BattleLayout & layout, const CGTownInstance * town);
 
 	BattleSide whatSide(const PlayerColor & player) const;

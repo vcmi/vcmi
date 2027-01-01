@@ -137,6 +137,10 @@ void ReplayLog::recordPack(CPackForClient & pack, CGameState & gs)
 	// NewTurn is recorded before it is applied, so the new day is only known from the pack itself
 	const auto * newTurn = dynamic_cast<const NewTurn *>(&pack);
 
+	// chapters of a save from another version are dropped on load, and a replay can not start in the middle of a battle
+	if(chapters.empty() && !gs.currentBattles.empty())
+		return;
+
 	// packs sent before the first day of a new game share its chapter, to avoid a second snapshot right after the first one
 	const bool beforeFirstDay = !chapters.empty() && chapters.back().day == 0;
 	if(newTurn != nullptr && beforeFirstDay)

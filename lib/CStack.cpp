@@ -58,12 +58,11 @@ CStack::CStack(const CStackBasicDescriptor * stack, const PlayerColor & O, int I
 	doubleWideCached = battle::CUnitState::doubleWide();
 }
 
-void CStack::localInit(BattleInfo * battleInfo)
+void CStack::attachToBattle(BattleInfo * battleInfo)
 {
 	battle = battleInfo;
 	assert(typeID.hasValue());
 
-	exportBonuses();
 	if(base) //stack originating from "real" stack in garrison -> attach to it
 	{
 		attachTo(const_cast<CStackInstance&>(*base));
@@ -75,8 +74,26 @@ void CStack::localInit(BattleInfo * battleInfo)
 		attachTo(*army);
 		attachToSource(*typeID.toCreature());
 	}
+}
+
+void CStack::localInit(BattleInfo * battleInfo)
+{
+	exportBonuses();
+	attachToBattle(battleInfo);
 	CUnitState::localInit(this); //it causes execution of the CStack::isOnNativeTerrain where nativeTerrain will be considered
 	position = initialPosition;
+	trackMaxHealth();
+}
+
+void CStack::restoreBonusSystem(BattleInfo * battleInfo)
+{
+	// bonuses were already exported when the node was loaded
+	attachToBattle(battleInfo);
+	setEnvironment(this);
+}
+
+void CStack::trackMaxHealth()
+{
 	previousMaxHealth = getMaxHealth();
 }
 
@@ -327,5 +344,4 @@ void CStack::postDeserialize(const CArmedInstance * army)
 	}
 
 	doubleWideCached = battle::CUnitState::doubleWide();
-	previousMaxHealth = getMaxHealth();
 }

@@ -872,11 +872,15 @@ void CUnitState::serializeJson(JsonSerializeFormat & handler)
 
 void CUnitState::localInit(const IUnitEnvironment * env_)
 {
-	env = env_;
-
-	shots.setEnv(env);
+	setEnvironment(env_);
 	reset();
 	health.init();
+}
+
+void CUnitState::setEnvironment(const IUnitEnvironment * env_)
+{
+	env = env_;
+	shots.setEnv(env);
 }
 
 void CUnitState::reset()

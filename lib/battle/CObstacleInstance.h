@@ -135,5 +135,15 @@ struct DLL_LINKAGE SpellCreatedObstacle : CObstacleInstance
 		h & trap;
 
 		h & customSize;
+
+		if(h.hasFeature(Handler::Version::BATTLE_SAVES))
+		{
+			h & removeOnTrigger;
+			h & revealed;
+			h & appearSound;
+			h & appearAnimation;
+			h & animation;
+			h & removalAnimation;
+		}
 	}
 };

@@ -30,6 +30,15 @@ struct DLL_EXPORT BattleLayout
 	bool tacticsAllowed = false;
 	bool obstaclesAllowed = false;
 
+	template <typename Handler> void serialize(Handler & h)
+	{
+		h & units;
+		h & warMachines;
+		h & commanders;
+		h & tacticsAllowed;
+		h & obstaclesAllowed;
+	}
+
 	static BattleLayout createDefaultLayout(const IGameInfoCallback & gameInfo, const CArmedInstance * attacker, const CArmedInstance * defender);
 	static BattleLayout createLayout(const IGameInfoCallback & gameInfo, const std::string & layoutName, const CArmedInstance * attacker, const CArmedInstance * defender);
 };
