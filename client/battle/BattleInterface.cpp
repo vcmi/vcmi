@@ -91,9 +91,9 @@ BattleInterface::BattleInterface(const BattleID & battleID, const CCreatureSet *
 
 	windowObject = std::make_shared<BattleWindow>(*this);
 	projectilesController.reset(new BattleProjectileController(*this));
+	effectsController.reset(new BattleEffectsController(*this)); // used by constructor of stacksController
 	stacksController.reset( new BattleStacksController(*this));
 	actionsController.reset( new BattleActionsController(*this));
-	effectsController.reset(new BattleEffectsController(*this));
 	obstacleController.reset(new BattleObstacleController(*this));
 
 	adventureInt->onAudioPaused();

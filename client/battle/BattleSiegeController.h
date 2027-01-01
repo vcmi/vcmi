@@ -86,6 +86,9 @@ class BattleSiegeController
 
 	void showWallPiece(Canvas & canvas, EWallVisual::EWallVisual what);
 
+	/// Loads image of a wall piece for its current state
+	void updateWallPiece(EWallPart part);
+
 	BattleHex getTurretBattleHex(EWallVisual::EWallVisual wallPiece) const;
 	const CStack * getTurretStack(EWallVisual::EWallVisual wallPiece) const;
 

@@ -92,6 +92,7 @@ BattleStacksController::BattleStacksController(BattleInterface & owner):
 	{
 		stackAdded(s, true);
 	}
+	restoreColorFilters();
 }
 
 BattleHex BattleStacksController::getStackCurrentPosition(const CStack * stack) const
@@ -216,7 +217,8 @@ void BattleStacksController::stackAdded(const CStack * stack, bool instant)
 	}
 	stackAnimation[stack->unitId()]->pos.x = coords.x;
 	stackAnimation[stack->unitId()]->pos.y = coords.y;
-	stackAnimation[stack->unitId()]->setType(ECreatureAnimType::HOLDING);
+	// unit may be already dead if battle is resumed from a saved game
+	stackAnimation[stack->unitId()]->setType(stack->alive() ? ECreatureAnimType::HOLDING : ECreatureAnimType::DEAD);
 
 	if (!instant)
 	{
@@ -876,6 +878,31 @@ void BattleStacksController::setStackColorFilter(const ColorRGBA & effectColor, 
 		}
 	}
 	stackFilterEffects.push_back({ target, source, effectColor, transparency, persistent });
+}
+
+void BattleStacksController::restoreColorFilters()
+{
+	for(const CStack * stack : owner.getBattle()->battleGetAllStacks(true))
+	{
+		auto restoreFilter = [&](const std::string & effectName, const CSpell * spell)
+		{
+			const auto & effect = owner.effectsController->getMuxerEffect(effectName);
+			if(!effect.effectColors.empty())
+				setStackColorFilter(effect.effectColors.back(), effect.transparency.back(), stack, spell, false);
+		};
+
+		for(const auto & spellWithMastery : stack->activeSpells())
+		{
+			const CSpell * spell = spellWithMastery.getSpellID().toSpell();
+			for(const auto & animation : spell->animationInfo.affect)
+				if(!animation.effectName.empty())
+					restoreFilter(animation.effectName, spell);
+		}
+
+		// not part of activeSpells(), since this spell only adds a marker bonus
+		if(stack->isClone())
+			restoreFilter("cloning", SpellID(SpellID::CLONE).toSpell());
+	}
 }
 
 void BattleStacksController::removeExpiredColorFilters()
