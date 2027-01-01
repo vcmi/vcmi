@@ -132,6 +132,64 @@ bool BattleEvaluator::hasWorkingTowers() const
 	return keepIntact || upperIntact || bottomIntact;
 }
 
+float BattleEvaluator::getShootingValue(BattleSide shootingSide) const
+{
+	const auto battle = cb->getBattle(battleID);
+	const auto targets = battle->battleGetUnitsIf([&](const battle::Unit * u)
+	{
+		return u->unitSide() != shootingSide && u->isValidTarget() && !u->hasBonusOfType(BonusType::SIEGE_WEAPON);
+	});
+	// not battleCanShoot, since a blocked shooter can shoot again once its blocker is dead
+	const auto shooters = battle->battleGetUnitsIf([&](const battle::Unit * u)
+	{
+		return u->unitSide() == shootingSide && u->alive() && u->canShoot() && !u->isCatapult();
+	});
+
+	float result = 0;
+	for(const auto * shooter : shooters)
+	{
+		float best = 0;
+		for(const auto * target : targets)
+		{
+			const auto damage = averageDmg(battle->battleEstimateDamage(BattleAttackInfo(shooter, target, 0, true)).damage);
+			vstd::amax(best, AttackPossibility::calculateDamageReduce(target, damage * shooter->getTotalAttacks(true), damageCache));
+		}
+		result += best;
+	}
+	return result;
+}
+
+bool BattleEvaluator::shouldHoldWalls(const battle::Unit * stack) const
+{
+	// how many times more valuable our melee units must be than enemy ones to fight outside the walls
+	constexpr float sallyMeleeAdvantage = 2;
+
+	if(stack->unitSide() != BattleSide::DEFENDER || !hasWorkingTowers())
+		return false;
+
+	const auto battle = cb->getBattle(battleID);
+
+	// walking back inside would only waste turns
+	if(!battle->battleIsInsideWalls(stack->getPosition()))
+		return false;
+
+	BattleSideArray<float> meleeValue = {};
+	for(const auto * unit : battle->battleAliveUnits())
+	{
+		if(unit->canShoot() || unit->hasBonusOfType(BonusType::SIEGE_WEAPON))
+			continue;
+
+		// units that already left the walls would die without support. Summoned units may appear outside on their own
+		if(unit->unitSide() == BattleSide::DEFENDER && !unit->isTemporary() && !battle->battleIsInsideWalls(unit->getPosition()))
+			return false;
+
+		meleeValue[unit->unitSide()] += damageCache.getOriginalValue(unit) * CombatValue::stackScale(*unit);
+	}
+
+	return meleeValue[BattleSide::DEFENDER] < meleeValue[BattleSide::ATTACKER] * sallyMeleeAdvantage
+		|| getShootingValue(BattleSide::DEFENDER) >= getShootingValue(BattleSide::ATTACKER);
+}
+
 float BattleEvaluator::scoreBonusEffects(const battle::Units & units, const DamageCache & cache) const
 {
 	float result = 0;
@@ -287,14 +345,7 @@ BattleAction BattleEvaluator::selectStackAction(const CStack * stack)
 
 	auto moveTarget = scoreEvaluator.findMoveTowardsUnreachable(stack, *targets, damageCache, hb);
 	float score = EvaluationResult::INEFFECTIVE_SCORE;
-	auto enemyMellee = hb->getUnitsIf([this](const battle::Unit* u) -> bool
-		{
-			return u->unitSide() == BattleSide::ATTACKER && !hb->battleCanShoot(u);
-		});
-	bool siegeDefense = stack->unitSide() == BattleSide::DEFENDER
-		&& !stack->canShoot()
-		&& hasWorkingTowers()
-		&& !enemyMellee.empty();
+	const bool holdWalls = shouldHoldWalls(stack);
 
 	if(targets->possibleAttacks.empty() && bestSpellcast.has_value() && bestSpellcast->value > moveTarget.score)
 	{
@@ -308,7 +359,7 @@ BattleAction BattleEvaluator::selectStackAction(const CStack * stack)
 		logAi->trace("Evaluating attack for %s", stack->getDescription());
 #endif
 
-		auto evaluationResult = scoreEvaluator.findBestTarget(stack, *targets, damageCache, hb, siegeDefense);
+		auto evaluationResult = scoreEvaluator.findBestTarget(stack, *targets, damageCache, hb, holdWalls && !stack->canShoot());
 		auto & bestAttack = evaluationResult.bestAttack;
 
 		cachedAttack.ap = bestAttack;
@@ -361,14 +412,7 @@ BattleAction BattleEvaluator::selectStackAction(const CStack * stack)
 						return BattleAction::makeDefend(stack);
 					}
 
-					bool isTargetOutsideFort = !hb->battleIsInsideWalls(bestAttack.from);
-					bool siegeDefense = stack->unitSide() == BattleSide::DEFENDER
-						&& !bestAttack.attack.shooting
-						&& hasWorkingTowers()
-						&& !enemyMellee.empty()
-						&& isTargetOutsideFort;
-
-					if(siegeDefense)
+					if(holdWalls && !hb->battleIsInsideWalls(bestAttack.from))
 					{
 						logAi->trace("Evaluating exchange at %d self-defense", stack->getPosition());
 
@@ -527,16 +571,7 @@ BattleAction BattleEvaluator::goTowardsNearest(
 	auto reachability = cb->getBattle(battleID)->getReachability(stack);
 	auto avHexes = cb->getBattle(battleID)->battleGetAvailableHexes(reachability, stack, false);
 
-	auto enemyMellee = hb->getUnitsIf([this](const battle::Unit* u) -> bool
-		{
-			return u->unitSide() == BattleSide::ATTACKER && !hb->battleCanShoot(u);
-		});
-
-	bool siegeDefense = stack->unitSide() == BattleSide::DEFENDER
-		&& hasWorkingTowers()
-		&& !enemyMellee.empty();
-
-	if (siegeDefense)
+	if(shouldHoldWalls(stack))
 	{
 		avHexes.eraseIf([&](const BattleHex & hex)
 		{
@@ -733,7 +768,7 @@ float BattleEvaluator::breachValue() const
 	{
 		if(unit->unitSide() != side)
 		{
-			enemyArmy += AttackPossibility::calculateDamageReduce(unit, unit->getAvailableHealth(), damageCache);
+			enemyArmy += damageCache.getOriginalValue(unit) * CombatValue::stackScale(*unit);
 			continue;
 		}
 

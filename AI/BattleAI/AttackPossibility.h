@@ -14,6 +14,8 @@
 
 #define BATTLE_TRACE_LEVEL 0
 
+uint64_t averageDmg(const DamageRange & range);
+
 class DamageCache
 {
 private:
