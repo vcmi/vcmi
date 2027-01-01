@@ -520,6 +520,30 @@ TEST_F(Nullkiller2_Behaviors_OneWayPortal, trappedHeroDoesNotAttackOverwhelmingE
 	})) << "a hero with a town to lose must wait instead of dying to a visible guard";
 }
 
+// otherwise the same attack fails over and over until AI runs out of passes for this turn
+TEST_F(Nullkiller2_Behaviors_OneWayPortal, trappedHeroDoesNotAttackExitGuardBehindAnotherHero)
+{
+	// exit can not be left upwards, so the only way to the guard above it leads over the tile to the right
+	const int3 bottomExit(0, 35, 0);
+	const int3 guardPos(0, 34, 0);
+	const int3 onlyWayOut(1, 35, 0);
+
+	auto builder = makeOneWayPortalMap({500, 100, 50}, true, {FAR_EXIT, bottomExit});
+	builder.monster(guardPos, CreatureID::ARCHER, 1);
+	start(std::move(builder), bottomExit);
+
+	const auto * guard = requireObjectAt(guardPos);
+	const auto heroes = heroesByStrength();
+	sendThroughPortal(*heroes[2]);
+	moveHero(*heroes[1], onlyWayOut);
+	gateway->invalidatePaths();
+
+	EXPECT_TRUE(std::ranges::none_of(decomposePortalBehavior(), [&](const auto & goal)
+	{
+		return goal->asTask()->isObjectAffected(heroes[2]->id) && goal->asTask()->isObjectAffected(guard->id);
+	}));
+}
+
 TEST_F(Nullkiller2_Behaviors_OneWayPortal, strongerMainReinforcesCompletedLandingForIsolatedEnemy)
 {
 	start(makeIsolatedEnemyPortalMap());
