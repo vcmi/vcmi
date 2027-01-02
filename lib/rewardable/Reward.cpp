@@ -199,6 +199,7 @@ void Rewardable::Reward::serializeJson(JsonSerializeFormat & handler)
 {
 	resources.serializeJson(handler, "resources");
 	handler.serializeBool("removeObject", removeObject);
+	handler.serializeInstanceArray("removedObjects", removedObjects);
 	handler.serializeInt("manaPercentage", manaPercentage);
 	handler.serializeInt("movePercentage", movePercentage);
 	handler.serializeInt("heroExperience", heroExperience);

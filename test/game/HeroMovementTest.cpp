@@ -323,6 +323,18 @@ TEST_F(WhirlpoolTest, heroWithoutOtherWhirlpoolStaysAndLosesCreatures)
 	EXPECT_EQ(hero->getStackCount(SlotID(0)), 5);
 }
 
+TEST_F(WhirlpoolTest, heroWithRemovedOtherWhirlpoolStaysAndLosesCreatures)
+{
+	startWithWhirlpools({firstWhirlpool, secondWhirlpool}, false);
+	const int3 secondWhirlpoolEntrance(26, 10, 0);
+	ASSERT_TRUE(gameHandler->removeObject(whirlpoolAt(secondWhirlpoolEntrance), PlayerColor::NEUTRAL));
+
+	enterFirstWhirlpool(-1);
+
+	EXPECT_EQ(hero->visitablePos(), firstWhirlpoolEntrance);
+	EXPECT_EQ(hero->getStackCount(SlotID(0)), 5);
+}
+
 TEST_F(WhirlpoolTest, heroWithBlockedExitsStaysAndLosesCreatures)
 {
 	startWithWhirlpools({firstWhirlpool, secondWhirlpool}, false);

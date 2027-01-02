@@ -118,6 +118,9 @@ struct DLL_LINKAGE Reward final
 	/// if set to true, object will be removed after granting reward
 	bool removeObject;
 
+	/// other map objects that will be removed after granting reward
+	std::vector<ObjectInstanceID> removedObjects;
+
 	/// Generates list of components that describes reward for a specific hero
 	/// If hero is nullptr, then rewards will be generated without accounting for hero
 	void loadComponents(std::vector<Component> & comps, const CGHeroInstance * h) const;
@@ -166,6 +169,8 @@ struct DLL_LINKAGE Reward final
 		h & creaturesChange;
 		h & revealTiles;
 		h & spellCast;
+		if (h.hasFeature(Handler::Version::REWARD_REMOVED_OBJECTS))
+			h & removedObjects;
 	}
 	
 	void serializeJson(JsonSerializeFormat & handler);

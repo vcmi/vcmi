@@ -25,7 +25,7 @@ class RewardsWidget : public QDialog
 
 public:
 	
-	explicit RewardsWidget(CMap &, CRewardableObject &, QWidget *parent = nullptr);
+	explicit RewardsWidget(MapController &, CRewardableObject &, QWidget *parent = nullptr);
 	~RewardsWidget();
 	
 	void obtainData();
@@ -69,7 +69,7 @@ class RewardsDelegate : public BaseInspectorItemDelegate
 {
 	Q_OBJECT
 public:
-	RewardsDelegate(CMap &, CRewardableObject &);
+	RewardsDelegate(MapController &, CRewardableObject &);
 
 	using BaseInspectorItemDelegate::BaseInspectorItemDelegate;
 	
@@ -79,7 +79,10 @@ public:
 	QWidget * createEditor(QWidget *parent, const QStyleOptionViewItem &option, const QModelIndex &index) const override;
 	void updateModelData(QAbstractItemModel * model, const QModelIndex & index) const override;
 
+protected:
+	bool eventFilter(QObject * object, QEvent * event) override;
+
 private:
 	CRewardableObject & object;
-	CMap & map;
+	MapController & controller;
 };

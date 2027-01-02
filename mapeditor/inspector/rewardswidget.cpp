@@ -9,6 +9,7 @@
  */
 #include "StdInc.h"
 #include "../helper.h"
+#include "../mapcontroller.h"
 #include "rewardswidget.h"
 #include "ui_rewardswidget.h"
 #include "../../lib/GameLibrary.h"
@@ -36,15 +37,15 @@
 #include <vcmi/spells/Spell.h>
 #include "../translator.h"
 
-RewardsWidget::RewardsWidget(CMap & m, CRewardableObject & p, QWidget *parent) :
+RewardsWidget::RewardsWidget(MapController & controller, CRewardableObject & p, QWidget *parent) :
 	QDialog(parent),
-	map(m),
+	map(*controller.map()),
 	object(p),
 	ui(new Ui::RewardsWidget)
 {
 	ui->setupUi(this);
 	Helper::decorateDialog(this);
-	rewardWidget = std::make_unique<RewardWidget>(map, object.id , this);
+	rewardWidget = std::make_unique<RewardWidget>(controller, object.id , this);
 	ui->rewardLayout->addWidget(rewardWidget.get());
 	//fill core elements
 	for(const auto & s : Rewardable::VisitModeString)
@@ -564,13 +565,29 @@ void RewardsDelegate::setModelData(QWidget *editor, QAbstractItemModel *model, c
 	}
 }
 
-RewardsDelegate::RewardsDelegate(CMap & m, CRewardableObject & t): map(m), object(t)
+RewardsDelegate::RewardsDelegate(MapController & c, CRewardableObject & t): object(t), controller(c)
 {
 }
 
 QWidget * RewardsDelegate::createEditor(QWidget *parent, const QStyleOptionViewItem &option, const QModelIndex &index) const
 {
-	return new RewardsWidget(map, object, parent);
+	return new RewardsWidget(controller, object, parent);
+}
+
+bool RewardsDelegate::eventFilter(QObject * object, QEvent * event)
+{
+	if(auto * ed = qobject_cast<RewardsWidget *>(object))
+	{
+		if(event->type() == QEvent::Hide || event->type() == QEvent::FocusOut)
+			return false;
+		if(event->type() == QEvent::Close)
+		{
+			commitData(ed);
+			closeEditor(ed);
+			return true;
+		}
+	}
+	return QStyledItemDelegate::eventFilter(object, event);
 }
 
 void RewardsDelegate::updateModelData(QAbstractItemModel * model, const QModelIndex & index) const
@@ -631,6 +648,13 @@ void RewardsDelegate::updateModelData(QAbstractItemModel * model, const QModelIn
 			bonusesList += QString("%1 %2 (%3)").arg(QString::fromStdString(vstd::findKey(bonusDurationMap, bonus->duration))).arg(QString::fromStdString(bonusName)).arg(bonus->val);
 		}
 		textList += QObject::tr("Bonuses: %1").arg(bonusesList.join(", "));
+		QStringList removedObjectsList;
+		for(const auto & objectID : vinfo.reward.removedObjects)
+		{
+			if(const auto * obj = controller.map()->getObject(objectID))
+				removedObjectsList += QString("%1 (%2, %3, %4)").arg(QString::fromStdString(obj->getObjectName().toString(&Translator::instance()))).arg(obj->pos.x).arg(obj->pos.y).arg(obj->pos.z);
+		}
+		textList += QObject::tr("Removed Objects: %1").arg(removedObjectsList.join(", "));
 	}
 	setModelTextData(model, index, textList);
 }

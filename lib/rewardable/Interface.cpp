@@ -274,6 +274,18 @@ bool Rewardable::Interface::grantRewardAfterLevelup(IGameEventCallback & gameEve
 		if(auto * instance = dynamic_cast<const CGObjectInstance*>(this))
 			gameEvents.removeAfterVisit(instance->id);
 
+	for(const ObjectInstanceID & objectID : info.reward.removedObjects)
+	{
+		// removing an object during its visit (this one included), a hero, a town, or a boat with a hero aboard breaks game state
+		const auto * object = cb->tryGetObj(objectID);
+		if(!object || object->ID == Obj::HERO || object->ID == Obj::TOWN || gameEvents.isObjectBeingVisited(objectID))
+			continue;
+		if(const auto * boat = dynamic_cast<const CGBoat *>(object); boat && boat->getBoardedHero())
+			continue;
+		// neutral, so that the removal does not count as destroyed by the player, e.g. for quests to kill a monster
+		gameEvents.removeObject(object, PlayerColor::NEUTRAL);
+	}
+
 	if(openedGarrison && !pending.empty())
 		gameEvents.setVisitState(hero, toJson(pending));
 	return openedGarrison;

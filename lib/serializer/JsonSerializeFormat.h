@@ -435,6 +435,44 @@ public:
 		return instanceResolver->encode(id);
 	}
 
+	///si32-convertible instance identifier vector <-> Json array of string
+	/// skipped without an instance resolver, e.g. in random map templates
+	template <typename T>
+	void serializeInstanceArray(const std::string & fieldName, std::vector<T> & value)
+	{
+		if (!instanceResolver)
+		{
+			if (!saving && !getCurrent()[fieldName].isNull())
+				logMod->warn("Field '%s' refers to map objects, ignored in random map templates", fieldName);
+			return;
+		}
+
+		std::vector<std::string> names;
+
+		if (saving)
+		{
+			for(const T & item : value)
+			{
+				std::string name = instanceResolver->encode(item.getNum());
+				if (!name.empty())
+					names.push_back(name);
+			}
+		}
+
+		serializeInternal(fieldName, names);
+
+		if (!saving)
+		{
+			value.clear();
+			for(const auto & name : names)
+			{
+				si32 id = instanceResolver->decode(name);
+				if (id >= 0)
+					value.emplace_back(id);
+			}
+		}
+	}
+
 	///any serializable object <-> Json struct
 	template <typename T>
 	void serializeStruct(const std::string & fieldName, T & value)

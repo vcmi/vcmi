@@ -496,7 +496,7 @@ void Inspector::updateProperties(CRewardableObject * o)
 			break;
 		}
 		default:
-			delegate = new RewardsDelegate(*controller.map(), *o);
+			delegate = new RewardsDelegate(controller, *o);
 	}
 	if (delegate)
 		addProperty(QObject::tr("Reward"), PropertyEditorPlaceholder(), delegate, false);

@@ -32,7 +32,7 @@ QuestSourceWidget::QuestSourceWidget(MapController & _controller, QuestSource & 
 	ui->setupUi(this);
 	Helper::decorateDialog(this);
 
-	rewardWidget = std::make_unique<RewardWidget>(*controller.map(), questSource.id, this);
+	rewardWidget = std::make_unique<RewardWidget>(controller, questSource.id, this);
 	rewardWidget->disableRemoveObjectOption();
 	ui->rewardContainer->layout()->addWidget(rewardWidget.get());
 	disableReward(true);
