@@ -11,7 +11,7 @@
     <message>
         <location filename="../inspector/abilitieswidget.ui" line="52"/>
         <source>Deselect All</source>
-        <translation>Atžymėti viską</translation>
+        <translation>Panaikinti visų elementų žymėjimą</translation>
     </message>
     <message>
         <location filename="../inspector/abilitieswidget.ui" line="59"/>
@@ -26,7 +26,7 @@
     <message>
         <location filename="../inspector/abilitieswidget.ui" line="97"/>
         <source>&lt;font color=&apos;red&apos;&gt;Displayed skills assume default witch hut implementation. Mods can overwrite it.&lt;/font&gt;</source>
-        <translation>&lt;font color=&apos;red&apos;&gt;Rodomi įgūdžiai atitinka numatytąją raganos trobelės veikseną. Modifikacijos gali ją pakeisti.&lt;/font&gt;</translation>
+        <translation>&lt;font color=&apos;red&apos;&gt;Rodomi įgūdžiai, kurių pagal numatytąsias taisykles galima išmokti raganos trobelėje. Modifikacijos gali šias taisykles pakeisti.&lt;/font&gt;</translation>
     </message>
 </context>
 <context>
@@ -58,7 +58,7 @@
     <message>
         <location filename="../inspector/artifactwidget.ui" line="57"/>
         <source>Equip where:</source>
-        <translation>Kur uždėti:</translation>
+        <translation>Artefakto vieta:</translation>
     </message>
     <message>
         <location filename="../inspector/artifactwidget.ui" line="73"/>
@@ -117,7 +117,7 @@
     <message>
         <location filename="../campaigneditor/campaigneditor.ui" line="131"/>
         <source>New</source>
-        <translation>Naujas</translation>
+        <translation>Nauja kampanija</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaigneditor.ui" line="139"/>
@@ -186,7 +186,7 @@
     <message>
         <location filename="../campaigneditor/campaigneditor.cpp" line="269"/>
         <source>All supported campaigns (*.vcmp *.h3c);;VCMI campaigns(*.vcmp);;HoMM3 campaigns(*.h3c)</source>
-        <translation>Visos palaikomos kampanijos (*.vcmp *.h3c);;VCMI kampanijos(*.vcmp);;HoMM3 kampanijos(*.h3c)</translation>
+        <translation>Visos palaikomos kampanijos (*.vcmp *.h3c);;VCMI kampanijos (*.vcmp);;HoMM3 kampanijos (*.h3c)</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaigneditor.cpp" line="298"/>
@@ -221,7 +221,7 @@
     <message>
         <location filename="../campaigneditor/campaigneditor.cpp" line="461"/>
         <source>Mods are required</source>
-        <translation>Reikalingos modifikacijos</translation>
+        <translation>Būtinos modifikacijos</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaigneditor.cpp" line="469"/>
@@ -241,7 +241,7 @@
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="30"/>
         <source>General</source>
-        <translation>Bendrieji</translation>
+        <translation>Bendrieji nustatymai</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="36"/>
@@ -261,7 +261,7 @@
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="66"/>
         <source>Author contact (e.g. e-mail)</source>
-        <translation>Autoriaus kontaktai (pvz., el. paštas)</translation>
+        <translation>Autoriaus kontaktiniai duomenys (pvz., el. pašto adresas)</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="76"/>
@@ -281,7 +281,7 @@
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="106"/>
         <source>Scenario difficulty is user selectable</source>
-        <translation>Žaidėjas gali pasirinkti scenarijaus sudėtingumą</translation>
+        <translation>Žaidėjas gali pasirinkti scenarijaus sudėtingumo lygį</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="114"/>
@@ -292,7 +292,7 @@
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="120"/>
         <source>Regions Preset</source>
-        <translation>Regionų ruošinys</translation>
+        <translation>Regionų išdėstymo šablonas</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="137"/>
@@ -327,12 +327,12 @@
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="258"/>
         <source>Misc</source>
-        <translation>Įvairūs</translation>
+        <translation>Kita</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="264"/>
         <source>Loading background image</source>
-        <translation>Įkėlimo fono paveikslas</translation>
+        <translation>Įkėlimo ekrano fono paveikslas</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="274"/>
@@ -342,7 +342,7 @@
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="292"/>
         <source>Enable rim image</source>
-        <translation>Įjungti rėmelio paveikslą</translation>
+        <translation>Rodyti vaizdo įrašo rėmelį</translation>
     </message>
     <message>
         <location filename="../campaigneditor/campaignproperties.ui" line="304"/>
@@ -392,7 +392,7 @@
     <message>
         <location filename="../campaigneditor/campaignproperties.cpp" line="201"/>
         <source>New Region setup supports fewer scenarios than before. Some will removed. Continue?</source>
-        <translation>Pagal naujus regionų nustatymus galima naudoti mažiau scenarijų nei anksčiau. Kai kurie bus pašalinti. Tęsti?</translation>
+        <translation>Pakeitus regionų nustatymus, kampanijoje tilps mažiau scenarijų. Dalis scenarijų bus pašalinta. Ar tęsti?</translation>
     </message>
 </context>
 <context>
@@ -412,7 +412,7 @@
         <location filename="../mainwindow.ui" line="63"/>
         <location filename="../mainwindow.ui" line="1057"/>
         <source>Open Recent</source>
-        <translation>Atverti paskiausius</translation>
+        <translation>Atverti neseniai naudotus failus</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="84"/>
@@ -487,7 +487,7 @@
     <message>
         <location filename="../mainwindow.ui" line="458"/>
         <source>Value</source>
-        <translation>Vertė</translation>
+        <translation>Reikšmė</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="482"/>
@@ -502,7 +502,7 @@
     <message>
         <location filename="../mainwindow.ui" line="898"/>
         <source>Terrains</source>
-        <translation>Vietovės</translation>
+        <translation>Reljefo tipai</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="941"/>
@@ -547,7 +547,7 @@
     <message>
         <location filename="../mainwindow.ui" line="1078"/>
         <source>New</source>
-        <translation>Naujas</translation>
+        <translation>Naujas žemėlapis</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1081"/>
@@ -580,7 +580,7 @@
         <location filename="../mainwindow.ui" line="1113"/>
         <location filename="../mainwindow.ui" line="1116"/>
         <source>View underground</source>
-        <translation>Rodyti požemį</translation>
+        <translation>Rodyti požemius</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1119"/>
@@ -650,7 +650,7 @@
     <message>
         <location filename="../mainwindow.ui" line="1184"/>
         <source>General</source>
-        <translation>Bendrieji</translation>
+        <translation>Bendrieji nustatymai</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1187"/>
@@ -686,7 +686,7 @@
     <message>
         <location filename="../mainwindow.ui" line="1226"/>
         <source>Redo</source>
-        <translation>Grąžinti veiksmą</translation>
+        <translation>Grąžinti atšauktą veiksmą</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1229"/>
@@ -716,7 +716,7 @@
     <message>
         <location filename="../mainwindow.ui" line="1259"/>
         <source>Validate</source>
-        <translation>Tikrinti</translation>
+        <translation>Tikrinti žemėlapį</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1262"/>
@@ -752,7 +752,7 @@
     <message>
         <location filename="../mainwindow.ui" line="1311"/>
         <source>Player 1</source>
-        <translation>1 žaidėjas</translation>
+        <translation>Žaidėjas 1</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1314"/>
@@ -762,7 +762,7 @@
     <message>
         <location filename="../mainwindow.ui" line="1322"/>
         <source>Player 2</source>
-        <translation>2 žaidėjas</translation>
+        <translation>Žaidėjas 2</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1325"/>
@@ -772,7 +772,7 @@
     <message>
         <location filename="../mainwindow.ui" line="1333"/>
         <source>Player 3</source>
-        <translation>3 žaidėjas</translation>
+        <translation>Žaidėjas 3</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1336"/>
@@ -782,7 +782,7 @@
     <message>
         <location filename="../mainwindow.ui" line="1344"/>
         <source>Player 4</source>
-        <translation>4 žaidėjas</translation>
+        <translation>Žaidėjas 4</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1347"/>
@@ -792,7 +792,7 @@
     <message>
         <location filename="../mainwindow.ui" line="1355"/>
         <source>Player 5</source>
-        <translation>5 žaidėjas</translation>
+        <translation>Žaidėjas 5</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1358"/>
@@ -802,7 +802,7 @@
     <message>
         <location filename="../mainwindow.ui" line="1366"/>
         <source>Player 6</source>
-        <translation>6 žaidėjas</translation>
+        <translation>Žaidėjas 6</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1369"/>
@@ -812,7 +812,7 @@
     <message>
         <location filename="../mainwindow.ui" line="1377"/>
         <source>Player 7</source>
-        <translation>7 žaidėjas</translation>
+        <translation>Žaidėjas 7</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1380"/>
@@ -822,7 +822,7 @@
     <message>
         <location filename="../mainwindow.ui" line="1388"/>
         <source>Player 8</source>
-        <translation>8 žaidėjas</translation>
+        <translation>Žaidėjas 8</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1391"/>
@@ -853,7 +853,7 @@
         <location filename="../mainwindow.ui" line="1415"/>
         <location filename="../mainwindow.ui" line="1418"/>
         <source>h3m converter</source>
-        <translation>h3m keitiklis</translation>
+        <translation>H3M failų keitiklis</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1421"/>
@@ -864,7 +864,7 @@
         <location filename="../mainwindow.ui" line="1426"/>
         <location filename="../mainwindow.ui" line="1429"/>
         <source>h3c converter</source>
-        <translation>h3c keitiklis</translation>
+        <translation>H3C failų keitiklis</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1432"/>
@@ -889,7 +889,7 @@
     <message>
         <location filename="../mainwindow.ui" line="1448"/>
         <source>Lock objects on map to avoid unnecessary changes</source>
-        <translation>Užrakinti žemėlapio objektus, kad išvengtumėte netyčinių pakeitimų</translation>
+        <translation>Užrakinti žemėlapio objektus, kad jų nebūtų galima netyčia pakeisti</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1451"/>
@@ -915,7 +915,7 @@
     <message>
         <location filename="../mainwindow.ui" line="1467"/>
         <source>Zoom in</source>
-        <translation>Didinti</translation>
+        <translation>Didinti mastelį</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1470"/>
@@ -925,7 +925,7 @@
     <message>
         <location filename="../mainwindow.ui" line="1475"/>
         <source>Zoom out</source>
-        <translation>Mažinti</translation>
+        <translation>Mažinti mastelį</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="1478"/>
@@ -952,9 +952,9 @@
         <source>Mapeditor on Android is experimental.
 
 For the best experience, we recommend using the map editor on a tablet (or with a mouse/pen).</source>
-        <translation>„Android“ žemėlapių rengyklė yra eksperimentinė.
+        <translation>Žemėlapių rengyklės versija „Android“ sistemai yra eksperimentinė.
 
-Patogiausia ją naudoti planšetiniame kompiuteryje arba su pele ar rašikliu.</translation>
+Rekomenduojame naudoti rengyklę planšetiniame kompiuteryje arba dirbti pele ar skaitmeniniu rašikliu.</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1557"/>
@@ -965,7 +965,7 @@ Patogiausia ją naudoti planšetiniame kompiuteryje arba su pele ar rašikliu.</
     <message>
         <location filename="../mainwindow.cpp" line="542"/>
         <source>Mods are required</source>
-        <translation>Reikalingos modifikacijos</translation>
+        <translation>Būtinos modifikacijos</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="550"/>
@@ -981,12 +981,12 @@ Patogiausia ją naudoti planšetiniame kompiuteryje arba su pele ar rašikliu.</
     <message>
         <location filename="../mainwindow.cpp" line="589"/>
         <source>All supported maps (*.vmap *.h3m);;VCMI maps(*.vmap);;HoMM3 maps(*.h3m)</source>
-        <translation>Visi palaikomi žemėlapiai (*.vmap *.h3m);;VCMI žemėlapiai(*.vmap);;HoMM3 žemėlapiai(*.h3m)</translation>
+        <translation>Visi palaikomi žemėlapiai (*.vmap *.h3m);;VCMI žemėlapiai (*.vmap);;HoMM3 žemėlapiai (*.h3m)</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="644"/>
         <source>Recently Opened Files</source>
-        <translation>Paskiausiai atverti failai</translation>
+        <translation>Neseniai atverti failai</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="697"/>
@@ -996,12 +996,12 @@ Patogiausia ją naudoti planšetiniame kompiuteryje arba su pele ar rašikliu.</
     <message>
         <location filename="../mainwindow.cpp" line="699"/>
         <source>Map has critical problems and most probably will not be playable. Open Validator from the Map menu to see issues found</source>
-        <translation>Žemėlapyje yra kritinių klaidų, todėl greičiausiai nepavyks žaisti. Klaidoms peržiūrėti meniu „Žemėlapis“ atverkite patikros įrankį</translation>
+        <translation>Žemėlapyje yra kritinių klaidų, todėl jame veikiausiai nepavyks žaisti. Kad peržiūrėtum klaidas, meniu „Žemėlapis“ pasirink „Tikrinti žemėlapį“.</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="701"/>
         <source>Map has some errors. Open Validator from the Map menu to see issues found</source>
-        <translation>Žemėlapyje yra klaidų. Joms peržiūrėti meniu „Žemėlapis“ atverkite patikros įrankį</translation>
+        <translation>Žemėlapyje yra klaidų. Kad jas peržiūrėtum, meniu „Žemėlapis“ pasirink „Tikrinti žemėlapį“.</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="728"/>
@@ -1076,7 +1076,7 @@ Patogiausia ją naudoti planšetiniame kompiuteryje arba su pele ar rašikliu.</
     <message>
         <location filename="../mainwindow.cpp" line="988"/>
         <source>Monsters</source>
-        <translation>Monstrai</translation>
+        <translation>Pabaisos</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="989"/>
@@ -1106,7 +1106,7 @@ Patogiausia ją naudoti planšetiniame kompiuteryje arba su pele ar rašikliu.</
     <message>
         <location filename="../mainwindow.cpp" line="1137"/>
         <source>Critical error during Mods loading. Disable invalid mods and restart.</source>
-        <translation>Įkeliant modifikacijas įvyko kritinė klaida. Išjunkite netinkamas modifikacijas ir paleiskite programą iš naujo.</translation>
+        <translation>Įkeliant modifikacijas įvyko kritinė klaida. Išjunk netinkamas modifikacijas ir paleisk programą iš naujo.</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1198"/>
@@ -1126,7 +1126,7 @@ Patogiausia ją naudoti planšetiniame kompiuteryje arba su pele ar rašikliu.</
     <message>
         <location filename="../mainwindow.cpp" line="1224"/>
         <source>Redo clicked</source>
-        <translation>Paspausta „Grąžinti veiksmą“</translation>
+        <translation>Paspausta „Grąžinti atšauktą veiksmą“</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1235"/>
@@ -1146,12 +1146,12 @@ Patogiausia ją naudoti planšetiniame kompiuteryje arba su pele ar rašikliu.</
     <message>
         <location filename="../mainwindow.cpp" line="1478"/>
         <source>No objects selected</source>
-        <translation>Nepasirinkta jokių objektų</translation>
+        <translation>Nepažymėtas nė vienas objektas</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1482"/>
         <source>This operation is irreversible. Do you want to continue?</source>
-        <translation>Šio veiksmo nebus galima atšaukti. Ar norite tęsti?</translation>
+        <translation>Šio veiksmo nebus galima atšaukti. Ar nori tęsti?</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1540"/>
@@ -1161,16 +1161,16 @@ Patogiausia ją naudoti planšetiniame kompiuteryje arba su pele ar rašikliu.</
     <message>
         <location filename="../mainwindow.cpp" line="1569"/>
         <source>This map already has the maximum number of levels supported by the editor.</source>
-        <translation>Šiame žemėlapyje jau yra didžiausias rengyklės palaikomas lygių skaičius.</translation>
+        <translation>Šiame žemėlapyje jau pasiektas didžiausias rengyklės leidžiamas lygių skaičius.</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1585"/>
         <source>Select the type of the new level.
 
 Warning: levels cannot be removed once added.</source>
-        <translation>Pasirinkite naujo lygio tipą.
+        <translation>Pasirink naujo lygio tipą.
 
-Dėmesio! Pridėtų lygių pašalinti negalima.</translation>
+Dėmesio! Pridėto lygio pašalinti negalima.</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1630"/>
@@ -1185,7 +1185,7 @@ Dėmesio! Pridėtų lygių pašalinti negalima.</translation>
     <message>
         <location filename="../mainwindow.cpp" line="1692"/>
         <source>Select image format:</source>
-        <translation>Pasirinkite paveikslo formatą:</translation>
+        <translation>Pasirink paveikslo formatą:</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1706"/>
@@ -1201,23 +1201,23 @@ Dėmesio! Pridėtų lygių pašalinti negalima.</translation>
     <message>
         <location filename="../mainwindow.cpp" line="1752"/>
         <source>Cannot save image to %1.</source>
-        <translation>Nepavyko išsaugoti paveikslo vietoje „%1“.</translation>
+        <translation>Nepavyko išsaugoti paveikslo nurodytu keliu %1.</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1772"/>
         <source>Select maps to convert</source>
-        <translation>Pasirinkite konvertuojamus žemėlapius</translation>
+        <translation>Pasirink žemėlapius, kuriuos nori konvertuoti</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1774"/>
         <source>HoMM3 maps(*.h3m)</source>
-        <translation>HoMM3 žemėlapiai(*.h3m)</translation>
+        <translation>HoMM3 žemėlapiai (*.h3m)</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1780"/>
         <location filename="../mainwindow.cpp" line="1787"/>
         <source>Choose directory to save converted maps</source>
-        <translation>Pasirinkite aplanką konvertuotiems žemėlapiams išsaugoti</translation>
+        <translation>Pasirink aplanką, kuriame bus išsaugoti konvertuoti žemėlapiai</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1782"/>
@@ -1232,7 +1232,7 @@ Dėmesio! Pridėtų lygių pašalinti negalima.</translation>
     <message>
         <location filename="../mainwindow.cpp" line="1803"/>
         <source>Successfully converted %1 maps</source>
-        <translation>Sėkmingai konvertuota žemėlapių: %1</translation>
+        <translation>Sėkmingai konvertuotų žemėlapių skaičius – %1</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1807"/>
@@ -1242,7 +1242,7 @@ Dėmesio! Pridėtų lygių pašalinti negalima.</translation>
     <message>
         <location filename="../mainwindow.cpp" line="1815"/>
         <source>Select campaign to convert</source>
-        <translation>Pasirinkite konvertuojamą kampaniją</translation>
+        <translation>Pasirink kampaniją, kurią nori konvertuoti</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1816"/>
@@ -1252,7 +1252,7 @@ Dėmesio! Pridėtų lygių pašalinti negalima.</translation>
     <message>
         <location filename="../mainwindow.cpp" line="1822"/>
         <source>Select destination file</source>
-        <translation>Pasirinkite paskirties failą</translation>
+        <translation>Pasirink paskirties failą</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1823"/>
@@ -1266,12 +1266,12 @@ Dėmesio! Pridėtų lygių pašalinti negalima.</translation>
         <location filename="../templateeditor/entitiesselector.ui" line="14"/>
         <location filename="../templateeditor/entitiesselector.ui" line="20"/>
         <source>Select Entities</source>
-        <translation>Pasirinkite elementus</translation>
+        <translation>Pasirinkti elementus</translation>
     </message>
     <message>
         <location filename="../templateeditor/entitiesselector.cpp" line="78"/>
         <source>Terrain Selector</source>
-        <translation>Vietovės pasirinkimas</translation>
+        <translation>Reljefo tipų pasirinkimas</translation>
     </message>
     <message>
         <location filename="../templateeditor/entitiesselector.cpp" line="82"/>
@@ -1281,17 +1281,17 @@ Dėmesio! Pridėtų lygių pašalinti negalima.</translation>
     <message>
         <location filename="../templateeditor/entitiesselector.cpp" line="86"/>
         <source>Artifact Selector</source>
-        <translation>Artefakto pasirinkimas</translation>
+        <translation>Artefaktų pasirinkimas</translation>
     </message>
     <message>
         <location filename="../templateeditor/entitiesselector.cpp" line="90"/>
         <source>Skill Selector</source>
-        <translation>Įgūdžio pasirinkimas</translation>
+        <translation>Įgūdžių pasirinkimas</translation>
     </message>
     <message>
         <location filename="../templateeditor/entitiesselector.cpp" line="94"/>
         <source>Hero Type Selector</source>
-        <translation>Herojaus tipo pasirinkimas</translation>
+        <translation>Herojų tipų pasirinkimas</translation>
     </message>
 </context>
 <context>
@@ -1304,7 +1304,7 @@ Dėmesio! Pridėtų lygių pašalinti negalima.</translation>
     <message>
         <location filename="../mapsettings/eventsettings.ui" line="34"/>
         <source>Timed events</source>
-        <translation>Įvykiai pagal laiką</translation>
+        <translation>Suplanuoti įvykiai</translation>
     </message>
     <message>
         <location filename="../mapsettings/eventsettings.ui" line="60"/>
@@ -1328,12 +1328,12 @@ Dėmesio! Pridėtų lygių pašalinti negalima.</translation>
         <location filename="../templateeditor/factionselector.ui" line="14"/>
         <location filename="../templateeditor/factionselector.ui" line="20"/>
         <source>Select Factions</source>
-        <translation>Pasirinkite frakcijas</translation>
+        <translation>Pasirinkti frakcijas</translation>
     </message>
     <message>
         <location filename="../templateeditor/factionselector.cpp" line="27"/>
         <source>Faction Selector</source>
-        <translation>Frakcijos pasirinkimas</translation>
+        <translation>Frakcijų pasirinkimas</translation>
     </message>
 </context>
 <context>
@@ -1361,7 +1361,7 @@ Dėmesio! Pridėtų lygių pašalinti negalima.</translation>
     <message>
         <location filename="../mapsettings/generalsettings.ui" line="62"/>
         <source>Author contact (e.g. email)</source>
-        <translation>Autoriaus kontaktai (pvz., el. paštas)</translation>
+        <translation>Autoriaus kontaktiniai duomenys (pvz., el. pašto adresas)</translation>
     </message>
     <message>
         <location filename="../mapsettings/generalsettings.ui" line="72"/>
@@ -1376,7 +1376,7 @@ Dėmesio! Pridėtų lygių pašalinti negalima.</translation>
     <message>
         <location filename="../mapsettings/generalsettings.ui" line="120"/>
         <source>Limit maximum heroes level</source>
-        <translation>Riboti didžiausią herojų lygį</translation>
+        <translation>Nustatyti aukščiausią galimą herojų lygį</translation>
     </message>
     <message>
         <location filename="../mapsettings/generalsettings.ui" line="129"/>
@@ -1542,7 +1542,7 @@ Dėmesio! Pridėtų lygių pašalinti negalima.</translation>
     <message>
         <location filename="../mapsettings/loseconditions.ui" line="40"/>
         <source>Defeat message</source>
-        <translation>Pralaimėjimo pranešimas</translation>
+        <translation>Pranešimas apie pralaimėjimą</translation>
     </message>
     <message>
         <location filename="../mapsettings/loseconditions.ui" line="59"/>
@@ -1577,7 +1577,7 @@ Dėmesio! Pridėtų lygių pašalinti negalima.</translation>
     <message>
         <location filename="../mapsettings/loseconditions.cpp" line="43"/>
         <source>Days without town</source>
-        <translation>Dienos be miesto</translation>
+        <translation>Dienų be miesto skaičius</translation>
     </message>
 </context>
 <context>
@@ -1585,12 +1585,12 @@ Dėmesio! Pridėtų lygių pašalinti negalima.</translation>
     <message>
         <location filename="../mapcontroller.cpp" line="653"/>
         <source>Hero %1 cannot be created as NEUTRAL.</source>
-        <translation>Herojus %1 negali būti NEUTRALUS.</translation>
+        <translation>Negalima sukurti neutralaus herojaus %1.</translation>
     </message>
     <message>
         <location filename="../mapcontroller.cpp" line="668"/>
         <source>Hero cannot be placed at the entrance of this town, because it is the main town of its owner and a hero is generated there on game start. Disable &quot;Generate hero at main&quot; in player settings first.</source>
-        <translation>Šio herojaus negalima pastatyti prie miesto vartų, nes tai pagrindinis savininko miestas ir žaidimo pradžioje čia sukuriamas herojus. Pirmiausia žaidėjo nustatymuose išjunkite parinktį „Sukurti herojų pagrindiniame mieste“.</translation>
+        <translation>Prie šio miesto vartų negalima pastatyti herojaus. Tai pagrindinis žaidėjo miestas, kuriame žaidimo pradžioje automatiškai sukuriamas herojus. Pirmiausia žaidėjo nustatymuose išjunk parinktį „Sukurti herojų pagrindiniame mieste“.</translation>
     </message>
     <message>
         <location filename="../mapcontroller.cpp" line="685"/>
@@ -1604,12 +1604,12 @@ Dėmesio! Pridėtų lygių pašalinti negalima.</translation>
 Do you want to do that now ?</source>
         <translation>
 
-Ar norite tai padaryti dabar?</translation>
+Ar nori tai padaryti dabar?</translation>
     </message>
     <message>
         <location filename="../mapcontroller.cpp" line="695"/>
         <source>This object&apos;s mod is mandatory for map to remain valid.</source>
-        <translation>Kad žemėlapis liktų tinkamas, būtina šio objekto modifikacija.</translation>
+        <translation>Kad žemėlapis veiktų tinkamai, būtina modifikacija, kuriai priklauso šis objektas.</translation>
     </message>
 </context>
 <context>
@@ -1617,7 +1617,7 @@ Ar norite tai padaryti dabar?</translation>
     <message>
         <location filename="../mapview.cpp" line="716"/>
         <source>Can&apos;t place object</source>
-        <translation>Nepavyko padėti objekto</translation>
+        <translation>Nepavyko įkelti objekto į žemėlapį</translation>
     </message>
 </context>
 <context>
@@ -1654,7 +1654,7 @@ Ar norite tai padaryti dabar?</translation>
     <message>
         <location filename="../mapsettings/mapsettings.ui" line="42"/>
         <source>General</source>
-        <translation>Bendrieji</translation>
+        <translation>Bendrieji nustatymai</translation>
     </message>
     <message>
         <location filename="../mapsettings/mapsettings.ui" line="61"/>
@@ -1679,7 +1679,7 @@ Ar norite tai padaryti dabar?</translation>
     <message>
         <location filename="../mapsettings/mapsettings.ui" line="137"/>
         <source>Timed</source>
-        <translation>Pagal laiką</translation>
+        <translation>Suplanuoti įvykiai</translation>
     </message>
     <message>
         <location filename="../mapsettings/mapsettings.ui" line="156"/>
@@ -1726,12 +1726,12 @@ Ar norite tai padaryti dabar?</translation>
         <location filename="../templateeditor/mineselector.ui" line="14"/>
         <location filename="../templateeditor/mineselector.ui" line="20"/>
         <source>Select Mines</source>
-        <translation>Pasirinkite kasyklas</translation>
+        <translation>Pasirinkti kasyklas</translation>
     </message>
     <message>
         <location filename="../templateeditor/mineselector.cpp" line="31"/>
         <source>Mine Selector</source>
-        <translation>Kasyklos pasirinkimas</translation>
+        <translation>Kasyklų pasirinkimas</translation>
     </message>
     <message>
         <location filename="../templateeditor/mineselector.cpp" line="37"/>
@@ -1754,7 +1754,7 @@ Ar norite tai padaryti dabar?</translation>
     <message>
         <location filename="../mapsettings/modsettings.ui" line="32"/>
         <source>Mandatory mods to play this map</source>
-        <translation>Šiam žemėlapiui žaisti būtinos modifikacijos</translation>
+        <translation>Modifikacijos, būtinos norint žaisti šiame žemėlapyje</translation>
     </message>
     <message>
         <location filename="../mapsettings/modsettings.ui" line="46"/>
@@ -1774,7 +1774,7 @@ Ar norite tai padaryti dabar?</translation>
     <message>
         <location filename="../mapsettings/modsettings.ui" line="68"/>
         <source>Set required mods based on objects placed on the map. This method may cause problems if you have customized rewards, garrisons, etc from mods</source>
-        <translation>Nustatyti būtinas modifikacijas pagal žemėlapyje esančius objektus. Gali kilti problemų, jei tinkinote modifikacijų atlygius, įgulas ar kitus elementus</translation>
+        <translation>Nustatyti būtinas modifikacijas pagal žemėlapyje esančius objektus. Jei keitei modifikacijų teikiamus atlygius, įgulų sudėtį ar kitus elementus, šis būdas gali sukelti problemų.</translation>
     </message>
     <message>
         <location filename="../mapsettings/modsettings.ui" line="71"/>
@@ -1784,12 +1784,12 @@ Ar norite tai padaryti dabar?</translation>
     <message>
         <location filename="../mapsettings/modsettings.ui" line="81"/>
         <source>Set all mods having a game content as mandatory</source>
-        <translation>Visas modifikacijas su žaidimo turiniu pažymėti kaip būtinas</translation>
+        <translation>Pažymėti kaip būtinas visas modifikacijas, kuriose yra žaidimo turinio</translation>
     </message>
     <message>
         <location filename="../mapsettings/modsettings.ui" line="84"/>
         <source>Full content mods</source>
-        <translation>Visos turinio modifikacijos</translation>
+        <translation>Visos žaidimo turinio modifikacijos</translation>
     </message>
 </context>
 <context>
@@ -1797,7 +1797,7 @@ Ar norite tai padaryti dabar?</translation>
     <message>
         <location filename="../templateeditor/objectselector.ui" line="14"/>
         <source>Select Objects</source>
-        <translation>Pasirinkite objektus</translation>
+        <translation>Pasirinkti objektus</translation>
     </message>
     <message>
         <location filename="../templateeditor/objectselector.ui" line="20"/>
@@ -1822,7 +1822,7 @@ Ar norite tai padaryti dabar?</translation>
     <message>
         <location filename="../templateeditor/objectselector.cpp" line="38"/>
         <source>Object Selector</source>
-        <translation>Objekto pasirinkimas</translation>
+        <translation>Objektų pasirinkimas</translation>
     </message>
     <message>
         <location filename="../templateeditor/objectselector.cpp" line="137"/>
@@ -1901,7 +1901,7 @@ Ar norite tai padaryti dabar?</translation>
     <message>
         <location filename="../templateeditor/objectselector.cpp" line="153"/>
         <source>Seer hut</source>
-        <translation>Žynio trobelė</translation>
+        <translation>Pranašo trobelė</translation>
     </message>
     <message>
         <location filename="../templateeditor/objectselector.cpp" line="121"/>
@@ -1926,7 +1926,7 @@ Ar norite tai padaryti dabar?</translation>
     <message>
         <location filename="../templateeditor/objectselector.cpp" line="197"/>
         <source>Banned</source>
-        <translation>Draudžiama</translation>
+        <translation>Draudžiamas</translation>
     </message>
     <message>
         <location filename="../templateeditor/objectselector.cpp" line="241"/>
@@ -1951,7 +1951,7 @@ Ar norite tai padaryti dabar?</translation>
     <message>
         <location filename="../templateeditor/objectselector.cpp" line="299"/>
         <source>Max per zone</source>
-        <translation>Daugiausia zonoje</translation>
+        <translation>Daugiausia vienoje zonoje</translation>
     </message>
 </context>
 <context>
@@ -1999,7 +1999,7 @@ Ar norite tai padaryti dabar?</translation>
     <message>
         <location filename="../playerparams.ui" line="156"/>
         <source>(default)</source>
-        <translation>(numatyta)</translation>
+        <translation>(pagal numatytąsias nuostatas)</translation>
     </message>
     <message>
         <location filename="../playerparams.cpp" line="28"/>
@@ -2014,7 +2014,7 @@ Ar norite tai padaryti dabar?</translation>
     <message>
         <location filename="../playerparams.cpp" line="173"/>
         <source>Hero %1 is already placed at the entrance of this town</source>
-        <translation>Herojus %1 jau stovi prie šio miesto vartų</translation>
+        <translation>Herojus %1 jau stovi prie šio miesto vartų.</translation>
     </message>
 </context>
 <context>
@@ -2022,17 +2022,17 @@ Ar norite tai padaryti dabar?</translation>
     <message>
         <location filename="../PlayerSelectionDialog.cpp" line="46"/>
         <source>Select Player</source>
-        <translation>Pasirinkite žaidėją</translation>
+        <translation>Pasirinkti žaidėją</translation>
     </message>
     <message>
         <location filename="../PlayerSelectionDialog.cpp" line="55"/>
         <source>Hero cannot be created as NEUTRAL</source>
-        <translation>Herojus negali būti NEUTRALUS</translation>
+        <translation>Negalima sukurti neutralaus herojaus.</translation>
     </message>
     <message>
         <location filename="../PlayerSelectionDialog.cpp" line="61"/>
         <source>Switch to one of the available players:</source>
-        <translation>Pasirinkite vieną iš galimų žaidėjų:</translation>
+        <translation>Pasirink vieną iš galimų žaidėjų:</translation>
     </message>
     <message>
         <location filename="../PlayerSelectionDialog.cpp" line="90"/>
@@ -2045,7 +2045,7 @@ Ar norite tai padaryti dabar?</translation>
     <message>
         <location filename="../inspector/playerselectionwidget.ui" line="14"/>
         <source>Select players</source>
-        <translation>Pasirinkite žaidėjus</translation>
+        <translation>Pasirinkti žaidėjus</translation>
     </message>
 </context>
 <context>
@@ -2095,7 +2095,7 @@ Ar norite tai padaryti dabar?</translation>
     <message>
         <location filename="../inspector/heroskillswidget.cpp" line="24"/>
         <source>Beginner</source>
-        <translation>Pradedantysis</translation>
+        <translation>Pradinis</translation>
     </message>
     <message>
         <location filename="../inspector/heroskillswidget.cpp" line="25"/>
@@ -2105,7 +2105,7 @@ Ar norite tai padaryti dabar?</translation>
     <message>
         <location filename="../inspector/heroskillswidget.cpp" line="26"/>
         <source>Expert</source>
-        <translation>Ekspertas</translation>
+        <translation>Eksperto</translation>
     </message>
     <message>
         <location filename="../inspector/heroskillswidget.cpp" line="173"/>
@@ -2125,7 +2125,7 @@ Ar norite tai padaryti dabar?</translation>
     <message>
         <location filename="../inspector/inspector.cpp" line="1039"/>
         <source>Compliant</source>
-        <translation>Sukalbami</translation>
+        <translation>Nuolaidūs</translation>
     </message>
     <message>
         <location filename="../inspector/inspector.cpp" line="1040"/>
@@ -2145,7 +2145,7 @@ Ar norite tai padaryti dabar?</translation>
     <message>
         <location filename="../inspector/inspector.cpp" line="1043"/>
         <source>Savage</source>
-        <translation>Įnirtingi</translation>
+        <translation>Nuožmūs</translation>
     </message>
     <message>
         <location filename="../inspector/inspector.cpp" line="363"/>
@@ -2225,30 +2225,30 @@ Ar norite tai padaryti dabar?</translation>
         <location filename="../inspector/inspector.cpp" line="457"/>
         <location filename="../inspector/inspector.cpp" line="853"/>
         <source>Join only for money</source>
-        <translation>Prisijungti tik už pinigus</translation>
+        <translation>Prisijungia tik už pinigus</translation>
     </message>
     <message>
         <location filename="../inspector/inspector.cpp" line="458"/>
         <location filename="../inspector/inspector.cpp" line="855"/>
         <source>Joining percentage</source>
-        <translation>Prisijungiančiųjų dalis procentais</translation>
+        <translation>Prisijungiančių būtybių dalis procentais</translation>
     </message>
     <message>
         <location filename="../inspector/inspector.cpp" line="462"/>
         <location filename="../inspector/inspector.cpp" line="857"/>
         <source>Upgraded stack</source>
-        <translation>Patobulintas būrys</translation>
+        <translation>Patobulintas dalinys</translation>
     </message>
     <message>
         <location filename="../inspector/inspector.cpp" line="464"/>
         <location filename="../inspector/inspector.cpp" line="859"/>
         <source>Stacks count</source>
-        <translation>Būrių skaičius</translation>
+        <translation>Dalinių skaičius</translation>
     </message>
     <message>
         <location filename="../inspector/inspector.cpp" line="465"/>
         <source>Artifact reward</source>
-        <translation>Atlygis artefaktu</translation>
+        <translation>Atlygis – artefaktas</translation>
     </message>
     <message>
         <location filename="../inspector/inspector.cpp" line="535"/>
@@ -2319,13 +2319,13 @@ Ar norite tai padaryti dabar?</translation>
         <location filename="../inspector/inspector.cpp" line="266"/>
         <location filename="../inspector/inspector.cpp" line="732"/>
         <source>Same as town</source>
-        <translation>Kaip miesto</translation>
+        <translation>Toks pat kaip miesto</translation>
     </message>
     <message>
         <location filename="../inspector/inspector.cpp" line="282"/>
         <location filename="../inspector/inspector.cpp" line="747"/>
         <source>Removable units</source>
-        <translation>Galima pašalinti dalinius</translation>
+        <translation>Leisti pašalinti dalinius</translation>
     </message>
     <message>
         <location filename="../inspector/inspector.cpp" line="307"/>
@@ -2426,7 +2426,7 @@ Ar norite tai padaryti dabar?</translation>
         <location filename="../inspector/inspector.cpp" line="412"/>
         <location filename="../inspector/inspector.cpp" line="722"/>
         <source>Spell</source>
-        <translation>Burtai</translation>
+        <translation>Burtas</translation>
     </message>
     <message>
         <location filename="../inspector/inspector.cpp" line="424"/>
@@ -2457,7 +2457,7 @@ Ar norite tai padaryti dabar?</translation>
     <message>
         <location filename="../inspector/inspector.cpp" line="1008"/>
         <source>Select town</source>
-        <translation>Pasirinkite miestą</translation>
+        <translation>Pasirinkti miestą</translation>
     </message>
     <message>
         <location filename="../inspector/inspector.cpp" line="1019"/>
@@ -2471,7 +2471,7 @@ Ar norite tai padaryti dabar?</translation>
         <location filename="../inspector/inspector.cpp" line="452"/>
         <location filename="../inspector/inspector.cpp" line="845"/>
         <source>Never flees</source>
-        <translation>Niekada nebėga</translation>
+        <translation>Niekada nepabėga</translation>
     </message>
     <message>
         <location filename="../inspector/inspector.cpp" line="453"/>
@@ -2488,19 +2488,19 @@ Ar norite tai padaryti dabar?</translation>
         <location filename="../inspector/inspector.cpp" line="516"/>
         <location filename="../inspector/inspector.cpp" line="652"/>
         <source>Remove after</source>
-        <translation>Pašalinti po</translation>
+        <translation>Pašalinti suaktyvinus</translation>
     </message>
     <message>
         <location filename="../inspector/inspector.cpp" line="517"/>
         <location filename="../inspector/inspector.cpp" line="655"/>
         <source>Human trigger</source>
-        <translation>Suaktyvina žmogus</translation>
+        <translation>Suaktyvina žmogaus valdomas žaidėjas</translation>
     </message>
     <message>
         <location filename="../inspector/inspector.cpp" line="518"/>
         <location filename="../inspector/inspector.cpp" line="658"/>
         <source>Cpu trigger</source>
-        <translation>Suaktyvina kompiuteris</translation>
+        <translation>Suaktyvina kompiuterio valdomas žaidėjas</translation>
     </message>
     <message>
         <location filename="../inspector/inspector.cpp" line="945"/>
@@ -2510,7 +2510,7 @@ Ar norite tai padaryti dabar?</translation>
     <message>
         <location filename="../mapcontroller.cpp" line="446"/>
         <source>Can&apos;t place object</source>
-        <translation>Nepavyko padėti objekto</translation>
+        <translation>Nepavyko įkelti objekto į žemėlapį</translation>
     </message>
     <message>
         <location filename="../mapcontroller.cpp" line="635"/>
@@ -2520,15 +2520,15 @@ Ar norite tai padaryti dabar?</translation>
     <message>
         <location filename="../mapcontroller.cpp" line="708"/>
         <source> (submod of %1)</source>
-        <translation> (modifikacijos „%1“ dalis)</translation>
+        <translation> (modifikacijos %1 antrinė modifikacija)</translation>
     </message>
     <message>
         <location filename="../mapcontroller.cpp" line="710"/>
         <source>The mod &apos;%1&apos;%2, is required by an object on the map.
 Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <comment>should be consistent with Map-&gt;General menu entry translation</comment>
-        <translation>Žemėlapio objektui reikalinga modifikacija „%1“%2.
-Įtraukite ją į būtinų modifikacijų sąrašą pasirinkę „Žemėlapis“ → „Bendrieji nustatymai“.</translation>
+        <translation>Vienam iš žemėlapio objektų būtina modifikacija „%1“%2.
+Pasirink „Žemėlapis“ → „Bendrieji nustatymai“ ir įtrauk ją į būtinų modifikacijų sąrašą.</translation>
     </message>
     <message>
         <location filename="../inspector/herospellwidget.cpp" line="219"/>
@@ -2565,7 +2565,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <location filename="../inspector/questwidget.cpp" line="525"/>
         <location filename="../inspector/segments/questwidget.cpp" line="502"/>
         <source>Days Passed: %1</source>
-        <translation>Praėjo dienų: %1</translation>
+        <translation>Praėjusių dienų skaičius: %1</translation>
     </message>
     <message>
         <location filename="../inspector/questwidget.cpp" line="527"/>
@@ -2595,7 +2595,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <location filename="../inspector/segments/questwidget.cpp" line="510"/>
         <location filename="../inspector/segments/rewardwidget.cpp" line="435"/>
         <source>Mana Percentage: %1</source>
-        <translation>Mana procentais: %1</translation>
+        <translation>Manos kiekis procentais: %1</translation>
     </message>
     <message>
         <location filename="../inspector/questwidget.cpp" line="535"/>
@@ -2671,7 +2671,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/rewardswidget.cpp" line="581"/>
         <source>Reward Message: %1</source>
-        <translation>Atlygio pranešimas: %1</translation>
+        <translation>Pranešimas apie atlygį: %1</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.cpp" line="584"/>
@@ -2689,13 +2689,13 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <location filename="../inspector/rewardswidget.cpp" line="587"/>
         <location filename="../inspector/segments/rewardwidget.cpp" line="439"/>
         <source>Move Percentage: %1</source>
-        <translation>Judėjimas procentais: %1</translation>
+        <translation>Judėjimo taškų dalis procentais: %1</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.cpp" line="625"/>
         <location filename="../inspector/segments/rewardwidget.cpp" line="489"/>
         <source>Spell Cast: %1 (%2)</source>
-        <translation>Burtai: %1 (%2)</translation>
+        <translation>Panaudojamas burtas: %1 (%2)</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.cpp" line="633"/>
@@ -2711,7 +2711,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/townbuildingswidget.cpp" line="376"/>
         <source>Forbidden buildings:</source>
-        <translation>Draudžiami pastatai:</translation>
+        <translation>Pastatai, kurių negalima statyti:</translation>
     </message>
     <message>
         <location filename="../inspector/towneventswidget.cpp" line="188"/>
@@ -2736,7 +2736,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../androidfilepicker.cpp" line="34"/>
         <source>Where do you want to open the file from?</source>
-        <translation>Iš kur norite atverti failą?</translation>
+        <translation>Iš kur nori atverti failą?</translation>
     </message>
     <message>
         <location filename="../androidfilepicker.cpp" line="35"/>
@@ -2753,7 +2753,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../androidfilepicker.cpp" line="95"/>
         <source>Where do you want to save the file?</source>
-        <translation>Kur norite išsaugoti failą?</translation>
+        <translation>Kur nori išsaugoti failą?</translation>
     </message>
     <message>
         <location filename="../helper.cpp" line="97"/>
@@ -2768,7 +2768,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../helper.cpp" line="117"/>
         <source>Unsaved changes will be lost, are you sure?</source>
-        <translation>Neišsaugoti pakeitimai bus prarasti. Ar tikrai norite tęsti?</translation>
+        <translation>Neišsaugoti pakeitimai bus prarasti. Ar tikrai nori tęsti?</translation>
     </message>
     <message>
         <location filename="../inspector/scholarwidget.cpp" line="216"/>
@@ -2810,7 +2810,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/segments/rewardwidget.cpp" line="506"/>
         <source>Empty Reward</source>
-        <translation>Tuščias atlygis</translation>
+        <translation>Atlygis nenurodytas</translation>
     </message>
     <message>
         <location filename="../inspector/segments/questwidget.cpp" line="599"/>
@@ -2846,7 +2846,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/questsourcewidget.cpp" line="128"/>
         <source>%1 quest on position %2</source>
-        <translation>Užduotis „%1“ vietoje %2</translation>
+        <translation>Užduotis %1 (koordinatės: %2)</translation>
     </message>
     <message>
         <location filename="../inspector/questsourcewidget.cpp" line="212"/>
@@ -2919,7 +2919,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="19"/>
         <source>Repetable</source>
-        <translation>Kartojama</translation>
+        <translation>Galima kartoti</translation>
     </message>
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="29"/>
@@ -2934,7 +2934,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="60"/>
         <source>Days passed</source>
-        <translation>Praėjo dienų</translation>
+        <translation>Praėjusių dienų skaičius</translation>
     </message>
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="94"/>
@@ -2949,7 +2949,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="151"/>
         <source>Spell points</source>
-        <translation>Burtų taškai</translation>
+        <translation>Manos taškai</translation>
     </message>
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="171"/>
@@ -2959,7 +2959,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="199"/>
         <source>Kill hero/monster</source>
-        <translation>Nukauti herojų arba monstrą</translation>
+        <translation>Nukauti herojų arba pabaisą</translation>
     </message>
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="213"/>
@@ -2974,7 +2974,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="238"/>
         <source>Attack</source>
-        <translation>Pulti</translation>
+        <translation>Puolimas</translation>
     </message>
     <message>
         <location filename="../inspector/segments/questwidget.ui" line="248"/>
@@ -3056,7 +3056,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/questwidget.cpp" line="324"/>
         <source>%1 quest on position %2</source>
-        <translation>Užduotis „%1“ vietoje %2</translation>
+        <translation>Užduotis %1 (koordinatės: %2)</translation>
     </message>
     <message>
         <location filename="../inspector/questwidget.cpp" line="516"/>
@@ -3084,7 +3084,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="76"/>
         <source>Spell points</source>
-        <translation>Burtų taškai</translation>
+        <translation>Manos taškai</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="99"/>
@@ -3096,12 +3096,12 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="112"/>
         <source>Overflow</source>
-        <translation>Viršyti ribą</translation>
+        <translation>Leisti viršyti ribą</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="136"/>
         <source>Movement</source>
-        <translation>Judėjimas</translation>
+        <translation>Judėjimo taškai</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="179"/>
@@ -3116,7 +3116,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="203"/>
         <source>Attack</source>
-        <translation>Pulti</translation>
+        <translation>Puolimas</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="217"/>
@@ -3191,22 +3191,22 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <location filename="../inspector/segments/rewardwidget.ui" line="572"/>
         <location filename="../inspector/segments/rewardwidget.ui" line="654"/>
         <source>Value</source>
-        <translation>Vertė</translation>
+        <translation>Reikšmė</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="663"/>
         <source>Cast</source>
-        <translation>Burti</translation>
+        <translation>Panaudoti burtą</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="669"/>
         <source>Cast an adventure map spell</source>
-        <translation>Panaudoti nuotykių žemėlapio burtus</translation>
+        <translation>Panaudoti nuotykių žemėlapio burtą</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="678"/>
         <source>Spell</source>
-        <translation>Burtai</translation>
+        <translation>Burtas</translation>
     </message>
     <message>
         <location filename="../inspector/segments/rewardwidget.ui" line="699"/>
@@ -3241,17 +3241,17 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="85"/>
         <source>Select mode</source>
-        <translation>Pasirinkimo režimas</translation>
+        <translation>Atlygio pasirinkimo režimas</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="107"/>
         <source>On select text</source>
-        <translation>Tekstas pasirinkus</translation>
+        <translation>Tekstas, rodomas renkantis atlygį</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="114"/>
         <source>Can refuse</source>
-        <translation>Galima atsisakyti</translation>
+        <translation>Galima atsisakyti atlygio</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="121"/>
@@ -3261,7 +3261,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="141"/>
         <source>Period</source>
-        <translation>Laikotarpis</translation>
+        <translation>Atkūrimo intervalas</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="148"/>
@@ -3321,7 +3321,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="398"/>
         <source>Spell points</source>
-        <translation>Burtų taškai</translation>
+        <translation>Manos taškai</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="418"/>
@@ -3336,7 +3336,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="458"/>
         <source>Attack</source>
-        <translation>Pulti</translation>
+        <translation>Puolimas</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="468"/>
@@ -3391,7 +3391,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="307"/>
         <source>Days passed</source>
-        <translation>Praėjo dienų</translation>
+        <translation>Praėjusių dienų skaičius</translation>
     </message>
     <message>
         <location filename="../inspector/rewardswidget.ui" line="763"/>
@@ -3464,7 +3464,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="36"/>
         <source>General</source>
-        <translation>Bendrieji</translation>
+        <translation>Bendrieji nustatymai</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="42"/>
@@ -3505,7 +3505,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="119"/>
         <source>Default difficulty</source>
-        <translation>Numatytasis sudėtingumas</translation>
+        <translation>Numatytasis sudėtingumo lygis</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="129"/>
@@ -3515,7 +3515,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="139"/>
         <source>Region right-click text</source>
-        <translation>Tekstas dešiniuoju pelės mygtuku spustelėjus regioną</translation>
+        <translation>Tekstas, rodomas dešiniuoju pelės mygtuku spustelėjus regioną</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="150"/>
@@ -3549,7 +3549,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <location filename="../campaigneditor/scenarioproperties.ui" line="232"/>
         <location filename="../campaigneditor/scenarioproperties.ui" line="325"/>
         <source>Voice</source>
-        <translation>Balsas</translation>
+        <translation>Įgarsinimas</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="249"/>
@@ -3565,12 +3565,12 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="358"/>
         <source>Crossover</source>
-        <translation>Perkėlimas</translation>
+        <translation>Perkėlimas tarp scenarijų</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="364"/>
         <source>Crossover heroes retain</source>
-        <translation>Perkeliami herojai išsaugo</translation>
+        <translation>Kas išlieka perkėlus herojus</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.ui" line="370"/>
@@ -3702,7 +3702,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../campaigneditor/scenarioproperties.cpp" line="405"/>
         <source>All supported maps (*.vmap *.h3m);;VCMI maps(*.vmap);;HoMM3 maps(*.h3m)</source>
-        <translation>Visi palaikomi žemėlapiai (*.vmap *.h3m);;VCMI žemėlapiai(*.vmap);;HoMM3 žemėlapiai(*.h3m)</translation>
+        <translation>Visi palaikomi žemėlapiai (*.vmap *.h3m);;VCMI žemėlapiai (*.vmap);;HoMM3 žemėlapiai (*.h3m)</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.cpp" line="414"/>
@@ -3734,7 +3734,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../campaigneditor/scenarioproperties.cpp" line="484"/>
         <source>Source scenario</source>
-        <translation>Pradinis scenarijus</translation>
+        <translation>Scenarijus, iš kurio perkeliamas herojus</translation>
     </message>
     <message>
         <location filename="../campaigneditor/scenarioproperties.cpp" line="494"/>
@@ -3767,7 +3767,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/scholarwidget.ui" line="174"/>
         <source>Spell</source>
-        <translation>Burtai</translation>
+        <translation>Burtas</translation>
     </message>
 </context>
 <context>
@@ -3783,7 +3783,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/shrinewidget.ui" line="35"/>
         <source>Scholar</source>
-        <translation>Mokslininkas</translation>
+        <translation>Šventovė</translation>
     </message>
     <message>
         <location filename="../inspector/shrinewidget.ui" line="64"/>
@@ -3793,17 +3793,17 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../inspector/shrinewidget.ui" line="111"/>
         <source>Spell</source>
-        <translation>Burtai</translation>
+        <translation>Burtas</translation>
     </message>
     <message>
         <location filename="../inspector/shrinewidget.cpp" line="77"/>
         <source>MapEditor was unable to read intended spell level for this shrine type</source>
-        <translation>Žemėlapių rengyklei nepavyko nuskaityti šio tipo šventovei numatyto burtų lygio</translation>
+        <translation>Žemėlapių rengyklei nepavyko nuskaityti šio tipo šventovei numatyto burtų lygio.</translation>
     </message>
     <message>
         <location filename="../inspector/shrinewidget.cpp" line="92"/>
         <source>Intended spell level %1 for this shrine type is invalid</source>
-        <translation>Šio tipo šventovei numatytas burtų lygis %1 netinkamas</translation>
+        <translation>Šio tipo šventovei numatytas burtų lygis (%1) yra netinkamas.</translation>
     </message>
 </context>
 <context>
@@ -3816,7 +3816,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="20"/>
         <source>Select a bonus type</source>
-        <translation>Pasirinkite premijos tipą</translation>
+        <translation>Pasirink premijos tipą</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="27"/>
@@ -3824,7 +3824,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
         <location filename="../campaigneditor/startingbonus.ui" line="110"/>
         <location filename="../campaigneditor/startingbonus.ui" line="270"/>
         <source>Spell</source>
-        <translation>Burtai</translation>
+        <translation>Burtas</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="34"/>
@@ -3918,7 +3918,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="390"/>
         <source>Mastery</source>
-        <translation>Meistriškumas</translation>
+        <translation>Meistriškumo lygis</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.ui" line="420"/>
@@ -3948,7 +3948,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="96"/>
         <source>Main town is of random faction</source>
-        <translation>Pagrindinio miesto frakcija atsitiktinė</translation>
+        <translation>Pagrindinio miesto frakcija parenkama atsitiktinai</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="108"/>
@@ -3958,12 +3958,12 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="133"/>
         <source>Common (%1 and %2)</source>
-        <translation>Įprasti (%1 ir %2)</translation>
+        <translation>Įprasti ištekliai (%1 ir %2)</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="138"/>
         <source>Rare (%1, %2, %3, %4)</source>
-        <translation>Reti (%1, %2, %3, %4)</translation>
+        <translation>Reti ištekliai (%1, %2, %3, %4)</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="319"/>
@@ -3983,7 +3983,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="354"/>
         <source>%1 spell for %2</source>
-        <translation>Burtai „%1“, gavėjas – %2</translation>
+        <translation>Burtas %1, gavėjas – %2</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="359"/>
@@ -3993,17 +3993,17 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="368"/>
         <source>%1 artifact for %2</source>
-        <translation>Artefaktas „%1“, gavėjas – %2</translation>
+        <translation>Artefaktas %1, gavėjas – %2</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="373"/>
         <source>%1 spell scroll for %2</source>
-        <translation>Burtų „%1“ ritinys, gavėjas – %2</translation>
+        <translation>Burto %1 ritinys, gavėjas – %2</translation>
     </message>
     <message>
         <location filename="../campaigneditor/startingbonus.cpp" line="378"/>
         <source>Primary skill (Attack: %1, Defense: %2, Spell: %3, Knowledge: %4) for %5</source>
-        <translation>Pagrindinis įgūdis (puolimas: %1, gynyba: %2, burtai: %3, žinios: %4), gavėjas – %5</translation>
+        <translation>Pagrindiniai įgūdžiai (puolimas: %1, gynyba: %2, burtų galia: %3, žinios: %4), gavėjas – %5</translation>
     </message>
 </context>
 <context>
@@ -4059,12 +4059,12 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="217"/>
         <source>General</source>
-        <translation>Bendrieji</translation>
+        <translation>Bendrieji nustatymai</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="223"/>
         <source>Name</source>
-        <translation>Vardas</translation>
+        <translation>Pavadinimas</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="235"/>
@@ -4111,7 +4111,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="461"/>
         <source>Human</source>
-        <translation>Žmogus</translation>
+        <translation>Žmonių valdomi žaidėjai</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="474"/>
@@ -4245,7 +4245,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="857"/>
         <source>Town info</source>
-        <translation>Miesto informacija</translation>
+        <translation>Informacija apie miestus</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="863"/>
@@ -4286,22 +4286,22 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="1124"/>
         <source>Match terrain to town</source>
-        <translation>Derinti vietovę prie miesto</translation>
+        <translation>Derinti reljefą prie miesto tipo</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="1131"/>
         <source>Terrain types</source>
-        <translation>Vietovių tipai</translation>
+        <translation>Reljefo tipai</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="1138"/>
         <source>Banned terrain types</source>
-        <translation>Draudžiami vietovių tipai</translation>
+        <translation>Draudžiami reljefo tipai</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="1154"/>
         <source>Towns are same type</source>
-        <translation>Vienodo tipo miestai</translation>
+        <translation>Visi miestai to paties tipo</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="1161"/>
@@ -4321,17 +4321,17 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="1185"/>
         <source>Monsters</source>
-        <translation>Monstrai</translation>
+        <translation>Pabaisos</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="1191"/>
         <source>Allowed monsters</source>
-        <translation>Leidžiami monstrai</translation>
+        <translation>Leidžiamos pabaisos</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="1198"/>
         <source>Banned monsters</source>
-        <translation>Draudžiami monstrai</translation>
+        <translation>Draudžiamos pabaisos</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="1216"/>
@@ -4361,7 +4361,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="1368"/>
         <source>New</source>
-        <translation>Naujas</translation>
+        <translation>Naujas šablonas</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="1376"/>
@@ -4402,7 +4402,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="1411"/>
         <source>Zoom in</source>
-        <translation>Didinti</translation>
+        <translation>Didinti mastelį</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="1414"/>
@@ -4412,7 +4412,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="1419"/>
         <source>Zoom out</source>
-        <translation>Mažinti</translation>
+        <translation>Mažinti mastelį</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.ui" line="1422"/>
@@ -4452,12 +4452,12 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="249"/>
         <source>Min</source>
-        <translation>Maž.</translation>
+        <translation>Min.</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="249"/>
         <source>Max</source>
-        <translation>Didž.</translation>
+        <translation>Maks.</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="249"/>
@@ -4483,12 +4483,12 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="389"/>
         <source>Player start</source>
-        <translation>Žaidėjo pradžia</translation>
+        <translation>Žaidėjo pradinė zona</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="390"/>
         <source>CPU start</source>
-        <translation>Kompiuterio pradžia</translation>
+        <translation>Kompiuterio valdomo žaidėjo pradinė zona</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="392"/>
@@ -4518,7 +4518,7 @@ Add it to the map&apos;s required mods in Map-&gt;General settings.</source>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="423"/>
         <source>Underground</source>
-        <translation>Po žeme</translation>
+        <translation>Požemiai</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="430"/>
@@ -4628,17 +4628,17 @@ Sargyba: %3</translation>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="701"/>
         <source>Connection references non-existing zone(s): %1 - %2</source>
-        <translation>Jungtis nurodo neegzistuojančias zonas: %1 – %2</translation>
+        <translation>Jungtyje %1 – %2 nurodyta bent viena neegzistuojanti zona.</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="713"/>
         <source>Zone %1 has no connections.</source>
-        <translation>Zona %1 neturi jungčių.</translation>
+        <translation>Zona %1 nesujungta su kitomis zonomis.</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="737"/>
         <source>Player %1 must have exactly one player start zone (found %2).</source>
-        <translation>Žaidėjui %1 turi būti skirta lygiai viena pradžios zona (rasta: %2).</translation>
+        <translation>Žaidėjui %1 turi būti skirta lygiai viena pradinė zona (rasta: %2).</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="784"/>
@@ -4648,7 +4648,7 @@ Sargyba: %3</translation>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="786"/>
         <source>VCMI templates(*.json)</source>
-        <translation>VCMI šablonai(*.json)</translation>
+        <translation>VCMI šablonai (*.json)</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="798"/>
@@ -4669,7 +4669,7 @@ Sargyba: %3</translation>
         <location filename="../templateeditor/templateeditor.cpp" line="946"/>
         <location filename="../templateeditor/templateeditor.cpp" line="987"/>
         <source>Enter Name</source>
-        <translation>Įveskite pavadinimą</translation>
+        <translation>Įvesk pavadinimą</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="946"/>
@@ -4680,7 +4680,7 @@ Sargyba: %3</translation>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="953"/>
         <source>Already existing!</source>
-        <translation>Jau yra!</translation>
+        <translation>Toks šablonas jau yra!</translation>
     </message>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="953"/>
@@ -4705,7 +4705,7 @@ Sargyba: %3</translation>
     <message>
         <location filename="../templateeditor/templateeditor.cpp" line="1220"/>
         <source>Create at least two zones before adding a connection.</source>
-        <translation>Prieš pridėdami jungtį sukurkite bent dvi zonas.</translation>
+        <translation>Prieš pridėdamas jungtį, sukurk bent dvi zonas.</translation>
     </message>
 </context>
 <context>
@@ -4713,7 +4713,7 @@ Sargyba: %3</translation>
     <message>
         <location filename="../mapsettings/timedevent.ui" line="17"/>
         <source>Timed event</source>
-        <translation>Įvykis pagal laiką</translation>
+        <translation>Suplanuotas įvykis</translation>
     </message>
     <message>
         <location filename="../mapsettings/timedevent.ui" line="28"/>
@@ -4723,32 +4723,32 @@ Sargyba: %3</translation>
     <message>
         <location filename="../mapsettings/timedevent.ui" line="35"/>
         <source>Type event message text</source>
-        <translation>Įveskite įvykio pranešimo tekstą</translation>
+        <translation>Įvesk įvykio pranešimo tekstą</translation>
     </message>
     <message>
         <location filename="../mapsettings/timedevent.ui" line="47"/>
         <source>affects human</source>
-        <translation>taikoma žmogui</translation>
+        <translation>Taikoma žmonių valdomiems žaidėjams</translation>
     </message>
     <message>
         <location filename="../mapsettings/timedevent.ui" line="54"/>
         <source>affects AI</source>
-        <translation>taikoma DI</translation>
+        <translation>Taikoma kompiuterio valdomiems žaidėjams</translation>
     </message>
     <message>
         <location filename="../mapsettings/timedevent.ui" line="70"/>
         <source>Day of first occurrence</source>
-        <translation>Pirmojo įvykio diena</translation>
+        <translation>Pirmojo suveikimo diena</translation>
     </message>
     <message>
         <location filename="../mapsettings/timedevent.ui" line="91"/>
         <source>Repeat after (0 = no repeat)</source>
-        <translation>Kartoti po (0 – nekartoti)</translation>
+        <translation>Kartojimo intervalas dienomis (0 – nekartoti)</translation>
     </message>
     <message>
         <location filename="../mapsettings/timedevent.ui" line="112"/>
         <source>Affected players</source>
-        <translation>Žaidėjai, kuriems taikoma</translation>
+        <translation>Žaidėjai, kuriems taikomas įvykis</translation>
     </message>
     <message>
         <location filename="../mapsettings/timedevent.ui" line="135"/>
@@ -4768,7 +4768,7 @@ Sargyba: %3</translation>
     <message>
         <location filename="../mapsettings/timedevent.ui" line="211"/>
         <source>Objects to delete</source>
-        <translation>Trintini objektai</translation>
+        <translation>Šalintini objektai</translation>
     </message>
     <message>
         <location filename="../mapsettings/timedevent.ui" line="218"/>
@@ -4796,22 +4796,22 @@ Sargyba: %3</translation>
     <message>
         <location filename="../inspector/townbuildingswidget.ui" line="53"/>
         <source>Build all</source>
-        <translation>Pastatyti viską</translation>
+        <translation>Pastatyti visus pastatus</translation>
     </message>
     <message>
         <location filename="../inspector/townbuildingswidget.ui" line="60"/>
         <source>Demolish all</source>
-        <translation>Nugriauti viską</translation>
+        <translation>Nugriauti visus pastatus</translation>
     </message>
     <message>
         <location filename="../inspector/townbuildingswidget.ui" line="67"/>
         <source>Enable all</source>
-        <translation>Įjungti viską</translation>
+        <translation>Leisti statyti visus pastatus</translation>
     </message>
     <message>
         <location filename="../inspector/townbuildingswidget.ui" line="74"/>
         <source>Disable all</source>
-        <translation>Išjungti viską</translation>
+        <translation>Uždrausti statyti visus pastatus</translation>
     </message>
     <message>
         <location filename="../inspector/townbuildingswidget.cpp" line="134"/>
@@ -4821,7 +4821,7 @@ Sargyba: %3</translation>
     <message>
         <location filename="../inspector/townbuildingswidget.cpp" line="134"/>
         <source>Enabled</source>
-        <translation>Įjungta</translation>
+        <translation>Leidžiama statyti</translation>
     </message>
     <message>
         <location filename="../inspector/townbuildingswidget.cpp" line="134"/>
@@ -4839,7 +4839,7 @@ Sargyba: %3</translation>
     <message>
         <location filename="../inspector/towneventdialog.ui" line="42"/>
         <source>General</source>
-        <translation>Bendrieji</translation>
+        <translation>Bendrieji nustatymai</translation>
     </message>
     <message>
         <location filename="../inspector/towneventdialog.ui" line="57"/>
@@ -4849,37 +4849,37 @@ Sargyba: %3</translation>
     <message>
         <location filename="../inspector/towneventdialog.ui" line="64"/>
         <source>Type event message text</source>
-        <translation>Įveskite įvykio pranešimo tekstą</translation>
+        <translation>Įvesk įvykio pranešimo tekstą</translation>
     </message>
     <message>
         <location filename="../inspector/towneventdialog.ui" line="85"/>
         <source>Day of first occurrence</source>
-        <translation>Pirmojo įvykio diena</translation>
+        <translation>Pirmojo suveikimo diena</translation>
     </message>
     <message>
         <location filename="../inspector/towneventdialog.ui" line="99"/>
         <source>Repeat after (0 = no repeat)</source>
-        <translation>Kartoti po (0 – nekartoti)</translation>
+        <translation>Kartojimo intervalas dienomis (0 – nekartoti)</translation>
     </message>
     <message>
         <location filename="../inspector/towneventdialog.ui" line="123"/>
         <source>Affected players</source>
-        <translation>Žaidėjai, kuriems taikoma</translation>
+        <translation>Žaidėjai, kuriems taikomas įvykis</translation>
     </message>
     <message>
         <location filename="../inspector/towneventdialog.ui" line="146"/>
         <source>affects human</source>
-        <translation>taikoma žmogui</translation>
+        <translation>Taikoma žmonių valdomiems žaidėjams</translation>
     </message>
     <message>
         <location filename="../inspector/towneventdialog.ui" line="155"/>
         <source>affects AI</source>
-        <translation>taikoma DI</translation>
+        <translation>Taikoma kompiuterio valdomiems žaidėjams</translation>
     </message>
     <message>
         <location filename="../inspector/towneventdialog.ui" line="164"/>
         <source>affects neutral town</source>
-        <translation>taikoma neutraliam miestui</translation>
+        <translation>Taikoma neutraliam miestui</translation>
     </message>
     <message>
         <location filename="../inspector/towneventdialog.ui" line="173"/>
@@ -4930,7 +4930,7 @@ Sargyba: %3</translation>
     <message>
         <location filename="../inspector/towneventswidget.ui" line="37"/>
         <source>Timed events</source>
-        <translation>Įvykiai pagal laiką</translation>
+        <translation>Suplanuoti įvykiai</translation>
     </message>
     <message>
         <location filename="../inspector/towneventswidget.ui" line="63"/>
@@ -4958,7 +4958,7 @@ Sargyba: %3</translation>
     <message>
         <location filename="../templateeditor/townhintselector.ui" line="14"/>
         <source>Select Town hints</source>
-        <translation>Pasirinkite miestų parinkimo gaires</translation>
+        <translation>Pasirinkti miestų parinkimo gaires</translation>
     </message>
     <message>
         <location filename="../templateeditor/townhintselector.ui" line="20"/>
@@ -4968,7 +4968,7 @@ Sargyba: %3</translation>
     <message>
         <location filename="../templateeditor/townhintselector.cpp" line="26"/>
         <source>Town hint Selector</source>
-        <translation>Miestų parinkimo gairės</translation>
+        <translation>Miestų parinkimo gairių pasirinkimas</translation>
     </message>
     <message>
         <location filename="../templateeditor/townhintselector.cpp" line="32"/>
@@ -4978,7 +4978,7 @@ Sargyba: %3</translation>
     <message>
         <location filename="../templateeditor/townhintselector.cpp" line="32"/>
         <source>Value</source>
-        <translation>Vertė</translation>
+        <translation>Reikšmė</translation>
     </message>
     <message>
         <location filename="../templateeditor/townhintselector.cpp" line="32"/>
@@ -4993,12 +4993,12 @@ Sargyba: %3</translation>
     <message>
         <location filename="../templateeditor/townhintselector.cpp" line="36"/>
         <source>Not like zone (comma separated)</source>
-        <translation>Skirtingai nei zonose (atskirti kableliais)</translation>
+        <translation>Kitaip nei nurodytose zonose (zonų ID atskirk kableliais)</translation>
     </message>
     <message>
         <location filename="../templateeditor/townhintselector.cpp" line="37"/>
         <source>Related to zone terrain</source>
-        <translation>Susiję su zonos vietove</translation>
+        <translation>Pagal zonos reljefą</translation>
     </message>
     <message>
         <location filename="../templateeditor/townhintselector.cpp" line="62"/>
@@ -5035,7 +5035,7 @@ Sargyba: %3</translation>
         <location filename="../inspector/townspellswidget.ui" line="231"/>
         <location filename="../inspector/townspellswidget.ui" line="277"/>
         <source>Spell that may appear in mage guild</source>
-        <translation>Burtai, kurie gali atsirasti magų gildijoje</translation>
+        <translation>Burtas, kuris gali būti magų gildijoje</translation>
     </message>
     <message>
         <location filename="../inspector/townspellswidget.ui" line="100"/>
@@ -5044,7 +5044,7 @@ Sargyba: %3</translation>
         <location filename="../inspector/townspellswidget.ui" line="238"/>
         <location filename="../inspector/townspellswidget.ui" line="284"/>
         <source>Spell that must appear in mage guild</source>
-        <translation>Burtai, kurie privalo atsirasti magų gildijoje</translation>
+        <translation>Burtas, kuris turi būti magų gildijoje</translation>
     </message>
     <message>
         <location filename="../inspector/townspellswidget.ui" line="122"/>
@@ -5108,7 +5108,7 @@ Sargyba: %3</translation>
     <message>
         <location filename="../mapsettings/translations.cpp" line="181"/>
         <source>All existing text records for this language will be removed. Continue?</source>
-        <translation>Bus pašalinti visi šios kalbos teksto įrašai. Tęsti?</translation>
+        <translation>Bus pašalinti visi šios kalbos teksto įrašai. Ar nori tęsti?</translation>
     </message>
 </context>
 <context>
@@ -5117,22 +5117,22 @@ Sargyba: %3</translation>
         <location filename="../templateeditor/treasureselector.ui" line="14"/>
         <location filename="../templateeditor/treasureselector.ui" line="20"/>
         <source>Select Treasures</source>
-        <translation>Pasirinkite lobius</translation>
+        <translation>Pasirinkti lobius</translation>
     </message>
     <message>
         <location filename="../templateeditor/treasureselector.cpp" line="28"/>
         <source>Treasure Selector</source>
-        <translation>Lobio pasirinkimas</translation>
+        <translation>Lobių pasirinkimas</translation>
     </message>
     <message>
         <location filename="../templateeditor/treasureselector.cpp" line="34"/>
         <source>Min</source>
-        <translation>Maž.</translation>
+        <translation>Min.</translation>
     </message>
     <message>
         <location filename="../templateeditor/treasureselector.cpp" line="34"/>
         <source>Max</source>
-        <translation>Didž.</translation>
+        <translation>Maks.</translation>
     </message>
     <message>
         <location filename="../templateeditor/treasureselector.cpp" line="34"/>
@@ -5175,7 +5175,7 @@ Sargyba: %3</translation>
     <message>
         <location filename="../validator.cpp" line="76"/>
         <source>No players allowed to play this map</source>
-        <translation>Šiame žemėlapyje neleidžiama žaisti jokiam žaidėjui</translation>
+        <translation>Šiame žemėlapyje žaisti negali nė vienas žaidėjas</translation>
     </message>
     <message>
         <location filename="../validator.cpp" line="78"/>
@@ -5185,17 +5185,17 @@ Sargyba: %3</translation>
     <message>
         <location filename="../validator.cpp" line="80"/>
         <source>No human players allowed to play this map</source>
-        <translation>Šiame žemėlapyje neleidžiama žaisti žmonėms</translation>
+        <translation>Šiame žemėlapyje nėra žmonėms skirtų žaidėjų vietų</translation>
     </message>
     <message>
         <location filename="../validator.cpp" line="91"/>
         <source>Object&apos;s %1 visitable position %2 is outside of the map bounds</source>
-        <translation>Objekto %1 lankymo vieta %2 yra už žemėlapio ribų</translation>
+        <translation>Objekto %1 lankymo vieta (%2) yra už žemėlapio ribų</translation>
     </message>
     <message>
         <location filename="../validator.cpp" line="106"/>
         <source>Object %1 is assigned to non-playable player %2</source>
-        <translation>Objektas %1 priskirtas žaidėjui %2, kuris negali žaisti</translation>
+        <translation>Objektas %1 priskirtas žaidėjui %2, kuriam šiame žemėlapyje žaisti neleidžiama</translation>
     </message>
     <message>
         <location filename="../validator.cpp" line="159"/>
@@ -5205,7 +5205,7 @@ Sargyba: %3</translation>
     <message>
         <location filename="../validator.cpp" line="165"/>
         <source>Artifact %1 is prohibited by map settings</source>
-        <translation>Žemėlapio nustatymai draudžia artefaktą „%1“</translation>
+        <translation>Pagal žemėlapio nustatymus artefaktas %1 draudžiamas</translation>
     </message>
     <message>
         <location filename="../validator.cpp" line="235"/>
@@ -5220,27 +5220,27 @@ Sargyba: %3</translation>
     <message>
         <location filename="../validator.cpp" line="100"/>
         <source>Ownable object %1 is UNFLAGGABLE but must have NEUTRAL or player owner</source>
-        <translation>Objektas %1 pažymėtas „NEGALIMA UŽIMTI“, nors turi būti NEUTRALUS arba priklausyti žaidėjui</translation>
+        <translation>Užimamas objektas %1 pažymėtas „NEGALIMA UŽIMTI“, nors jis turi būti NEUTRALUS arba priklausyti žaidėjui</translation>
     </message>
     <message>
         <location filename="../validator.cpp" line="118"/>
         <source>Hero %1 is placed in main town of player %2, which is set to generate hero at main town. Starting hero will not be generated</source>
-        <translation>Herojus %1 jau yra pagrindiniame žaidėjo %2 mieste, kuriame numatyta sukurti herojų. Pradinis herojus nebus sukurtas</translation>
+        <translation>Herojus %1 jau yra pagrindiniame žaidėjo %2 mieste. Nors įjungta parinktis „Sukurti herojų pagrindiniame mieste“, pradinis herojus nebus sukurtas.</translation>
     </message>
     <message>
         <location filename="../validator.cpp" line="132"/>
         <source>Hero %1 must have an owner</source>
-        <translation>Herojus %1 turi turėti savininką</translation>
+        <translation>Herojui %1 būtina priskirti savininką</translation>
     </message>
     <message>
         <location filename="../validator.cpp" line="139"/>
         <source>Hero %1 is prohibited by map settings</source>
-        <translation>Žemėlapio nustatymai draudžia herojų „%1“</translation>
+        <translation>Pagal žemėlapio nustatymus herojus %1 draudžiamas</translation>
     </message>
     <message>
         <location filename="../validator.cpp" line="142"/>
         <source>Hero %1 has duplicate on map</source>
-        <translation>Herojus %1 žemėlapyje kartojasi</translation>
+        <translation>Herojus %1 žemėlapyje yra daugiau nei vieną kartą</translation>
     </message>
     <message>
         <location filename="../validator.cpp" line="145"/>
@@ -5250,7 +5250,7 @@ Sargyba: %3</translation>
     <message>
         <location filename="../validator.cpp" line="156"/>
         <source>Spell scroll %1 is prohibited by map settings</source>
-        <translation>Žemėlapio nustatymai draudžia burtų ritinį „%1“</translation>
+        <translation>Pagal žemėlapio nustatymus burtų ritinys %1 draudžiamas</translation>
     </message>
     <message>
         <location filename="../validator.cpp" line="174"/>
@@ -5280,12 +5280,12 @@ Sargyba: %3</translation>
     <message>
         <location filename="../validator.cpp" line="215"/>
         <source>A shrine at x: %1 y: %2 on layer %3 holds an invalid spell.</source>
-        <translation>Šventovėje (x: %1, y: %2, sluoksnis: %3) nustatyti netinkami burtai.</translation>
+        <translation>Šventovėje (x: %1, y: %2, sluoksnis: %3) nurodytas netinkamas burtas.</translation>
     </message>
     <message>
         <location filename="../validator.cpp" line="221"/>
         <source>A shrine at x: %1 y: %2 on layer %3 grants a spell prohibited by map setting. Is it intentional?</source>
-        <translation>Šventovėje (x: %1, y: %2, sluoksnis: %3) mokoma žemėlapio nustatymuose draudžiamų burtų. Ar taip numatyta?</translation>
+        <translation>Šventovėje (x: %1, y: %2, sluoksnis: %3) mokoma burto, kurį draudžia žemėlapio nustatymai. Ar taip numatyta?</translation>
     </message>
     <message>
         <location filename="../validator.cpp" line="237"/>
@@ -5320,7 +5320,7 @@ Sargyba: %3</translation>
     <message>
         <location filename="../validator.cpp" line="268"/>
         <source>Triggered event &apos;%1&apos; uses %2 condition targeting %3 at %4. This setup is unusual and should be avoided; map will stay playable, but the condition remains unresolved unless placeholder replacement is supported.</source>
-        <translation>Įvykiui „%1“ taikoma sąlyga „%2“, kurios objektas – %3 vietoje %4. Tokia sąranka neįprasta ir jos reikėtų vengti. Žaisti bus galima, tačiau sąlyga liks neišspręsta, jei vietaženklių keitimas nepalaikomas.</translation>
+        <translation>Įvykio „%1“ sąlyga %2 taikoma objektui %3 (koordinatės: %4). Toks derinys neįprastas, jo reikėtų vengti. Šiame žemėlapyje bus galima žaisti, tačiau jei vietaženklio pakeisti negalima, žaidimas negalės patikrinti, ar sąlyga įvykdyta.</translation>
     </message>
     <message>
         <location filename="../validator.cpp" line="336"/>
@@ -5348,17 +5348,17 @@ Sargyba: %3</translation>
     <message>
         <location filename="../mapsettings/victoryconditions.ui" line="40"/>
         <source>Victory message</source>
-        <translation>Pergalės pranešimas</translation>
+        <translation>Pranešimas apie pergalę</translation>
     </message>
     <message>
         <location filename="../mapsettings/victoryconditions.ui" line="59"/>
         <source>Only for human players</source>
-        <translation>Tik žmonėms</translation>
+        <translation>Tik žmonių valdomiems žaidėjams</translation>
     </message>
     <message>
         <location filename="../mapsettings/victoryconditions.ui" line="66"/>
         <source>Allow standard victory</source>
-        <translation>Leisti įprastą pergalę</translation>
+        <translation>Leisti laimėti įprastu būdu</translation>
     </message>
     <message>
         <location filename="../mapsettings/victoryconditions.ui" line="79"/>
@@ -5408,7 +5408,7 @@ Sargyba: %3</translation>
     <message>
         <location filename="../mapsettings/victoryconditions.cpp" line="50"/>
         <source>Kill monster</source>
-        <translation>Nukauti monstrą</translation>
+        <translation>Nukauti pabaisą</translation>
     </message>
     <message>
         <location filename="../mapsettings/victoryconditions.cpp" line="51"/>
@@ -5509,7 +5509,7 @@ Sargyba: %3</translation>
     <message>
         <location filename="../windownewmap.ui" line="477"/>
         <source>Computer teams</source>
-        <translation>Kompiuterio komandos</translation>
+        <translation>Kompiuterio valdomų žaidėjų komandos</translation>
     </message>
     <message>
         <location filename="../windownewmap.ui" line="253"/>
@@ -5534,17 +5534,17 @@ Sargyba: %3</translation>
     <message>
         <location filename="../windownewmap.ui" line="521"/>
         <source>Computers</source>
-        <translation>Kompiuteriai</translation>
+        <translation>Kompiuterio valdomi žaidėjai</translation>
     </message>
     <message>
         <location filename="../windownewmap.ui" line="587"/>
         <source>Monster strength</source>
-        <translation>Monstrų stiprumas</translation>
+        <translation>Pabaisų stiprumas</translation>
     </message>
     <message>
         <location filename="../windownewmap.ui" line="648"/>
         <source>Weak</source>
-        <translation>Silpnas</translation>
+        <translation>Mažas</translation>
     </message>
     <message>
         <location filename="../windownewmap.ui" line="673"/>
@@ -5555,7 +5555,7 @@ Sargyba: %3</translation>
     <message>
         <location filename="../windownewmap.ui" line="698"/>
         <source>Strong</source>
-        <translation>Stiprus</translation>
+        <translation>Didelis</translation>
     </message>
     <message>
         <location filename="../windownewmap.ui" line="727"/>
@@ -5590,7 +5590,7 @@ Sargyba: %3</translation>
     <message>
         <location filename="../windownewmap.ui" line="914"/>
         <source>Cobblestone</source>
-        <translation>Grindinys</translation>
+        <translation>Akmenų grindinys</translation>
     </message>
     <message>
         <location filename="../windownewmap.ui" line="947"/>
@@ -5654,7 +5654,7 @@ Sargyba: %3</translation>
     <message>
         <location filename="../mainwindow.cpp" line="180"/>
         <source>Filepath of the map to open.</source>
-        <translation>Kelias iki atveriamo žemėlapio failo.</translation>
+        <translation>Atveriamo žemėlapio failo kelias.</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="183"/>
@@ -5679,7 +5679,7 @@ Sargyba: %3</translation>
     <message>
         <location filename="../randommapcli.cpp" line="49"/>
         <source>Generate a random map and save it to &lt;file&gt; (no window).</source>
-        <translation>Sugeneruoti atsitiktinį žemėlapį ir išsaugoti jį faile &lt;file&gt; (be lango).</translation>
+        <translation>Sugeneruoti atsitiktinį žemėlapį ir išsaugoti jį faile &lt;file&gt; neatveriant lango.</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="50"/>
@@ -5689,12 +5689,12 @@ Sargyba: %3</translation>
     <message>
         <location filename="../randommapcli.cpp" line="51"/>
         <source>Map width in tiles. Must be given together with --height.</source>
-        <translation>Žemėlapio plotis langeliais. Nurodykite kartu su --height.</translation>
+        <translation>Žemėlapio plotis langeliais. Būtina nurodyti kartu su parametru --height.</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="52"/>
         <source>Map height in tiles. Must be given together with --width.</source>
-        <translation>Žemėlapio aukštis langeliais. Nurodykite kartu su --width.</translation>
+        <translation>Žemėlapio aukštis langeliais. Būtina nurodyti kartu su parametru --width.</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="53"/>
@@ -5704,7 +5704,7 @@ Sargyba: %3</translation>
     <message>
         <location filename="../randommapcli.cpp" line="54"/>
         <source>Human-or-CPU player count.</source>
-        <translation>Žmogaus arba kompiuterio valdomų žaidėjų skaičius.</translation>
+        <translation>Žaidėjų, kuriuos gali valdyti žmogus arba kompiuteris, skaičius.</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="55"/>
@@ -5714,12 +5714,12 @@ Sargyba: %3</translation>
     <message>
         <location filename="../randommapcli.cpp" line="56"/>
         <source>Water content: random, none, normal, islands. Default: none, or the template&apos;s choice when it requires water.</source>
-        <translation>Vandens kiekis: random (atsitiktinis), none (nėra), normal (įprastas), islands (salos). Numatyta none, o jei šablonui reikia vandens, taikoma šablono reikšmė.</translation>
+        <translation>Vandens kiekis: random (atsitiktinis), none (nėra), normal (įprastas), islands (salos). Numatytoji reikšmė – none. Jei pagal šabloną vanduo būtinas, naudojama šablone nurodyta reikšmė.</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="57"/>
         <source>Monster strength: random, weak, normal, strong.</source>
-        <translation>Monstrų stiprumas: random (atsitiktinis), weak (silpni), normal (įprasti), strong (stiprūs).</translation>
+        <translation>Pabaisų stiprumas: random (atsitiktinis), weak (mažas), normal (įprastas), strong (didelis).</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="58"/>
@@ -5734,12 +5734,12 @@ Sargyba: %3</translation>
     <message>
         <location filename="../randommapcli.cpp" line="60"/>
         <source>Write whole-map ASCII dumps after the named generation stages (comma-separated). Unknown names are a warning.</source>
-        <translation>Po nurodytų generavimo etapų (atskirtų kableliais) įrašyti viso žemėlapio ASCII išklotines. Nežinomi pavadinimai sukelia įspėjimą.</translation>
+        <translation>Po nurodytų generavimo etapų įrašyti viso žemėlapio ASCII išklotines. Etapų pavadinimus atskirk kableliais. Jei pavadinimas nežinomas, rodomas įspėjimas.</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="61"/>
         <source>Set a logger domain to a level for this run (repeatable). Form: domain=level.</source>
-        <translation>Šiam paleidimui nustatyti žurnalo srities lygį (galima kartoti). Formatas: domain=level.</translation>
+        <translation>Šiam paleidimui nustatyti pasirinktos srities žurnalo įrašų detalumo lygį. Parametrą galima kartoti. Formatas: domain=level.</translation>
     </message>
     <message>
         <location filename="../randommapcli.cpp" line="421"/>
