@@ -143,6 +143,9 @@ SDL_Surface * BitmapHandler::loadBitmapFromDir(const ImagePath & path)
 			if (SDL_ISPIXELFORMAT_INDEXED(ret->format) && SDL_BITSPERPIXEL(ret->format) < 8)
 			{
 				SDL_Surface * unpacked = SDL_ConvertSurfaceAndColorspace(ret, SDL_PIXELFORMAT_INDEX8, CSDL_Ext::getPalette(ret), SDL_GetSurfaceColorspace(ret), 0);
+				// converted surface shares palette of the source with only 2, 4 or 16 colors, but the engine expects all 256 of them to exist
+				if (unpacked)
+					SDL_SetPaletteColors(SDL_CreateSurfacePalette(unpacked), CSDL_Ext::getPalette(ret)->colors, 0, CSDL_Ext::getPalette(ret)->ncolors);
 				SDL_DestroySurface(ret);
 				ret = unpacked;
 
