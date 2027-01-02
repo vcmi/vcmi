@@ -87,6 +87,7 @@ private slots:
 	void on_buttonRelativeCursorMode_toggled(bool value);
 	void on_sliderRelativeCursorSpeed_valueChanged(int value);
 	void on_buttonHapticFeedback_toggled(bool value);
+	void on_buttonDoubleTapZoom_toggled(bool value);
 	void on_sliderLongTouchDuration_valueChanged(int value);
 	void on_slideToleranceDistanceMouse_valueChanged(int value);
 	void on_sliderToleranceDistanceTouch_valueChanged(int value);
