@@ -9,13 +9,13 @@
  */
 #include "StdInc.h"
 
+#include <QAbstractButton>
 #include <QGuiApplication>
 #include <QGestureEvent>
 #include <QPainter>
 #include <QPinchGesture>
 #include <QScreen>
 #include <QShortcut>
-#include <QSwipeGesture>
 #include <QTouchEvent>
 
 #include "imageviewer_moc.h"
@@ -58,8 +58,6 @@ QPointF touchEventPos(const QTouchEvent * touchEvent)
 #endif
 }
 
-constexpr int sideButtonSize = 48;
-
 int mouseEventX(const QMouseEvent * mouseEvent)
 {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
@@ -68,6 +66,62 @@ int mouseEventX(const QMouseEvent * mouseEvent)
 	return static_cast<int>(mouseEvent->localPos().x());
 #endif
 }
+
+void releaseButton(QAbstractButton * button)
+{
+#ifdef VCMI_MOBILE
+	button->setDown(false);
+	button->clearFocus();
+	QEvent leaveEvent(QEvent::Leave);
+	QApplication::sendEvent(button, &leaveEvent);
+	button->update();
+#else
+	Q_UNUSED(button);
+#endif
+}
+}
+
+ImageViewerWidget::ImageViewerWidget(QWidget * parent)
+	: QWidget(parent)
+{
+	setAutoFillBackground(false);
+	setAttribute(Qt::WA_OpaquePaintEvent);
+}
+
+void ImageViewerWidget::setImage(const QPixmap & pixmap)
+{
+	this->pixmap = pixmap;
+}
+
+QSize ImageViewerWidget::scaledImageSize(qreal zoomFactor, const QSize & maximumSize) const
+{
+	QSize targetSize = pixmap.size();
+	targetSize.scale(size(), Qt::KeepAspectRatio);
+	targetSize *= zoomFactor;
+	if(targetSize.width() > maximumSize.width() || targetSize.height() > maximumSize.height())
+		targetSize.scale(maximumSize, Qt::KeepAspectRatio);
+	return targetSize;
+}
+
+void ImageViewerWidget::setView(const QSize & imageSize, const QPointF & panOffset)
+{
+	this->imageSize = imageSize;
+	this->panOffset = panOffset;
+	update();
+}
+
+void ImageViewerWidget::paintEvent(QPaintEvent * event)
+{
+	Q_UNUSED(event);
+
+	QPainter painter(this);
+	painter.fillRect(rect(), palette().color(QPalette::Window));
+	if(pixmap.isNull() || imageSize.isEmpty())
+		return;
+
+	painter.setRenderHint(QPainter::SmoothPixmapTransform);
+	const QPointF drawPosition((width() - imageSize.width()) / 2.0 + panOffset.x(), (height() - imageSize.height()) / 2.0 + panOffset.y());
+	painter.drawPixmap(QRectF(drawPosition, imageSize), pixmap, QRectF(pixmap.rect()));
 }
 
 ImageViewer::ImageViewer(QWidget * parent)
@@ -77,10 +131,8 @@ ImageViewer::ImageViewer(QWidget * parent)
 
 	setWindowFlags(Qt::Dialog | Qt::WindowTitleHint | Qt::WindowCloseButtonHint);
 
-	setFocusPolicy(Qt::StrongFocus);
 	setAttribute(Qt::WA_AcceptTouchEvents, true);
 	ui->imageLabel->setAttribute(Qt::WA_AcceptTouchEvents, true);
-	grabGesture(Qt::SwipeGesture);
 	grabGesture(Qt::PinchGesture);
 
 	shortcutPrevious = new QShortcut(QKeySequence(Qt::Key_Left), this);
@@ -91,9 +143,21 @@ ImageViewer::ImageViewer(QWidget * parent)
 	connect(shortcutNext, &QShortcut::activated, this, &ImageViewer::showNextImage);
 	connect(shortcutClose, &QShortcut::activated, this, &ImageViewer::close);
 
-	connect(ui->buttonPrevious, &QPushButton::clicked, this, &ImageViewer::showPreviousImage);
-	connect(ui->buttonNext, &QPushButton::clicked, this, &ImageViewer::showNextImage);
-	connect(ui->buttonClose, &QPushButton::clicked, this, &ImageViewer::close);
+	connect(ui->buttonPrevious, &QPushButton::clicked, this, [this]()
+	{
+		showPreviousImage();
+		releaseButton(ui->buttonPrevious);
+	});
+	connect(ui->buttonNext, &QPushButton::clicked, this, [this]()
+	{
+		showNextImage();
+		releaseButton(ui->buttonNext);
+	});
+	connect(ui->buttonClose, &QPushButton::clicked, this, [this]()
+	{
+		releaseButton(ui->buttonClose);
+		close();
+	});
 
 	updateResponsiveLayout(size());
 }
@@ -124,23 +188,15 @@ bool ImageViewer::event(QEvent * event)
 			return true;
 		}
 
-		if(auto * swipe = static_cast<QSwipeGesture *>(gestureEvent->gesture(Qt::SwipeGesture)))
-		{
-			if(swipe->state() == Qt::GestureFinished)
-			{
-				if(swipe->horizontalDirection() == QSwipeGesture::Left)
-					showNextImage();
-				else if(swipe->horizontalDirection() == QSwipeGesture::Right)
-					showPreviousImage();
-			}
-			return true;
-		}
 	}
 
 	if(event->type() == QEvent::TouchBegin)
 	{
 		auto * touchEvent = static_cast<QTouchEvent *>(event);
-		if(touchPointsCount(touchEvent) > 1)
+		const int touchCount = touchPointsCount(touchEvent);
+		if(touchCount == 0)
+			return QDialog::event(event);
+		if(touchCount > 1)
 		{
 			touchSwipeSuppressed = true;
 			touchSwipeActive = false;
@@ -149,12 +205,13 @@ bool ImageViewer::event(QEvent * event)
 		}
 
 		const auto pos = touchEventPos(touchEvent);
-		if(pos.isNull())
-			return QDialog::event(event);
-
 		auto * touched = childAt(pos.toPoint());
 		if(touched == ui->buttonPrevious || touched == ui->buttonNext || touched == ui->buttonClose)
-			return QDialog::event(event);
+		{
+			// Leave button taps to Qt's standard mouse event synthesis.
+			event->ignore();
+			return false;
+		}
 
 		lastDragPosition = pos;
 		touchStartPositionX = static_cast<int>(pos.x());
@@ -168,11 +225,10 @@ bool ImageViewer::event(QEvent * event)
 		auto * touchEvent = static_cast<QTouchEvent *>(event);
 		if(!touchPanActive)
 			return QDialog::event(event);
-
-		const auto pos = touchEventPos(touchEvent);
-		if(pos.isNull())
+		if(touchPointsCount(touchEvent) == 0)
 			return true;
 
+		const auto pos = touchEventPos(touchEvent);
 		panImage(pos - lastDragPosition);
 		lastDragPosition = pos;
 		return true;
@@ -197,6 +253,11 @@ bool ImageViewer::event(QEvent * event)
 
 		if(!touchSwipeActive)
 			return QDialog::event(event);
+		if(touchPointsCount(touchEvent) == 0)
+		{
+			touchSwipeActive = false;
+			return true;
+		}
 
 		const int touchEndX = touchEventX(touchEvent);
 		handleHorizontalSwipe(touchEndX - touchStartPositionX);
@@ -229,7 +290,6 @@ void ImageViewer::showImages(const QStringList & imagePaths, int startIndex, QWi
 	auto * viewer = new ImageViewer(parent);
 	viewer->setImages(imagePaths, startIndex);
 	viewer->setAttribute(Qt::WA_DeleteOnClose, true);
-	viewer->setModal(Qt::WindowModal);
 #ifdef VCMI_MOBILE
 	viewer->setGeometry(QGuiApplication::primaryScreen()->availableGeometry());
 #endif
@@ -258,15 +318,15 @@ void ImageViewer::showCurrentImage()
 	currentPixmap = pixmap;
 	zoomFactor = 1.0;
 	panOffset = QPointF{};
+	ui->imageLabel->setImage(currentPixmap);
 
 #ifndef VCMI_MOBILE
 	if(!desktopWindowInitialized)
 	{
 		const QSize availableWindowSize = calculateWindowSize();
-		const int desktopMargin = 12;
-		const int desktopSpacing = 8;
-		const int reservedWidth = (sideButtonSize * 2) + (desktopMargin * 2) + desktopSpacing;
-		const int reservedHeight = desktopMargin * 2;
+		const auto margins = ui->gridLayout->contentsMargins();
+		const int reservedWidth = ui->gridLayout->columnMinimumWidth(0) + ui->gridLayout->columnMinimumWidth(2) + margins.left() + margins.right() + ui->gridLayout->horizontalSpacing();
+		const int reservedHeight = margins.top() + margins.bottom();
 		const int maxLabelWidth = std::max(1, std::min(availableWindowSize.width() - reservedWidth, availableWindowSize.height()));
 		const int maxLabelHeight = std::max(1, availableWindowSize.height() - reservedHeight);
 
@@ -314,24 +374,12 @@ void ImageViewer::updateDisplayedPixmap()
 	if(labelSize.isEmpty())
 		return;
 
-	QSize targetSize = currentPixmap.size();
-	targetSize.scale(labelSize, Qt::KeepAspectRatio);
-	targetSize = targetSize * zoomFactor;
-	targetSize = targetSize.boundedTo(calculateWindowSize() * 2);
-
-	const auto scaledPixmap = currentPixmap.scaled(targetSize, Qt::KeepAspectRatio, Qt::SmoothTransformation);
-	const int maxPanX = std::max(0, (scaledPixmap.width() - labelSize.width()) / 2);
-	const int maxPanY = std::max(0, (scaledPixmap.height() - labelSize.height()) / 2);
+	const QSize targetSize = ui->imageLabel->scaledImageSize(zoomFactor, calculateWindowSize() * 2);
+	const int maxPanX = std::max(0, (targetSize.width() - labelSize.width()) / 2);
+	const int maxPanY = std::max(0, (targetSize.height() - labelSize.height()) / 2);
 	panOffset.setX(std::clamp(panOffset.x(), static_cast<qreal>(-maxPanX), static_cast<qreal>(maxPanX)));
 	panOffset.setY(std::clamp(panOffset.y(), static_cast<qreal>(-maxPanY), static_cast<qreal>(maxPanY)));
-
-	QPixmap canvas(labelSize);
-	canvas.fill(palette().color(QPalette::Window));
-	QPainter painter(&canvas);
-	const QPoint drawPos((labelSize.width() - scaledPixmap.width()) / 2 + static_cast<int>(panOffset.x()), (labelSize.height() - scaledPixmap.height()) / 2 + static_cast<int>(panOffset.y()));
-	painter.drawPixmap(drawPos, scaledPixmap);
-	painter.end();
-	ui->imageLabel->setPixmap(canvas);
+	ui->imageLabel->setView(targetSize, panOffset);
 }
 
 void ImageViewer::applyZoomMultiplier(qreal multiplier)
@@ -374,73 +422,43 @@ void ImageViewer::resizeEvent(QResizeEvent * event)
 	updateDisplayedPixmap();
 }
 
-void ImageViewer::setButtonSize(int size)
-{
-	ui->buttonPrevious->setMinimumSize(size, size);
-	ui->buttonPrevious->setMaximumSize(size, size);
-	ui->buttonNext->setMinimumSize(size, size);
-	ui->buttonNext->setMaximumSize(size, size);
-	ui->buttonClose->setMinimumSize(size, size);
-	ui->buttonClose->setMaximumSize(size, size);
-}
-
-void ImageViewer::setButtonStyle(int size)
-{
-	const int buttonRadius = size / 2;
-	const int buttonFontSize = std::max(14, size / 2);
-	const QString buttonStyle = QStringLiteral(
-		"QPushButton#buttonPrevious, QPushButton#buttonNext, QPushButton#buttonClose {"
-		" border: 1px solid palette(mid);"
-		" border-radius: %1px;"
-		" padding: 3px;"
-		" background: palette(button);"
-		" font-size: %2px;"
-		" font-weight: 700;"
-		" }"
-		"QPushButton#buttonPrevious:hover, QPushButton#buttonNext:hover, QPushButton#buttonClose:hover {"
-		" background: palette(light);"
-		" }").arg(buttonRadius).arg(buttonFontSize);
-
-	ui->buttonPrevious->setStyleSheet(buttonStyle);
-	ui->buttonNext->setStyleSheet(buttonStyle);
-	ui->buttonClose->setStyleSheet(buttonStyle);
-}
-
 void ImageViewer::updateResponsiveLayout(const QSize & windowSize)
 {
 #ifdef VCMI_MOBILE
+	constexpr int sideButtonSize = 48;
 	const int shortestSide = std::min(windowSize.width(), windowSize.height());
 	const bool compactLayout = shortestSide < 560;
 	const int spacing = compactLayout ? 2 : 4;
 	const int margin = compactLayout ? 2 : 4;
 	const int buttonSize = compactLayout ? 40 : sideButtonSize;
-#else
-	Q_UNUSED(windowSize);
-	const int spacing = 8;
-	const int margin = 12;
-	const int buttonSize = sideButtonSize;
-#endif
 
 	ui->gridLayout->setContentsMargins(margin, margin, margin, margin);
 	ui->gridLayout->setHorizontalSpacing(spacing);
 	ui->gridLayout->setVerticalSpacing(spacing);
 
-	setButtonSize(buttonSize);
-	setButtonStyle(buttonSize);
+	if(property("compactButtons").toBool() != compactLayout)
+	{
+		setProperty("compactButtons", compactLayout);
+		setStyleSheet(styleSheet());
+	}
 
-	ui->gridLayout->setColumnStretch(0, 0);
-	ui->gridLayout->setColumnStretch(1, 1);
-	ui->gridLayout->setColumnStretch(2, 0);
 	ui->gridLayout->setColumnMinimumWidth(0, buttonSize);
 	ui->gridLayout->setColumnMinimumWidth(2, buttonSize);
-	ui->imageLabel->setMaximumWidth(QWIDGETSIZE_MAX);
-	ui->imageLabel->setMinimumWidth(0);
+#else
+	Q_UNUSED(windowSize);
+#endif
 }
 
 
 void ImageViewer::mousePressEvent(QMouseEvent * event)
 {
-	if(event->button() == Qt::LeftButton && zoomFactor > 1.0)
+	if(event->button() != Qt::LeftButton)
+	{
+		QDialog::mousePressEvent(event);
+		return;
+	}
+
+	if(zoomFactor > 1.0)
 	{
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 		lastDragPosition = event->position();
@@ -476,7 +494,13 @@ void ImageViewer::mouseMoveEvent(QMouseEvent * event)
 
 void ImageViewer::mouseReleaseEvent(QMouseEvent * event)
 {
-	if(mousePanActive && event->button() == Qt::LeftButton)
+	if(event->button() != Qt::LeftButton)
+	{
+		QDialog::mouseReleaseEvent(event);
+		return;
+	}
+
+	if(mousePanActive)
 	{
 		mousePanActive = false;
 		event->accept();
