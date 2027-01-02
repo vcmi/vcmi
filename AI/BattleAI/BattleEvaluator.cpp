@@ -126,10 +126,11 @@ std::vector<BattleHex> BattleEvaluator::getBrokenWallMoatHexes() const
 
 bool BattleEvaluator::hasWorkingTowers() const
 {
-	bool keepIntact = cb->getBattle(battleID)->battleGetWallState(EWallPart::KEEP) != EWallState::NONE && cb->getBattle(battleID)->battleGetWallState(EWallPart::KEEP) != EWallState::DESTROYED;
-	bool upperIntact = cb->getBattle(battleID)->battleGetWallState(EWallPart::UPPER_TOWER) != EWallState::NONE && cb->getBattle(battleID)->battleGetWallState(EWallPart::UPPER_TOWER) != EWallState::DESTROYED;
-	bool bottomIntact = cb->getBattle(battleID)->battleGetWallState(EWallPart::BOTTOM_TOWER) != EWallState::NONE && cb->getBattle(battleID)->battleGetWallState(EWallPart::BOTTOM_TOWER) != EWallState::DESTROYED;
-	return keepIntact || upperIntact || bottomIntact;
+	// towers that are out of shots no longer wear besiegers down, so waiting behind walls would never end the battle
+	return !cb->getBattle(battleID)->battleGetUnitsIf([](const battle::Unit * unit)
+	{
+		return unit->isTurret() && unit->alive() && unit->canShoot();
+	}).empty();
 }
 
 float BattleEvaluator::getShootingValue(BattleSide shootingSide) const

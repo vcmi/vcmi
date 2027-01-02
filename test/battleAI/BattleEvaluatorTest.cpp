@@ -520,13 +520,15 @@ TEST_F(BattleEvaluatorTeleportTest, DoesNotSendWeakAllyToStrongEnemy)
 class BattleEvaluatorTownDefenderTest : public BattleEvaluatorTest
 {
 public:
+	CStack * tower = nullptr;
+
 	void SetUp() override
 	{
 		BattleTestFixture::SetUp();
 		startGame();
 		startSiege();
 		battle()->stacks.clear();
-		battle()->setWallState(EWallPart::KEEP, EWallState::INTACT);
+		tower = addStack(BattleSide::DEFENDER, creatureByName("core:arrowTower"), BattleHex(BattleHex::CASTLE_CENTRAL_TOWER), 1);
 		// catapult is neither a shooter nor a melee threat
 		addStack(BattleSide::ATTACKER, creatureByName("core:catapult"), BattleHex(1, 7), 1);
 	}
@@ -562,6 +564,16 @@ TEST_F(BattleEvaluatorTownDefenderTest, HoldsWallsAgainstStrongMelee)
 	addStack(BattleSide::ATTACKER, creatureByName("core:masterGremlin"), BattleHex(2, 5), 260);
 	addStack(BattleSide::ATTACKER, creatureByName("core:ironGolem"), BattleHex(2, 8), 45);
 	EXPECT_TRUE(holdsWalls(ours));
+}
+
+TEST_F(BattleEvaluatorTownDefenderTest, LeavesWallsOnceTowersAreOutOfShots)
+{
+	auto * ours = addStack(BattleSide::DEFENDER, creatureByName("core:dwarf"), BattleHex(14, 5), 6);
+	addStack(BattleSide::ATTACKER, creatureByName("core:pikeman"), BattleHex(2, 5), 300);
+	EXPECT_TRUE(holdsWalls(ours));
+
+	tower->shots.use(tower->shots.available());
+	EXPECT_FALSE(holdsWalls(ours));
 }
 
 TEST_F(BattleEvaluatorTownDefenderTest, LeavesWallsToSupportUnitsOutside)
