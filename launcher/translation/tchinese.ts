@@ -445,7 +445,7 @@ Please report this issue to developers</source>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="1325"/>
         <source>Installing Heroes Chronicles</source>
-        <translation>正在安裝魔法門英雄誌</translation>
+        <translation>正在安裝英雄無敵編年史</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="1357"/>
