@@ -20,8 +20,11 @@ QFrame[wizardPanel="true"] {
  border: 1px solid palette(midlight);
  border-radius: 3px;
 }
+QLabel#progressTitle {
+ font-size: 16px;
+ font-weight: 600;
+}
 QFrame[wizardWarning="true"] {
- color: #b85c00;
  font-weight: bold;
 }
 QGroupBox {

@@ -233,6 +233,35 @@ void EditorMainWindow::loadTranslation()
 #endif
 }
 
+void EditorMainWindow::changeEvent(QEvent * event)
+{
+	QMainWindow::changeEvent(event);
+	if(event->type() == QEvent::PaletteChange)
+		updateToolIcons();
+}
+
+void EditorMainWindow::updateToolIcons()
+{
+	const auto toolIcon = [this](const QString & path)
+	{
+		QPixmap pixmap(path);
+		QPainter painter(&pixmap);
+		painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+		painter.fillRect(pixmap.rect(), palette().buttonText());
+		painter.end();
+		return QIcon(pixmap);
+	};
+
+	ui->toolBrush->setIcon(toolIcon(":/icons/brush-1.png"));
+	ui->toolBrush2->setIcon(toolIcon(":/icons/brush-2.png"));
+	ui->toolBrush4->setIcon(toolIcon(":/icons/brush-4.png"));
+	ui->toolLasso->setIcon(toolIcon(":/icons/tool-lasso.png"));
+	ui->toolLine->setIcon(toolIcon(":/icons/tool-line.png"));
+	ui->toolArea->setIcon(toolIcon(":/icons/tool-area.png"));
+	ui->actionLock->setIcon(toolIcon(":/icons/lock-closed.png"));
+	ui->actionUnlock->setIcon(toolIcon(":/icons/lock-open.png"));
+}
+
 void EditorMainWindow::dragEnterEvent(QDragEnterEvent* event)
 {
 	if (event->mimeData()->hasUrls())
@@ -291,12 +320,7 @@ EditorMainWindow::EditorMainWindow(QWidget* parent) :
 #endif
 
 	setWindowIcon(QIcon{":/icons/mapeditor.64x64.png"});
-	ui->toolBrush->setIcon(QIcon{":/icons/brush-1.png"});
-	ui->toolBrush2->setIcon(QIcon{":/icons/brush-2.png"});
-	ui->toolBrush4->setIcon(QIcon{":/icons/brush-4.png"});
-	ui->toolLasso->setIcon(QIcon{":/icons/tool-lasso.png"});
-	ui->toolLine->setIcon(QIcon{":/icons/tool-line.png"});
-	ui->toolArea->setIcon(QIcon{":/icons/tool-area.png"});
+	updateToolIcons();
 	ui->toolFill->setIcon(QIcon{":/icons/tool-fill.png"});
 	ui->toolSelect->setIcon(QIcon{":/icons/tool-select.png"});
 	ui->actionOpen->setIcon(QIcon{":/icons/document-open.png"});
@@ -314,8 +338,6 @@ EditorMainWindow::EditorMainWindow(QWidget* parent) :
 	ui->actionRedo->setIcon(QIcon{":/icons/edit-redo.png"});
 	ui->actionErase->setIcon(QIcon{":/icons/edit-clear.png"});
 	ui->actionTranslations->setIcon(QIcon{":/icons/translations.png"});
-	ui->actionLock->setIcon(QIcon{":/icons/lock-closed.png"});
-	ui->actionUnlock->setIcon(QIcon{":/icons/lock-open.png"});
 	ui->actionZoom_in->setIcon(QIcon{":/icons/zoom_plus.png"});
 	ui->actionZoom_out->setIcon(QIcon{":/icons/zoom_minus.png"});
 	ui->actionZoom_reset->setIcon(QIcon{":/icons/zoom_zero.png"});

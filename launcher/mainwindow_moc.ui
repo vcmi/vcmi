@@ -23,6 +23,34 @@
    <string notr="true">QStackedWidget#tabListWidget QPushButton {
  min-height: 28px;
  max-height: 28px;
+}
+QPushButton, QToolButton#buttonPresetManage,
+#settingsStackedWidget QToolButton, QComboBox:!editable {
+ background-color: palette(button);
+ border: 1px solid palette(mid);
+ border-radius: 4px;
+ padding: 0 6px;
+}
+QToolButton[autoRaise="true"] {
+ background-color: transparent;
+ border: 1px solid transparent;
+ border-radius: 4px;
+}
+QPushButton:hover, QComboBox:!editable:hover, QToolButton#buttonPresetManage:hover,
+#settingsStackedWidget QToolButton:hover,
+QToolButton[autoRaise="true"]:hover {
+ background-color: palette(midlight);
+}
+QPushButton:focus, QComboBox:focus, QToolButton#buttonPresetManage:focus,
+#settingsStackedWidget QToolButton:focus,
+QToolButton[autoRaise="true"]:focus {
+ border-color: palette(highlight);
+}
+QPushButton:pressed, QPushButton:checked, QToolButton#buttonPresetManage:pressed,
+#settingsStackedWidget QToolButton:pressed,
+#settingsStackedWidget QToolButton:checked, QToolButton[autoRaise="true"]:checked {
+ background-color: palette(highlight);
+ color: palette(highlighted-text);
 }</string>
   </property>
   <property name="iconSize">

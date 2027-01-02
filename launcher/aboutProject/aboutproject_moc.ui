@@ -14,7 +14,12 @@
    <string/>
   </property>
   <property name="styleSheet">
-   <string notr="true">QGroupBox {
+   <string notr="true">QProgressDialog#contentPanel {
+ background: palette(window);
+ border: 2px solid rgba(0,0,0,160);
+ border-radius: 6px;
+}
+QGroupBox {
  background-color: palette(base);
  border: 1px solid palette(midlight);
  border-radius: 3px;

@@ -167,8 +167,6 @@ CModListView::CModListView(QWidget * parent)
 	ui->updateButton->setIcon(QIcon{":/icons/dialog-warning.png"});
 	ui->installButton->setIcon(QIcon{":/icons/mod-download.png"});
 
-	ui->splitter->setStyleSheet("QSplitter::handle {background: palette('window');}");
-
 	disableModInfo();
 	setupModModel();
 	setupFilterModel();
