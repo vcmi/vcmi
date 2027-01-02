@@ -34,7 +34,7 @@ To install AltStore, follow the official instructions for your operating system:
 
 #### Add source via deeplink
 
-Simply tap this link on your iOS device: <altstore-classic://source?url=https://github.com/vcmi/vcmi-updates/raw/refs/heads/master/altstore/altstore.json>
+Simply tap this link on your iOS device: <altstore-classic://source?url=https://updates.vcmi.eu/altstore.json>
 
 #### Add source manually
 
@@ -42,15 +42,15 @@ In the iOS AltStore app:
 
   1. Go to **Sources** tab.
   2. Press the **+** button in the top-left corner.
-  3. Paste link: <https://github.com/vcmi/vcmi-updates/raw/refs/heads/master/altstore/altstore.json>
+  3. Paste link: <https://updates.vcmi.eu/altstore.json>
   4. Press the **+** button on the right of the VCMI entry and confirm adding the source.
   5. Tap the new VCMI entry.
   6. Press the **FREE** button to install and wait for the installation to finish.
 
 ### Via other sideloading methods
 
-- SideStore deeplink: <sidestore://source?url=https://github.com/vcmi/vcmi-updates/raw/refs/heads/master/altstore/altstore.json>
-- Others: go to <https://stikstore.app/altdirect/> and paste link: <https://github.com/vcmi/vcmi-updates/raw/refs/heads/master/altstore/altstore.json>
+- SideStore deeplink: <sidestore://source?url=https://updates.vcmi.eu/altstore.json>
+- Others: go to <https://stikstore.app/altdirect/> and paste link: <https://updates.vcmi.eu/altstore.json>
 
 ## Step 2: Installing Heroes III data files
 

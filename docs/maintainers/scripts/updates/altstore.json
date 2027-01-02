@@ -234,15 +234,15 @@
 				}
 			],
 			"screenshotURLs": [
-				"https://raw.githubusercontent.com/vcmi/vcmi-updates/master/altstore/screenshots/screenshot1.png",
-				"https://raw.githubusercontent.com/vcmi/vcmi-updates/master/altstore/screenshots/screenshot2.png",
-				"https://raw.githubusercontent.com/vcmi/vcmi-updates/master/altstore/screenshots/screenshot3.png",
-				"https://raw.githubusercontent.com/vcmi/vcmi-updates/master/altstore/screenshots/screenshot4.png",
-				"https://raw.githubusercontent.com/vcmi/vcmi-updates/master/altstore/screenshots/screenshot5.png",
-				"https://raw.githubusercontent.com/vcmi/vcmi-updates/master/altstore/screenshots/screenshot6.png",
-				"https://raw.githubusercontent.com/vcmi/vcmi-updates/master/altstore/screenshots/screenshot7.png",
-				"https://raw.githubusercontent.com/vcmi/vcmi-updates/master/altstore/screenshots/screenshot8.png",
-				"https://raw.githubusercontent.com/vcmi/vcmi-updates/master/altstore/screenshots/screenshot9.png"
+				"https://vcmi.eu/img/screenshots/1.0.0/Highlands.png",
+				"https://vcmi.eu/img/screenshots/1.0.0/newspells.png",
+				"https://vcmi.eu/img/screenshots/1.0.0/newartifacts.png",
+				"https://vcmi.eu/img/screenshots/1.0.0/whernewlandsmeet.png",
+				"https://vcmi.eu/img/screenshots/1.0.0/Wastelands.png",
+				"https://vcmi.eu/img/screenshots/1.0.0/newwarmachines.png",
+				"https://vcmi.eu/img/screenshots/1.0.0/Coldshadow%20island%205.png",
+				"https://vcmi.eu/img/screenshots/1.0.0/newspells2.png",
+				"https://vcmi.eu/img/screenshots/1.0.0/newskills.png"
 			]
 		}
 	],

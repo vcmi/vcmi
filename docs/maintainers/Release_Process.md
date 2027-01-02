@@ -64,7 +64,7 @@ Should be done 1 day before release. At this point beta branch is in full freeze
 - Manually extract Windows installer, remove `$PLUGINSDIR` directory which contains installer files and repackage data as .zip archive
 - Attach produced zip archive to release page as an alternative Windows installer
 - Upload built AAB to Google Play and send created release draft for review (usually takes several hours)
-- Prepare pull request for [vcmi-updates](https://github.com/vcmi/vcmi-updates)
+- Create draft release record on the update server: `vcmi-updates-release add 1.X.Y <commit> --notes "..."`, see [Update Service](Update_Service.md#making-a-release)
 - (major releases only) Prepare pull request with release update for web site <https://github.com/vcmi/VCMI.eu>
 
 ### Release publishing phase
@@ -74,7 +74,8 @@ Should be done on release date
 - Trigger builds for new release on Ubuntu PPA
 - Publish new release on Google Play
 - Publish release page
+- Publish release record on the update server: `vcmi-updates-release publish 1.X.Y`, then [verify](Update_Service.md#making-a-release) that the new version is offered
 - Merge `master` into `develop`
-- Merge prepared PR's for vcmi-updates and for website (if any)
+- Merge prepared PR for website (if any)
 - Close `Release 1.x` project
 - Write announcements in social networks
