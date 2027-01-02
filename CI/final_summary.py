@@ -24,7 +24,7 @@ ICON_PM  = "https://avatars.githubusercontent.com/u/96267164?s=32"
 
 ALIGN_4_COLS = "|:--|:--:|:--:|:--:|\n"  # reused in Validation/Tests/Build matrix sections
 
-FAMILIES = ("windows-msvc", "windows-mingw", "macos", "linux", "ios", "android")
+FAMILIES = ("windows-msvc", "windows-mingw", "macos", "linux", "ios", "android", "portmaster")
 
 VALIDATION_ORDER = {"LF line endings": 0, "JSON": 1, "Markdown": 2}
 TESTS_ORDER = {"Clang Latest": 0, "GCC Latest": 1, "Clang Oldest": 2, "GCC Oldest": 3}
@@ -125,6 +125,7 @@ def family_title_and_icon(fam: str) -> Tuple[str, str]:
         case "ios":           return "iOS", ICON_IOS
         case "android":       return "Android", ICON_AND
         case "linux":         return "Linux (AppImage)", ICON_LIN
+        case "portmaster":    return "PortMaster", ICON_PM
         case _:               return fam, ICON_PM
 
 # ----------------------- 1) Collect validation & tests -----------------------
