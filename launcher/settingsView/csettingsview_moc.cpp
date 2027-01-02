@@ -534,7 +534,11 @@ static QVector<QSize> findAvailableResolutions(int displayIndex)
 		return left.height() * left.width() < right.height() * right.width();
 	});
 
-	result.erase(std::ranges::unique(result).end(), result.end());
+	QVector<QSize> uniqueResolutions;
+	for(const auto & resolution : result)
+		if(!uniqueResolutions.contains(resolution))
+			uniqueResolutions.push_back(resolution);
+	result = std::move(uniqueResolutions);
 
 	SDL_QuitSubSystem(SDL_INIT_VIDEO);
 
