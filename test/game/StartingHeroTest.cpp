@@ -12,9 +12,11 @@
 #include "../mock/TinyMapGameTest.h"
 
 #include "../../lib/GameLibrary.h"
+#include "../../lib/entities/artifact/CArtifact.h"
+#include "../../lib/entities/artifact/CArtifactInstance.h"
+#include "../../lib/mapping/CMap.h"
 #include "../../lib/mapObjects/CGHeroInstance.h"
 #include "../../lib/mapObjects/CGTownInstance.h"
-#include "../../lib/entities/artifact/CArtifactInstance.h"
 #include "../../lib/networkPacks/PacksForClient.h"
 
 class StartingHeroTest : public TinyMapGameTest
@@ -145,4 +147,45 @@ TEST_F(HeroPlacedOverPredefinedOneTest, predefinedHeroDoesNotStayInPool)
 	auto * hero = findHeroByOwner(player);
 	ASSERT_NE(hero, nullptr);
 	expectHeroReturnsToPool(hero);
+}
+
+/// Heroes of battle only mode are fully described by the lobby, so they get no scenario bonus
+class BattleOnlyStartTest : public StartingHeroTest
+{
+protected:
+	void configurePlayer(PlayerSettings & settings) const override
+	{
+		settings.bonus = PlayerStartingBonus::ARTIFACT;
+	}
+
+	void mapLoaded(CMap * loadedMap) override
+	{
+		StartingHeroTest::mapLoaded(loadedMap);
+		loadedMap->battleOnly = battleOnly;
+	}
+
+	int treasuresOfHero()
+	{
+		auto builder = mapWithMainTown();
+		builder.hero(townPos + int3(-1, 0, 0), HeroTypeID(0), player);
+		startWithMap(std::move(builder));
+
+		const auto * hero = findAll<CGHeroInstance>().front();
+		const auto isTreasure = [](const ArtSlotInfo & slot){ return slot.getArt() && slot.getArt()->getType()->aClass == EArtifactClass::ART_TREASURE; };
+		return std::ranges::count_if(hero->artifactsInBackpack, isTreasure)
+			+ std::ranges::count_if(hero->artifactsWorn, [&](const auto & slot){ return isTreasure(slot.second); });
+	}
+
+	bool battleOnly = false;
+};
+
+TEST_F(BattleOnlyStartTest, HeroGetsStartingArtifactInScenario)
+{
+	EXPECT_EQ(treasuresOfHero(), 1);
+}
+
+TEST_F(BattleOnlyStartTest, HeroGetsNoStartingArtifactInBattleOnlyMode)
+{
+	battleOnly = true;
+	EXPECT_EQ(treasuresOfHero(), 0);
 }

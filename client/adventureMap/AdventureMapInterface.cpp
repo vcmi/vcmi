@@ -497,9 +497,15 @@ EAdventureState AdventureMapInterface::getState() const
 
 void AdventureMapInterface::setState(EAdventureState state)
 {
+	const bool leavesWorldView = getState() == EAdventureState::WORLD_VIEW && state != EAdventureState::WORLD_VIEW;
+
 	shortcuts->setState(state);
 	adjustActiveness();
 	widget->updateActiveState();
+
+	// background of info bar that is shown again covers date in resource bar
+	if(leavesWorldView)
+		ENGINE->windows().totalRedraw();
 }
 
 void AdventureMapInterface::adjustActiveness()

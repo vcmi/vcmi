@@ -9,6 +9,8 @@
  */
 #include "StdInc.h"
 
+#include "../../lib/constants/EntityIdentifiers.h"
+#include "../../lib/entities/artifact/ArtifactUtils.h"
 #include "../../lib/texts/TextOperations.h"
 
 namespace test
@@ -27,6 +29,15 @@ TEST_F(TextOperationsTest, Test)
 	ASSERT_EQ(TextOperations::textSearchSimilarityScore("DisPELL", "dispell"), 0);
 	ASSERT_EQ(TextOperations::textSearchSimilarityScore("irebal", "Fireball"), 0);
 	ASSERT_EQ(TextOperations::textSearchSimilarityScore("irebaw", "Fireball"), 1);
+}
+
+// text for unknown spell must exist, or its identifier would be shown to player
+TEST_F(TextOperationsTest, ScrollWithUnknownSpellHasNoTextID)
+{
+	std::string description = "This [spell name] scroll";
+	ArtifactUtils::insertScrrollSpellName(description, SpellID::NONE);
+	EXPECT_EQ(description.find("artifact.core"), std::string::npos) << description;
+	EXPECT_EQ(description.find("[spell name]"), std::string::npos) << description;
 }
 
 // conversion descriptors are cached per thread, so a conversion must not be affected by

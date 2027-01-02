@@ -1078,7 +1078,7 @@ OptionsTab::PlayerOptionsEntry::PlayerOptionsEntry(const PlayerSettings & S, con
 	}};
 
 	background = std::make_shared<CPicture>(ImagePath::builtin(bgs[s->color]), 0, 0);
-	if(s->isControlledByAI() || GAME->server().isGuest())
+	if(s->isControlledByAI() || GAME->server().isGuest() || SEL->screenType == ESelectionScreen::scenarioInfo)
 		labelPlayerName = std::make_shared<CLabel>(55, 10, EFonts::FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, name, 95);
 	else
 		labelPlayerNameEdit = std::make_shared<CTextInputWithConfirm>(Rect(6, 3, 95, 15), EFonts::FONT_SMALL, ETextAlignment::CENTER, name, false, [this](){ updateName(); });
@@ -1089,7 +1089,7 @@ OptionsTab::PlayerOptionsEntry::PlayerOptionsEntry(const PlayerSettings & S, con
 	std::string labelHandicapText = hasHandicap() ? LIBRARY->generaltexth->translate("core.arraytxt.210") : MetaString::createFromTextID("vcmi.lobby.handicap").toString(&GAME->translator());
 	labelHandicap = std::make_shared<CMultiLineLabel>(Rect(55, 23, 46, 24), EFonts::FONT_TINY, ETextAlignment::CENTER, Colors::WHITE, labelHandicapText);
 	handicap = std::make_shared<LRClickableArea>(Rect(53, 23, 50, 24), [](){
-		if(!GAME->server().isHost())
+		if(!GAME->server().isHost() || SEL->screenType == ESelectionScreen::scenarioInfo)
 			return;
 		
 		ENGINE->windows().createAndPushWindow<HandicapWindow>();

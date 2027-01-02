@@ -470,8 +470,11 @@ void TurnOrderProcessor::onGameStarted()
 
 void TurnOrderProcessor::tryStartTurnsForPlayers()
 {
-	auto awaitingPlayersCopy = awaitingPlayers;
-	for (auto player : awaitingPlayersCopy)
+	// AI can not start its turn while any human awaits theirs, so humans have to be checked first
+	std::vector<PlayerColor> players(awaitingPlayers.begin(), awaitingPlayers.end());
+	std::ranges::stable_partition(players, [this](PlayerColor player){ return gameHandler->gameInfo().getPlayerState(player)->isHuman(); });
+
+	for (auto player : players)
 	{
 		// starting a turn may end the game for that player and start turns of others
 		if (isPlayerAwaitsTurn(player) && canStartTurn(player))

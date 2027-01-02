@@ -22,7 +22,7 @@
 
 ### Build dependencies
 
-- All packages required for building of vcmi are defined in [debian/control](https://github.com/vcmi/vcmi/blob/develop/debian/control) file
+- All packages required for building of vcmi are defined in [packaging/ubuntu/control](https://github.com/vcmi/vcmi/blob/develop/packaging/ubuntu/control) file
 - Launchpad will automatically install build dependencies during build
 - Dependencies of output .deb package are defined implicitly as dependencies of packages required for build
 
@@ -34,13 +34,13 @@
 ### Recipe content (build settings)
 
 - Version of resulting .deb package is set in recipe content, e.g `{debupstream}+git{revtime}` for daily builds
-- Base version (referred as `debupstream` on Launchpad is taken from source code, [debian/changelog](https://github.com/vcmi/vcmi/blob/develop/debian/changelog) file
-- CMake configuration settings are taken from source code, [debian/rules](https://github.com/vcmi/vcmi/blob/develop/debian/rules) file
+- Base version (referred as `debupstream` on Launchpad is taken from source code, [packaging/ubuntu/changelog](https://github.com/vcmi/vcmi/blob/develop/packaging/ubuntu/changelog) file
+- CMake configuration settings are taken from source code, [packaging/ubuntu/rules](https://github.com/vcmi/vcmi/blob/develop/packaging/ubuntu/rules) file
 - Branch which is used for build is specified in recipe content, e.g. `lp:vcmi master`
 
 ## Workflow for creating a release build
 
-- if necessary, push all required changes including `debian/changelog` update to `vcmi/master` branch
+- if necessary, push all required changes including `packaging/ubuntu*/changelog` update to `vcmi/master` branch
 - Go to [Sources](https://code.launchpad.net/~vcmi/vcmi/+git/vcmi) and run repository import.
 - Wait for import to finish, which usually happens within a minute. Press F5 to actually see changes.
 - Go to [Stable recipe](https://code.launchpad.net/~vcmi/+recipe/vcmi-stable) and request new builds

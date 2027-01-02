@@ -792,6 +792,12 @@ bool shouldVisit(const Nullkiller * aiNk, const CGHeroInstance * hero, const CGO
 	if(obj->wasVisited(hero))
 		return false;
 
+	// our or allied hero standing on the object can only be met, which leaves the object unvisited
+	const auto * occupant = aiNk->cc->getTopObj(obj->visitablePos());
+	if(occupant && occupant != hero && occupant->ID == Obj::HERO
+		&& aiNk->cc->getPlayerRelations(occupant->getOwner(), hero->getOwner()) != PlayerRelations::ENEMIES)
+		return false;
+
 	auto rewardable = dynamic_cast<const Rewardable::Interface *>(obj);
 
 	if(rewardable && rewardable->getAvailableRewards(hero, Rewardable::EEventType::EVENT_FIRST_VISIT).empty())

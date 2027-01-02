@@ -11,6 +11,7 @@
 #include "AI/Nullkiller2/AIGateway.h"
 #include "AI/Nullkiller2/Goals/ExecuteHeroChain.h"
 #include "AI/Nullkiller2/Pathfinding/Actions/BattleAction.h"
+#include "AI/Nullkiller2/Pathfinding/AIPathfinder.h"
 
 #include "mock/GameHandlerTestClient.h"
 #include "mock/TinyH3MBuilder.h"
@@ -19,6 +20,7 @@
 #include "lib/gameState/CGameState.h"
 #include "lib/CPlayerState.h"
 #include "lib/mapObjects/CGHeroInstance.h"
+#include "lib/mapObjects/CGTownInstance.h"
 #include "lib/mapObjects/MiscObjects.h"
 #include "lib/networkPacks/PacksForServer.h"
 
@@ -185,4 +187,57 @@ TEST_F(ExecuteHeroChainMovementTest, targetTileHiddenAfterPlanningFailsForReplan
 	gameState()->getPlayerTeam(PLAYER)->fogOfWarMap[BEYOND_SCROLL_POS] = 0;
 
 	EXPECT_THROW(NK2AI::Goals::ExecuteHeroChain(path).accept(gateway.get()), NK2AI::stalePlanException);
+}
+
+/// Planner adds garrison and recruits of the town to the army of a hero that stands inside, so hero must not leave without them
+TEST_F(ExecuteHeroChainMovementTest, heroTakesGarrisonAndRecruitsOfTownHeStandsIn)
+{
+	for(const ui32 recruits : {0u, 50u})
+	{
+		SCOPED_TRACE("recruits: " + std::to_string(recruits));
+
+		TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
+		builder
+			.size(36, false)
+			.playerActive(PLAYER)
+			.town({10, 10, 0}, FactionID::CASTLE, PLAYER)
+			.hero({9, 10, 0}, HeroTypeID(0), PLAYER)
+			.heroGarrison({{CreatureID(0), 1}})
+			.playerActive(ENEMY)
+			.hero({30, 30, 0}, HeroTypeID(1), ENEMY);
+		startWithMap(std::move(builder));
+		revealMap(PLAYER);
+
+		auto * hero = findHeroByOwner(PLAYER);
+		auto * town = findFirst<CGTownInstance>();
+		ASSERT_NE(hero, nullptr);
+		ASSERT_NE(town, nullptr);
+		town->clearSlots();
+		town->setCreature(SlotID(0), CreatureID(13), 20);
+		town->creatures.at(0) = {recruits, {CreatureID(0)}};
+		grantResources(PLAYER, GameResID(EGameResID::GOLD), 100000);
+
+		GameHandlerTestClient client(gameState(), PLAYER);
+		auto gateway = makeGateway(PLAYER, &client);
+		ASSERT_EQ(hero->getVisitedTown(), town);
+		hero->setMovementPoints(2000);
+		NK2AI::NullkillerTestAccess::prepareState(*gateway->nullkiller);
+
+		const int3 target = town->visitablePos() + int3(0, 4, 0);
+		const auto paths = gateway->nullkiller->pathfinder->getPathInfo(target);
+		const auto path = std::ranges::find_if(paths, [&](const NK2AI::AIPath & candidate)
+		{
+			return candidate.heroArmy->estimateCombatValue() > town->estimateCombatValue();
+		});
+		ASSERT_NE(path, paths.end()) << "planner did not consider the garrison";
+		const auto plannedStrength = path->heroArmy->estimateCombatValue();
+
+		NK2AI::Goals::ExecuteHeroChain(*path).accept(gateway.get());
+		EXPECT_EQ(hero->visitablePos(), target);
+		EXPECT_GE(hero->estimateCombatValue(), plannedStrength);
+
+		gateway.reset();
+		TearDown();
+		SetUp();
+	}
 }

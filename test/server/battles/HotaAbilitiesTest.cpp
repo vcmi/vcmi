@@ -11,6 +11,8 @@
 
 #include "BattleTestFixture.h"
 
+#include "../../../lib/GameLibrary.h"
+#include "../../../lib/GameSettings.h"
 #include "../../../lib/bonuses/BonusCustomTypes.h"
 
 namespace
@@ -365,6 +367,32 @@ public:
 		return healthBefore - victim->getAvailableHealth();
 	}
 
+	void SetUp() override
+	{
+		HotaAbilitiesTest::SetUp();
+		defaultGoodLuckChance = LIBRARY->engineSettings()->getValue(EGameSettings::COMBAT_GOOD_LUCK_CHANCE);
+	}
+
+	void TearDown() override
+	{
+		setGoodLuckChance(defaultGoodLuckChance);
+		HotaAbilitiesTest::TearDown();
+	}
+
+	static JsonNode emptyTable()
+	{
+		JsonNode table;
+		table.Vector().clear();
+		return table;
+	}
+
+	static void setGoodLuckChance(const JsonNode & chances)
+	{
+		auto * settings = const_cast<GameSettings *>(dynamic_cast<const GameSettings *>(LIBRARY->engineSettings()));
+		settings->addOverride(EGameSettings::COMBAT_GOOD_LUCK_CHANCE, chances);
+	}
+
+	JsonNode defaultGoodLuckChance;
 	CStack * juggernaut = nullptr;
 };
 
@@ -408,6 +436,8 @@ TEST_F(HeatStrokeTest, LuckIsTakenCappedRatherThanAsTheSumOfItsBonuses)
 {
 	const BattleHex aim = origin.copyToEast();
 
+	// empty table caps luck at 0, so that only raw value can make the attack lucky
+	setGoodLuckChance(emptyTable());
 	startGame();
 	startBattle();
 

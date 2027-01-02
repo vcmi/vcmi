@@ -174,7 +174,7 @@ int main(int argc, char * argv[])
 		("testmap", po::value<std::string>(), "")
 		("testsave", po::value<std::string>(), "")
 		("logLocation", po::value<std::string>(), "new location for log files")
-		("spectate,s", "enable spectator interface for AI-only games")
+		("spectate,s", "enable spectator interface for AI-only games, implies --onlyAI")
 		("spectate-ignore-hero", "wont follow heroes on adventure map")
 		("spectate-hero-speed", po::value<int>(), "hero movement speed on adventure map")
 		("spectate-battle-speed", po::value<int>(), "battle animation speed for spectator")
@@ -303,6 +303,7 @@ int main(int argc, char * argv[])
 	else if(vm.count("spectate"))
 	{
 		session["spectate"].Bool() = true;
+		session["onlyai"].Bool() = true; // spectator interface can not coexist with interface of a local human player
 		session["spectate-ignore-hero"].Bool() = vm.count("spectate-ignore-hero");
 		session["spectate-skip-battle"].Bool() = vm.count("spectate-skip-battle");
 		session["spectate-skip-battle-result"].Bool() = vm.count("spectate-skip-battle-result");

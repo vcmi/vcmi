@@ -36,7 +36,8 @@ using namespace MapEditor;
 #include "../../lib/texts/CGeneralTextHandler.h"
 #include "../translator.h"
 
-CampaignEditor::CampaignEditor(EditorCallback * cb, QWidget * parent): QWidget{parent},
+CampaignEditor::CampaignEditor(EditorCallback * cb, QWidget * mainWindow):
+	mainWindow(mainWindow),
 	ui(new Ui::CampaignEditor),
 	selectedScenario(CampaignScenarioID::NONE),
 	cb(cb)
@@ -403,8 +404,8 @@ void CampaignEditor::closeEvent(QCloseEvent *event)
 {
 	if(getAnswerAboutUnsavedChanges())
 	{
-		if(parentWidget())
-			Helper::showEditorWindow(parentWidget());
+		if(mainWindow)
+			Helper::showEditorWindow(mainWindow);
 		QWidget::closeEvent(event);
 	}
 	else

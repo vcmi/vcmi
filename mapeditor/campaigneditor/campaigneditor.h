@@ -29,7 +29,7 @@ class CampaignEditor : public QWidget
 	Q_OBJECT
 
 public:
-	explicit CampaignEditor(EditorCallback * cb, QWidget * parent = nullptr);
+	explicit CampaignEditor(EditorCallback * cb, QWidget * mainWindow);
 	~CampaignEditor();
 
 	void redraw();
@@ -63,6 +63,8 @@ private:
 	void dragEnterEvent(QDragEnterEvent *event) override;
 	void dropEvent(QDropEvent *event) override;
 
+	/// Shown again on close. Not a parent: Windows gives no taskbar button to windows owned by a hidden one
+	QPointer<QWidget> mainWindow;
 	Ui::CampaignEditor *ui;
 
 	std::unique_ptr<CampaignScene> campaignScene;

@@ -48,8 +48,11 @@ static QScrollerProperties generateScrollerProperties()
 static QString safeEncode(QString uri)
 {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 2, 0)
-	// Qt 6 already returns a valid URI; re-encoding it breaks the SAF-granted permission
-	return uri;
+	// File dialog returns URI with decoded spaces and non-latin letters, which does not match the URI that we have permission for.
+	// Unlike QUrl::toPercentEncoding, this does not encode % again
+	if (!uri.startsWith("content://", Qt::CaseInsensitive))
+		return uri;
+	return QString::fromLatin1(QUrl(uri).toEncoded());
 #else
 	// %-encode unencoded parts of string.
 	// This is needed because Qt returns a mixed content url with %-encoded and unencoded parts. On Android >= 13 this causes problems reading these files, when using spaces and unicode characters in folder or filename.
@@ -123,14 +126,20 @@ bool performNativeCopy(QString src, QString dst)
 	{
 		const QJNI_OBJECT_CLASS jSrc = QJNI_OBJECT_CLASS::fromString(safeEncode(src));
 		const QJNI_OBJECT_CLASS jDst = QJNI_OBJECT_CLASS::fromString(dst);
-		QJNI_OBJECT_CLASS::callStaticMethod<void>(
+		const QJNI_OBJECT_CLASS error = QJNI_OBJECT_CLASS::callStaticObjectMethod(
 			"eu/vcmi/vcmi/util/FileUtil",
 			"copyFileFromUri",
-			"(Ljava/lang/String;Ljava/lang/String;Landroid/content/Context;)V",
+			"(Ljava/lang/String;Ljava/lang/String;Landroid/content/Context;)Ljava/lang/String;",
 			jSrc.object<jstring>(),
 			jDst.object<jstring>(),
 			QT_ACTIVITY.object()
 		);
+		if(error.isValid())
+		{
+			logGlobal->error("Failed to copy %s: %s", src.toStdString(), error.toString().toStdString());
+			QFile::remove(dst); // may be partially written
+			return false;
+		}
 		// Real filesystem path -> QFileInfo works
 		return QFileInfo(dst).exists() && QFileInfo(dst).size() > 0;
 	}

@@ -843,7 +843,7 @@ MetaString CGArtifact::getPopupText(PlayerColor player) const
 {
 	if (settings["general"]["enableUiEnhancements"].Bool())
 	{
-		// spell scroll description carries a placeholder for the spell name that must be erased
+		// spell scroll description carries a placeholder for the spell name, which is not known yet
 		if (getArtifactType() == ArtifactID::SPELL_SCROLL)
 		{
 			std::string description = getArtifactType().toEntity(LIBRARY)->getDescriptionTranslated();

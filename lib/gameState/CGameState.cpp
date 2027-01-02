@@ -827,7 +827,7 @@ void CGameState::initFogOfWar()
 
 void CGameState::initStartingBonus(IGameRandomizer & gameRandomizer)
 {
-	if (scenarioOps->mode == EStartMode::CAMPAIGN)
+	if (scenarioOps->mode == EStartMode::CAMPAIGN || map->battleOnly)
 		return;
 	// These are the single scenario bonuses; predefined
 	// campaign bonuses are spread out over other init* functions.

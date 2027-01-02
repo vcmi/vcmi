@@ -8,6 +8,20 @@
 			"image": "ADVOPTBK",
 			"position": {"x": 0, "y": 6}
 		},
+		{
+			// background contains turn duration slider, which is replaced with dropdowns
+			"name": "textureSliderOverdraw",
+			"type": "texture",
+			"color" : "blue",
+			"image": "DIBOXBCK",
+			"rect": {"x": 55, "y": 556, "w": 198, "h": 18}
+		},
+		{
+			"name": "shadowSliderOverdraw",
+			"type": "transparentFilledRectangle",
+			"color": [0, 0, 0, 75],
+			"rect": {"x": 55, "y": 556, "w": 198, "h": 18}
+		},
 
 		{
 			"name": "labelTitle",

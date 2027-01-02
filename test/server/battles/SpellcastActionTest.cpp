@@ -769,3 +769,33 @@ TEST_F(SpellcastActionTest, obstacleTriggerCastingOwnSpellIsIgnored)
 	for(const auto & obstacle : obstacles)
 		EXPECT_FALSE(obstacle->triggersEffects());
 }
+
+/// Mods place obstacles that belong to no spell, these must not prevent removal of other obstacles
+TEST_F(SpellcastActionTest, removeObstacleIgnoresObstacleWithoutSpell)
+{
+	startGame();
+	startBattle();
+	battle()->obstacles.clear();
+
+	SpellCreatedObstacle obstacle;
+	obstacle.obstacleType = CObstacleInstance::SPELL_CREATED;
+	obstacle.pos = freeHex;
+	obstacle.customSize.insert(freeHex);
+	addObstacle(obstacle);
+
+	// on advanced level spell checks which spell has created an obstacle
+	setMagicMastery(attackerSideHero, 2);
+	teachSpell(attackerSideHero, SpellID::REMOVE_OBSTACLE);
+	const auto canCast = [this]()
+	{
+		const spells::BattleCast cast(battle(), attackerSideHero, spells::Mode::HERO, SpellID(SpellID::REMOVE_OBSTACLE).toSpell());
+		spells::detail::ProblemImpl ignored;
+		return cast.getSpell()->battleMechanics(&cast)->canBeCast(ignored);
+	};
+	EXPECT_FALSE(canCast());
+
+	obstacle.ID = SpellID(SpellID::FIRE_WALL).getNum();
+	obstacle.pos = enemyHex;
+	addObstacle(obstacle);
+	EXPECT_TRUE(canCast());
+}

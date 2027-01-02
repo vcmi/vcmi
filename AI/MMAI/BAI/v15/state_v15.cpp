@@ -1334,8 +1334,8 @@ namespace
 				if(obstacle->obstacleType != CObstacleInstance::SPELL_CREATED)
 					return false;
 
-				const auto * spell = SpellID(obstacle->ID).toSpell();
-				return spell != nullptr && spell->identifier == "towerMoat";
+				const SpellID spell(obstacle->ID);
+				return spell.hasValue() && spell.toSpell()->identifier == "towerMoat";
 			}
 		);
 

@@ -29,7 +29,7 @@ class TemplateEditor : public QWidget
 	Q_OBJECT
 
 public:
-	explicit TemplateEditor(QWidget * parent = nullptr);
+	explicit TemplateEditor(QWidget * mainWindow);
 	~TemplateEditor();
 
 	static void showTemplateEditor(QWidget *parent);
@@ -124,6 +124,8 @@ private:
 	void closeEvent(QCloseEvent *event) override;
 	void changeEvent(QEvent *event) override;
 
+	/// Shown again on close. Not a parent: Windows gives no taskbar button to windows owned by a hidden one
+	QPointer<QWidget> mainWindow;
 	Ui::TemplateEditor *ui;
 
 	std::unique_ptr<TemplateScene> templateScene;
