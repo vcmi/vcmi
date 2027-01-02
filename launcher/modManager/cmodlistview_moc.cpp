@@ -23,6 +23,7 @@
 #include <QJsonArray>
 #include <QCryptographicHash>
 #include <QRegularExpression>
+#include <QSaveFile>
 
 #include "modstatemodel.h"
 #include "modstateitemmodel_moc.h"
@@ -1075,17 +1076,8 @@ void CModListView::downloadFinished(QStringList savedFiles, QStringList failedFi
 			downloadMod(modStateModel->getMod(modName));
 }
 
-void CModListView::installDownloadedFiles(QStringList files)
+static void cleanupDownloadedArchives(const QStringList & files)
 {
-	if(importOperation)
-	{
-		connect(importOperation, &QObject::destroyed, this, [this, files]()
-		{
-			installDownloadedFiles(files);
-		}, Qt::QueuedConnection);
-		return;
-	}
-	installFiles(files);
 	for(const auto & file : files)
 	{
 		if(file.endsWith(".zip", Qt::CaseInsensitive))
@@ -1094,6 +1086,23 @@ void CModListView::installDownloadedFiles(QStringList files)
 			QFile::remove(file);
 		}
 	}
+}
+
+void CModListView::installDownloadedFiles(QStringList files)
+{
+	if(importOperation)
+	{
+		connect(importOperation, &QObject::destroyed, this, [this, files, canceled = pendingImportsCanceled]()
+		{
+			if(*canceled)
+				cleanupDownloadedArchives(files);
+			else
+				installDownloadedFiles(files);
+		}, Qt::QueuedConnection);
+		return;
+	}
+	installFiles(files);
+	cleanupDownloadedArchives(files);
 }
 
 bool CModListView::askToIgnoreSslErrors()
@@ -1199,6 +1208,197 @@ EZipType classifyZipArchive(const std::vector<std::string> & fileList, const QSt
 		return EZipType::SAVES;
 	return EZipType::UNKNOWN;
 }
+
+QString existingConfigName(const QDir & directory, const QString & name)
+{
+	for(const auto & file : directory.entryList(QDir::Files))
+		if(file.compare(name, Qt::CaseInsensitive) == 0)
+			return file;
+	return {};
+}
+}
+
+struct CModListView::PreparedImport
+{
+	QString sourceName;
+	QString sourcePath;
+	std::unique_ptr<QTemporaryDir> staging;
+	std::unique_ptr<ZipArchive> archive;
+	std::vector<ModStateController::ArchiveMod> mods;
+	EZipType type = EZipType::UNKNOWN;
+	QMap<QString, QString> configFiles;
+	QStringList errors;
+
+	QString stagingPath()
+	{
+		if(!staging)
+			staging = std::make_unique<QTemporaryDir>(CLauncherDirs::downloadsPath() + "/.vcmi-import-XXXXXX");
+		if(!staging->isValid())
+			throw std::runtime_error(staging->errorString().toStdString());
+		return staging->path();
+	}
+};
+
+CModListView::PreparedImport CModListView::prepareImport(const QString & file, const QString & realFilename,
+                                                       bool manualImport)
+{
+	PreparedImport result;
+	result.sourceName = QFileInfo(realFilename).fileName();
+	result.sourcePath = file;
+	if(realFilename.endsWith(".json", Qt::CaseInsensitive))
+	{
+		const QDir configDir(pathToQString(VCMIDirs::get().userConfigPath()));
+		const auto name = existingConfigName(configDir, result.sourceName);
+		if(!name.isEmpty())
+		{
+			const QString staged = result.stagingPath() + '/' + name;
+			if(Helper::performNativeCopy(file, staged))
+				result.configFiles.insert(name, staged);
+			else
+				result.errors.push_back(tr("Failed to prepare file for import: %1").arg(result.sourceName));
+		}
+		return result;
+	}
+
+	// Minizip needs a local path, but the original name determines the mod ID.
+	QFile source(file);
+	if(file.startsWith("content://", Qt::CaseInsensitive) || !source.open(QIODevice::ReadOnly))
+	{
+		result.sourcePath = result.stagingPath() + "/archive.zip";
+		if(!Helper::performNativeCopy(file, result.sourcePath))
+		{
+			result.errors.push_back(tr("Failed to prepare file for import: %1").arg(result.sourceName));
+			return result;
+		}
+	}
+	source.close();
+
+	const QString archiveId = ModStateController::modIdFromArchivePath(realFilename, manualImport);
+	result.archive = std::make_unique<ZipArchive>(qstringToPath(result.sourcePath));
+	const auto files = result.archive->listFiles();
+	result.type = classifyZipArchive(files, archiveId, result.mods);
+	const auto configs = ModStateController::detectConfigFiles(files, result.mods);
+	for(const auto & entry : configs)
+	{
+		const QString name = QFileInfo(QString::fromStdString(entry)).fileName();
+		const QStringList stagedNames = result.configFiles.keys();
+		if(stagedNames.contains(name, Qt::CaseInsensitive))
+		{
+			logGlobal->warn("Skipping duplicate config file '%s' in '%s'", entry, file.toStdString());
+			continue;
+		}
+		const QString directory = result.stagingPath() + "/config";
+		if(!result.archive->extract(qstringToPath(directory), entry))
+		{
+			result.errors.push_back(tr("Failed to extract archive entry: %1").arg(name));
+			continue;
+		}
+		QFile staged(directory + '/' + QString::fromStdString(entry));
+		try
+		{
+			if(!staged.open(QIODevice::ReadOnly))
+				throw std::runtime_error(staged.errorString().toStdString());
+			const auto data = staged.readAll();
+			if(staged.error() != QFile::NoError)
+				throw std::runtime_error(staged.errorString().toStdString());
+			JsonParsingSettings parserSettings;
+			parserSettings.strict = true;
+			if(!JsonNode(data.constData(), data.size(), parserSettings, entry).isStruct())
+				throw std::runtime_error("Expected a JSON object");
+			result.configFiles.insert(name, staged.fileName());
+		}
+		catch(const std::runtime_error & e)
+		{
+			logGlobal->warn("Invalid config file '%s' in '%s': %s", entry, file.toStdString(), e.what());
+			result.errors.push_back(tr("Config file %1 is invalid and was skipped").arg(name));
+		}
+	}
+	if(result.type == EZipType::UNKNOWN && configs.empty())
+		result.errors.push_back(tr("Archive does not contain mods, maps or saves"));
+	if(result.type != EZipType::MODS)
+		result.archive.reset();
+	return result;
+}
+
+bool CModListView::confirmConfigImport(std::vector<PreparedImport> & prepared, bool hasOtherData)
+{
+	const QDir configDir(pathToQString(VCMIDirs::get().userConfigPath()));
+	QStringList existing = configDir.entryList(QDir::Files);
+	for(auto & source : prepared)
+	{
+		QStringList conflicts;
+		for(const auto & name : source.configFiles.keys())
+		{
+			if(existing.contains(name, Qt::CaseInsensitive))
+				conflicts.push_back(name);
+			else
+				existing.push_back(name);
+		}
+		if(conflicts.isEmpty())
+			continue;
+
+		const auto question = tr("Do you want to replace the following config files?\n\n%1").arg(conflicts.join("\n"));
+		QMessageBox confirmation(QMessageBox::Warning, tr("Replace config files?"),
+			source.sourceName + "\n\n" + question, QMessageBox::NoButton, this);
+		confirmation.setTextFormat(Qt::PlainText);
+		auto * replaceButton = confirmation.addButton(tr("Replace config"), QMessageBox::ActionRole);
+		QPushButton * skipButton = nullptr;
+		if(hasOtherData)
+			skipButton = confirmation.addButton(tr("Skip config"), QMessageBox::ActionRole);
+		auto * cancelButton = confirmation.addButton(tr("Cancel import"), QMessageBox::ActionRole);
+		confirmation.setDefaultButton(replaceButton);
+		confirmation.setEscapeButton(cancelButton);
+		confirmation.exec();
+		const auto * answer = confirmation.clickedButton();
+		if(!answer || answer == cancelButton)
+			return false;
+		if(answer == skipButton)
+			for(const auto & name : conflicts)
+				source.configFiles.remove(name);
+	}
+	return true;
+}
+
+void CModListView::applyConfigImport(const std::vector<PreparedImport> & prepared)
+{
+	const QDir configDir(pathToQString(VCMIDirs::get().userConfigPath()));
+	QStringList errors;
+	QStringList replaced;
+	QStringList failed;
+	for(const auto & source : prepared)
+	{
+		errors += source.errors;
+		for(auto it = source.configFiles.cbegin(); it != source.configFiles.cend(); ++it)
+		{
+			const auto existing = existingConfigName(configDir, it.key());
+			const QString name = existing.isEmpty() ? it.key() : existing;
+			QFile file(it.value());
+			QSaveFile destination(configDir.filePath(name));
+			if(!QDir().mkpath(configDir.path()) || !file.open(QIODevice::ReadOnly)
+				|| !destination.open(QIODevice::WriteOnly))
+			{
+				failed.push_back(name);
+				continue;
+			}
+			const auto data = file.readAll();
+			if(file.error() != QFile::NoError || destination.write(data) != data.size() || !destination.commit())
+				failed.push_back(name);
+			else
+				replaced.push_back(name);
+		}
+	}
+	if(!replaced.isEmpty())
+		Helper::reLoadSettings();
+	replaced.removeDuplicates();
+	failed.removeDuplicates();
+	if(!errors.isEmpty())
+		EnhancedMessageBox::warning(this, tr("Import failed"), errors.join("\n"));
+	if(!failed.isEmpty())
+		EnhancedMessageBox::warning(this, tr("Import failed"),
+			tr("Failed to replace config files:\n%1").arg(failed.join("\n")));
+	else if(!replaced.isEmpty())
+		EnhancedMessageBox::acknowledge(this, tr("Import complete"),
+			tr("Replaced config files:\n%1").arg(replaced.join("\n")));
 }
 
 bool CModListView::isImportInProgress() const
@@ -1206,42 +1406,58 @@ bool CModListView::isImportInProgress() const
 	return !importOperation.isNull();
 }
 
-void CModListView::installFiles(QStringList files, bool removeGithubSuffix)
+void CModListView::installFiles(QStringList files, bool manualImport)
 {
 	if(importOperation)
 	{
-		connect(importOperation, &QObject::destroyed, this, [this, files, removeGithubSuffix]()
+		connect(importOperation, &QObject::destroyed, this,
+			[this, files, manualImport, canceled = pendingImportsCanceled]()
 		{
-			installFiles(files, removeGithubSuffix);
+			if(!*canceled)
+				installFiles(files, manualImport);
 		}, Qt::QueuedConnection);
 		return;
 	}
 
 	auto restoreImportUi = vstd::makeScopeGuard([this]()
 	{
+		pendingImportsCanceled.reset();
 		ui->abortButton->setEnabled(true);
 		Helper::keepScreenOn(dlManager != nullptr);
 		hideProgressBar();
 		emit importStateChanged();
 	});
+	pendingImportsCanceled = std::make_shared<bool>(false);
 	auto operation = std::make_unique<QObject>();
 	importOperation = operation.get();
 	ui->abortButton->setEnabled(false);
 	emit importStateChanged();
-	if(std::any_of(files.begin(), files.end(), [](const QString & file)
+	bool hasArchives = false;
+	bool hasConfigFiles = false;
+	for(const auto & file : files)
 	{
-		return Helper::getRealPath(file).endsWith(".zip", Qt::CaseInsensitive);
-	}))
+		const QString path = Helper::getRealPath(file);
+		if(path.endsWith(".zip", Qt::CaseInsensitive))
+		{
+			hasArchives = true;
+			break;
+		}
+		if(manualImport && path.endsWith(".json", Qt::CaseInsensitive))
+			hasConfigFiles = true;
+	}
+	if(hasArchives || hasConfigFiles)
 	{
-		Helper::getMainWindow()->switchToModsTab();
+		if(hasArchives)
+			Helper::getMainWindow()->switchToModsTab();
 		ui->progressWidget->setVisible(true);
-		ui->progressBar->setFormat(tr("Inspecting archive..."));
+		ui->progressBar->setFormat(hasArchives ? tr("Inspecting archive...")
+			: tr("Preparing selected files for import..."));
 		ui->progressBar->setRange(0, 0);
 		Helper::keepScreenOn(true);
 		qApp->processEvents();
 	}
 
-	QStringList installedMods;
+	std::vector<PreparedImport> prepared;
 	QStringList maps;
 	QStringList saves;
 	QStringList images;
@@ -1252,45 +1468,30 @@ void CModListView::installFiles(QStringList files, bool removeGithubSuffix)
 	{
 		QString realFilename = Helper::getRealPath(filename);
 	
-		if(realFilename.endsWith(".zip", Qt::CaseInsensitive))
+		if(realFilename.endsWith(".zip", Qt::CaseInsensitive)
+			|| (manualImport && realFilename.endsWith(".json", Qt::CaseInsensitive)))
 		{
 			try
 			{
-				const QString archiveId = ModStateController::modIdFromArchivePath(realFilename, removeGithubSuffix);
-				std::unique_ptr<ZipArchive> archive;
-				std::vector<ModStateController::ArchiveMod> mods;
-				auto inspection = std::async(std::launch::async, [&archive, &realFilename, &archiveId, &mods]()
+				auto inspection = std::async(std::launch::async, [filename, realFilename, manualImport]()
 				{
-					archive = std::make_unique<ZipArchive>(qstringToPath(realFilename));
-					return classifyZipArchive(archive->listFiles(), archiveId, mods);
+					return prepareImport(filename, realFilename, manualImport);
 				});
 				while(inspection.wait_for(std::chrono::milliseconds(10)) != std::future_status::ready)
 					qApp->processEvents();
-				const auto zipType = inspection.get();
-
-				if(zipType == EZipType::MAPS)
-					maps.push_back(filename);
-				else if(zipType == EZipType::SAVES)
-					saves.push_back(filename);
-				else if(zipType == EZipType::MODS)
-				{
-					if(!activatingPreset.isEmpty())
-					{
-						modStateModel->activatePreset(activatingPreset);
-						activatingPreset.clear();
-					}
-					installedMods += manager->installMods(*archive, mods);
-				}
-				else
-					EnhancedMessageBox::warning(this, tr("Import failed"),
-						tr("Archive does not contain mods, maps or saves"));
+				prepared.push_back(inspection.get());
+				const auto & source = prepared.back();
+				if(source.type == EZipType::MAPS)
+					maps.push_back(source.sourcePath);
+				else if(source.type == EZipType::SAVES)
+					saves.push_back(source.sourcePath);
 			}
 			catch(const std::runtime_error & e)
 			{
 				logGlobal->warn("Install file failed for %s. Reason: %s", filename.toStdString(), e.what());
 				EnhancedMessageBox::warning(this, tr("Import failed"), tr("Failed to install file %1.\nReason: %2.\nPlease report this issue to developers").arg(Helper::getRealPath(filename), QString::fromStdString(e.what())));
 			}
-
+			continue;
 		}
 		else if(realFilename.endsWith(".h3m", Qt::CaseInsensitive) || realFilename.endsWith(".h3c", Qt::CaseInsensitive) || realFilename.endsWith(".vmap", Qt::CaseInsensitive) || realFilename.endsWith(".vcmp", Qt::CaseInsensitive))
 			maps.push_back(filename);
@@ -1363,6 +1564,17 @@ void CModListView::installFiles(QStringList files, bool removeGithubSuffix)
 
 	}
 
+	const bool hasOtherData = !maps.empty() || !saves.empty() || !exe.empty() || !images.empty()
+		|| std::any_of(prepared.begin(), prepared.end(), [](const PreparedImport & source)
+		{
+			return !source.mods.empty();
+		});
+	if(!confirmConfigImport(prepared, hasOtherData))
+	{
+		*pendingImportsCanceled = true;
+		return;
+	}
+
 	if (!accumulatedRepositoryData.isNull() && !repositoryFilesEnqueued)
 	{
 		logGlobal->info("Installing repository: started");
@@ -1375,6 +1587,19 @@ void CModListView::installFiles(QStringList files, bool removeGithubSuffix)
 		logGlobal->info("Installing repository: ended");
 	}
 
+	QStringList installedMods;
+	for(auto & source : prepared)
+	{
+		if(source.mods.empty())
+			continue;
+		if(!activatingPreset.isEmpty())
+		{
+			modStateModel->activatePreset(activatingPreset);
+			activatingPreset.clear();
+		}
+		installedMods += manager->installMods(*source.archive, source.mods);
+		source.archive.reset();
+	}
 	if(!installedMods.empty())
 		finishModInstallation(installedMods);
 	checkManagerErrors();
@@ -1440,6 +1665,9 @@ void CModListView::installFiles(QStringList files, bool removeGithubSuffix)
 
 	if(!images.empty())
 		loadScreenshots();
+
+	// Reloading the mod list can write modSettings.json, so restore the backup last.
+	applyConfigImport(prepared);
 }
 
 namespace

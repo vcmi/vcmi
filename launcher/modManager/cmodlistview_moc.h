@@ -39,6 +39,7 @@ class CModListView : public QWidget
 	CModFilterModel * filterModel;
 	CDownloadManager * dlManager;
 	QPointer<QObject> importOperation;
+	std::shared_ptr<bool> pendingImportsCanceled;
 	JsonNode accumulatedRepositoryData;
 	QString activatingPreset;
 
@@ -63,6 +64,10 @@ class CModListView : public QWidget
 
 	bool askOverwriteDialog(const QString & windowTitle, const QString & message, int conflictCount, bool & applyToAll, bool & overwriteAll);
 
+	struct PreparedImport;
+	static PreparedImport prepareImport(const QString & file, const QString & realFilename, bool manualImport);
+	bool confirmConfigImport(std::vector<PreparedImport> & prepared, bool hasOtherData);
+	void applyConfigImport(const std::vector<PreparedImport> & prepared);
 	void installDownloadedFiles(QStringList files);
 	void finishModInstallation(const QStringList & modNames);
 	void installMaps(QStringList maps);
@@ -148,7 +153,7 @@ protected:
 public:
 	void downloadMod(const ModState & mod);
 	void downloadFile(QString file, QUrl url, QString description, qint64 sizeBytes = 0);
-	void installFiles(QStringList mods, bool removeGithubSuffix = false);
+	void installFiles(QStringList files, bool manualImport = false);
 	bool isImportInProgress() const;
 
 	void showExternalProgress(const QString & format, int current, int max);

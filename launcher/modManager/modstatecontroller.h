@@ -56,6 +56,9 @@ public:
 
 	/// Submods are installed with their parent, not as separate mods.
 	static std::vector<ArchiveMod> detectMods(const std::vector<std::string> & files, const QString & archiveId);
+	/// Returns supported configuration backups outside mod directories.
+	static std::vector<std::string> detectConfigFiles(const std::vector<std::string> & files,
+	                                                const std::vector<ArchiveMod> & mods);
 	/// Returns the IDs successfully installed from this archive.
 	QStringList installMods(ZipArchive & archive, const std::vector<ArchiveMod> & mods);
 

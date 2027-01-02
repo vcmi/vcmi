@@ -417,7 +417,8 @@ QStringList StartGameTab::stageUnreadableFiles(const QStringList & files)
 		modView->showExternalProgress(progressText, index, files.size());
 		qApp->processEvents();
 
-		if(Helper::getRealPath(file).endsWith(".zip", Qt::CaseInsensitive))
+		const QString path = Helper::getRealPath(file);
+		if(path.endsWith(".zip", Qt::CaseInsensitive) || path.endsWith(".json", Qt::CaseInsensitive))
 		{
 			preparedFiles << file;
 			continue;
@@ -455,27 +456,6 @@ QStringList StartGameTab::stageUnreadableFiles(const QStringList & files)
 	return preparedFiles;
 }
 
-void StartGameTab::importPreparedFiles(const QStringList & files)
-{
-	QStringList chroniclesInstallers;
-
-	for(const auto & file : files)
-	{
-		logGlobal->info("Importing file %s", file.toStdString());
-		if(file.endsWith(".exe", Qt::CaseInsensitive))
-			chroniclesInstallers.push_back(file);
-		else
-			Helper::getMainWindow()->manualInstallFile(file);
-	}
-
-	if(!chroniclesInstallers.empty())
-	{
-		auto * mainWindow = Helper::getMainWindow();
-		mainWindow->switchToModsTab();
-		mainWindow->getModView()->installFiles(chroniclesInstallers);
-	}
-}
-
 void StartGameTab::on_buttonImportFiles_clicked()
 {
 	const auto & importFunctor = [this]
@@ -485,7 +465,7 @@ void StartGameTab::on_buttonImportFiles_clicked()
 			return;
 
 		Helper::getMainWindow()->switchToModsTab();
-		importPreparedFiles(stageUnreadableFiles(files));
+		Helper::getMainWindow()->manualInstallFiles(stageUnreadableFiles(files));
 	};
 
 	// iOS can't display modal dialogs when called directly on button press

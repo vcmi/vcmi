@@ -169,6 +169,60 @@ std::vector<ModStateController::ArchiveMod> ModStateController::detectMods(const
 }
 
 
+std::vector<std::string> ModStateController::detectConfigFiles(const std::vector<std::string> & files,
+                                                             const std::vector<ArchiveMod> & mods)
+{
+	std::map<std::string, std::vector<std::string>> candidates;
+	size_t minDepth = std::string::npos;
+	for(const auto & file : files)
+	{
+		if(!boost::iends_with(file, ".json"))
+			continue;
+
+		const auto slash = file.rfind('/');
+		const auto nameStart = slash == std::string::npos ? 0 : slash + 1;
+		const auto name = std::string_view{file}.substr(nameStart);
+		if(!boost::iequals(name, "settings.json") && !boost::iequals(name, "persistentStorage.json")
+			&& !boost::iequals(name, "modSettings.json"))
+			continue;
+
+		if(!isSafeArchivePath(file))
+		{
+			logGlobal->warn("Ignoring unsafe configuration path '%s'", file);
+			continue;
+		}
+
+		const auto root = file.substr(0, nameStart);
+		const auto depth = static_cast<size_t>(std::count(root.begin(), root.end(), '/'));
+		if(depth > minDepth)
+			continue;
+
+		// A backup at the archive root may coexist with a separate Mods/ directory.
+		const auto belongsToMod = [&root](const ArchiveMod & mod)
+		{
+			if(mod.directory.isEmpty())
+				return true;
+			const auto prefix = mod.directory.toStdString() + '/';
+			return !root.empty() && (root.starts_with(prefix) || prefix.starts_with(root));
+		};
+		if(std::any_of(mods.begin(), mods.end(), belongsToMod))
+			continue;
+
+		if(depth < minDepth)
+		{
+			minDepth = depth;
+			candidates.clear();
+		}
+		candidates[root].push_back(file);
+	}
+
+	if(candidates.size() == 1)
+		return candidates.begin()->second;
+	if(!candidates.empty())
+		logGlobal->warn("Archive contains configuration files in more than one directory, skipping them");
+	return {};
+}
+
 QString ModStateController::modIdFromArchivePath(const QString & archivePath, bool removeGithubSuffix)
 {
 	// '.' separates a mod from its submods, so the game ignores mod directories that contain it

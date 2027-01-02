@@ -685,6 +685,70 @@ Do you want to turn off this check and try again? You can turn it back on at any
         <source>Screenshot %1</source>
         <translation>截图 %1</translation>
     </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1258"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1270"/>
+        <source>Failed to prepare file for import: %1</source>
+        <translation>导入文件准备失败：%1</translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1293"/>
+        <source>Failed to extract archive entry: %1</source>
+        <translation>无法解压文件：%1</translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1313"/>
+        <source>Config file %1 is invalid and was skipped</source>
+        <translation>配置文件 %1 无效，已跳过</translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1341"/>
+        <source>Replace config files?</source>
+        <translation>替换配置文件？</translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1340"/>
+        <source>Do you want to replace the following config files?
+
+%1</source>
+        <translation>是否替换以下配置文件？
+
+%1</translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1344"/>
+        <source>Replace config</source>
+        <translation>替换配置</translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1347"/>
+        <source>Skip config</source>
+        <translation>跳过配置</translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1348"/>
+        <source>Cancel import</source>
+        <translation>取消导入</translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1398"/>
+        <source>Failed to replace config files:
+%1</source>
+        <translation>无法替换以下配置文件：
+%1</translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1401"/>
+        <source>Replaced config files:
+%1</source>
+        <translation>已替换以下配置文件：
+%1</translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1454"/>
+        <source>Preparing selected files for import...</source>
+        <translation>正在准备导入所选文件...</translation>
+    </message>
 </context>
 <context>
     <name>CSettingsView</name>
