@@ -285,3 +285,16 @@ TEST(MapFormat, TimedEventTargetSurvivesDeletionOfEarlierObject)
 	ASSERT_FALSE(loadedTown->events.empty());
 	EXPECT_EQ(nameOf(loadedTown->events.back().deletedObjectsInstances), targetName);
 }
+
+// Map with an unknown spell in a box crashed the server once the box was opened, #8582
+TEST(MapFormat, RewardDropsInvalidSpells)
+{
+	Rewardable::Reward reward;
+	reward.spells = {SpellID::NONE, SpellID::FIREBALL, SpellID::PRESET};
+	reward.grantedScrolls = {SpellID::NONE};
+
+	reward.removeInvalidEntries("test");
+
+	EXPECT_EQ(reward.spells, std::vector<SpellID>{SpellID::FIREBALL});
+	EXPECT_TRUE(reward.grantedScrolls.empty());
+}

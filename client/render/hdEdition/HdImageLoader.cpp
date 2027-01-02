@@ -120,6 +120,13 @@ void HdImageLoader::loadFlagData()
 
 	auto flag = scalingFactor == 3 ? "DATA/flags/flag_grey.png" : "DATA/flags/flag_grey_x2.png";
 	flagImg[0] = BitmapHandler::loadBitmap(ImagePath::builtin(flag));
+	if(!flagImg[0])
+	{
+		// incomplete copy of HD Edition data
+		logMod->error("HD Edition flag image %s is missing or invalid, flags will not be drawn in HD", flag);
+		flagData.clear();
+		return;
+	}
 	CSDL_Ext::adjustBrightness(flagImg[0], 2.5f);
 	flagImg[1] = CSDL_Ext::verticalFlip(flagImg[0]);
 }

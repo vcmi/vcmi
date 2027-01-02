@@ -44,7 +44,7 @@ Rewardable::Reward::Reward()
 
 Rewardable::Reward::~Reward() = default;
 
-void Rewardable::Reward::removeInvalidCreatures(const std::string & context)
+void Rewardable::Reward::removeInvalidEntries(const std::string & context)
 {
 	const auto removeInvalid = [&context](std::vector<CStackBasicDescriptor> & stacks, const std::string & field)
 	{
@@ -60,6 +60,17 @@ void Rewardable::Reward::removeInvalidCreatures(const std::string & context)
 
 	removeInvalid(creatures, "creatures");
 	removeInvalid(guards, "guards");
+
+	// e.g. map with an unknown spell, or random spell when none of suitable spells is allowed
+	const auto removeInvalidSpells = [&context](std::vector<SpellID> & list, const std::string & field)
+	{
+		if(std::erase_if(list, [](const SpellID & spell){ return !spell.hasValue(); }) != 0)
+			logMod->error("%s: %s has invalid spell, removed", context, field);
+	};
+
+	removeInvalidSpells(spells, "spells");
+	removeInvalidSpells(grantedScrolls, "scrolls");
+	removeInvalidSpells(takenScrolls, "takenScrolls");
 }
 
 si32 Rewardable::Reward::calculateManaPoints(const CGHeroInstance * hero) const

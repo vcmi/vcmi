@@ -895,8 +895,10 @@ void CPlayerInterface::battleTriggerEffect(const BattleID & battleID, const Batt
 
 	if(bte.effect == BonusType::MANA_DRAIN)
 	{
-		const CGHeroInstance * manaDrainedHero = GAME->interface()->cb->getHero(ObjectInstanceID(bte.additionalInfo));
-		battleInt->windowObject->heroManaPointsChanged(manaDrainedHero);
+		// take hero from the battle - spectator may be unable to see it on the map
+		for(const auto * hero : {battleInt->attackingHeroInstance, battleInt->defendingHeroInstance})
+			if(hero && hero->id == ObjectInstanceID(bte.additionalInfo))
+				battleInt->windowObject->heroManaPointsChanged(hero);
 	}
 }
 void CPlayerInterface::battleStacksAttacked(const BattleID & battleID, const std::vector<BattleStackAttacked> & bsa, bool ranged)
@@ -1129,7 +1131,7 @@ void CPlayerInterface::showBlockingDialog(const std::string &text, const std::ve
 
 		showYesNoDialog(text, [this, questionID](){ cb->selectionMade(1, questionID); }, [this, questionID](){ cb->selectionMade(0, questionID); }, intComps, 0, questionID);
 	}
-	else if (selection)
+	else // selection, or a message of a map script that only has to be acknowledged
 	{
 		std::vector<std::shared_ptr<CSelectableComponent>> intComps;
 		for (auto & component : components)
@@ -1146,8 +1148,11 @@ void CPlayerInterface::showBlockingDialog(const std::string &text, const std::ve
 		if (pom.size() > 1)
 			charperline = 50;
 		ENGINE->windows().createAndPushWindow<CSelWindow>(text, playerID, charperline, intComps, pom, questionID);
-		intComps[0]->clickPressed(ENGINE->getCursorPosition());
-		intComps[0]->clickReleased(ENGINE->getCursorPosition());
+		if (!intComps.empty())
+		{
+			intComps[0]->clickPressed(ENGINE->getCursorPosition());
+			intComps[0]->clickReleased(ENGINE->getCursorPosition());
+		}
 	}
 }
 
@@ -1320,7 +1325,12 @@ void CPlayerInterface::showGarrisonDialog(const CArmedInstance * up, const CGHer
 void CPlayerInterface::requestRealized( PackageApplied *pa )
 {
 	if(pa->packType == CTypeList::getInstance().getTypeID<MoveHero>(nullptr))
-		movementController->onMoveHeroApplied();
+	{
+		if(pa->result)
+			movementController->onMoveHeroApplied();
+		else
+			movementController->requestMovementAbort(); // next request would be rejected as well, and so on forever
+	}
 
 	if(pa->packType == CTypeList::getInstance().getTypeID<QuestionAnswer>(nullptr))
 	{
