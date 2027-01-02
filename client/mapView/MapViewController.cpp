@@ -14,6 +14,7 @@
 #include "MapRendererContext.h"
 #include "MapRendererContextState.h"
 #include "MapViewCache.h"
+#include "../hd2d/Hd2d.h"
 #include "MapViewModel.h"
 
 #include "../CPlayerInterface.h"
@@ -114,6 +115,8 @@ void MapViewController::modifyTileSize(int stepsChange, bool useDeadZone)
 		desiredZoom += Point(1,1);
 
 	Point minimal = model->getSingleTileSizeLowerLimit();
+	if(adventureContext && hd2d::enabled())
+		minimal = Point(12, 12); // In 3D, at smaller tile sizes most of the view would be outside the map
 	Point maximal = model->getSingleTileSizeUpperLimit();
 	Point actualZoom = {
 		std::clamp(desiredZoom.x, minimal.x, maximal.x),

@@ -186,10 +186,12 @@ class MapRendererPath
 	size_t selectImageReachability(bool reachableToday, size_t imageIndex);
 	size_t selectImageCross(bool reachableToday, const int3 & curr);
 	size_t selectImageArrow(bool reachableToday, const int3 & curr, const int3 & prev, const int3 & next);
-	size_t selectImage(IMapRendererContext & context, const int3 & coordinates);
 
 public:
 	MapRendererPath();
+
+	/// Index of the path image for a tile; not below the number of images if the path does not cross the tile
+	size_t selectImage(IMapRendererContext & context, const int3 & coordinates);
 
 	/// Must be called once per frame before any checksum() or renderTile() call
 	void prepareFrame(IMapRendererContext & context);

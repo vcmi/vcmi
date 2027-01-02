@@ -14,6 +14,8 @@
 #include "../gui/CIntObject.h"
 #include "../../lib/FunctionList.h"
 
+namespace hd2d { struct BattleGatherer; }
+
 class CGHeroInstance;
 
 class CAnimation;
@@ -23,6 +25,8 @@ class BattleRenderer;
 /// Hero battle animation
 class BattleHero : public CIntObject
 {
+	friend struct hd2d::BattleGatherer;
+
 	bool defender;
 
 	CFunctionList<void()> phaseFinishedCallback;

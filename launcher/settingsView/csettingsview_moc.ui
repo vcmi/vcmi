@@ -1019,6 +1019,49 @@ Older autosaves are removed when this limit is exceeded. Set the limit to 0 for 
                 </property>
                 <layout class="QGridLayout" name="gridLayoutgroupBoxRendering" columnstretch="0,1" columnminimumwidth="240,0">
                  <item row="0" column="0">
+                  <widget class="QLabel" name="labelGraphics3D">
+                    <property name="buddy">
+                     <cstring>buttonGraphics3D</cstring>
+                    </property>
+                   <property name="text">
+                    <string>3D graphics</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="0" column="1" alignment="Qt::AlignLeft">
+                  <widget class="QToolButton" name="buttonGraphics3D">
+                   <property name="toolTip">
+                    <string>Show the adventure map and battles in 3D.
+
+The game has more options for it in its settings.</string>
+                   </property>
+                   <property name="minimumSize">
+                    <size>
+                     <width>120</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="maximumSize">
+                    <size>
+                     <width>120</width>
+                     <height>16777215</height>
+                    </size>
+                   </property>
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string/>
+                   </property>
+                   <property name="checkable">
+                    <bool>true</bool>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="0">
                   <widget class="QLabel" name="labelRendererType">
                     <property name="buddy">
                      <cstring>comboBoxRendererType</cstring>
@@ -1028,7 +1071,7 @@ Older autosaves are removed when this limit is exceeded. Set the limit to 0 for 
                    </property>
                   </widget>
                  </item>
-                 <item row="0" column="1">
+                 <item row="1" column="1">
                   <layout class="QHBoxLayout" name="horizontalLayoutRendererType" stretch="1,0">
                    <property name="leftMargin">
                     <number>1</number>
@@ -1066,7 +1109,7 @@ Automatic is recommended. Change this only to troubleshoot graphics or performan
                    </item>
                   </layout>
                  </item>
-                 <item row="1" column="0">
+                 <item row="2" column="0">
                   <widget class="QLabel" name="labelFramerateLimit">
                     <property name="buddy">
                      <cstring>spinBoxFramerateLimit</cstring>
@@ -1076,7 +1119,7 @@ Automatic is recommended. Change this only to troubleshoot graphics or performan
                    </property>
                   </widget>
                  </item>
-                 <item row="1" column="1">
+                 <item row="2" column="1">
                   <layout class="QHBoxLayout" name="horizontalLayoutFramerateLimit" stretch="1,0">
                    <item>
                     <widget class="QToolButton" name="buttonVSync">
@@ -1131,7 +1174,7 @@ A lower limit can reduce power usage.</string>
                    </item>
                   </layout>
                  </item>
-                 <item row="2" column="0">
+                 <item row="3" column="0">
                   <widget class="QLabel" name="labelUpscalingFilter">
                     <property name="buddy">
                      <cstring>comboBoxUpscalingFilter</cstring>
@@ -1141,7 +1184,7 @@ A lower limit can reduce power usage.</string>
                    </property>
                   </widget>
                  </item>
-                 <item row="2" column="1">
+                 <item row="3" column="1">
                   <layout class="QHBoxLayout" name="horizontalLayoutUpscalingFilter" stretch="1,0">
                    <property name="leftMargin">
                     <number>1</number>
@@ -1241,7 +1284,7 @@ Lower values produce stronger sharpening. Higher values produce a softer image.<
                    </item>
                   </layout>
                  </item>
-                 <item row="3" column="0">
+                 <item row="4" column="0">
                   <widget class="QLabel" name="labelDownscalingFilter">
                     <property name="buddy">
                      <cstring>comboBoxDownscalingFilter</cstring>
@@ -1251,7 +1294,7 @@ Lower values produce stronger sharpening. Higher values produce a softer image.<
                    </property>
                   </widget>
                  </item>
-                 <item row="3" column="1">
+                 <item row="4" column="1">
                   <layout class="QHBoxLayout" name="horizontalLayoutDownscalingFilter" stretch="1,0">
                    <property name="leftMargin">
                     <number>1</number>

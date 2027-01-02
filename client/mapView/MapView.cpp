@@ -24,6 +24,7 @@
 #include "../adventureMap/AdventureMapInterface.h"
 #include "../GameEngine.h"
 #include "../GameInstance.h"
+#include "../hd2d/Hd2d.h"
 #include "render/CAnimation.h"
 #include "render/Canvas.h"
 #include "render/Colors.h"
@@ -109,6 +110,9 @@ void BasicMapView::render(Canvas & target, bool fullUpdate)
 
 void BasicMapView::renderGpu(bool fullUpdate)
 {
+	if(hd2d::drawMap(*controller->getContext(), *model, pos))
+		return;
+
 	// tick() normally filled the cache; a scroll, zoom or level change since then invalidates it
 	if(!tilesCache->isUpdatedThisFrame())
 		tilesCache->update(controller->getContext());
@@ -137,7 +141,7 @@ void BasicMapView::tick(uint32_t msPassed)
 
 	// Draw the tiles into the cache now, so the GPU can work while the rest of the frame is
 	// prepared - reading the cache straight after writing it stalls until that drawing is done.
-	if(gpuLayerEligible && ENGINE->screenHandler().isGpuRenderingEnabled())
+	if(gpuLayerEligible && ENGINE->screenHandler().isGpuRenderingEnabled() && !hd2d::enabled())
 	{
 		tilesCache->update(controller->getContext());
 #ifndef VCMI_MOBILE
@@ -174,6 +178,13 @@ void MapView::show(Canvas & to)
 {
 	actions->setContext(controller->getContext());
 	BasicMapView::show(to);
+	actions->show(to);
+}
+
+void MapView::showAll(Canvas & to)
+{
+	BasicMapView::showAll(to);
+	actions->showAll(to);
 }
 
 MapView::MapView(const Point & offset, const Point & dimensions)

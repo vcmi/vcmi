@@ -27,6 +27,8 @@
 #include "gui/WindowHandler.h"
 #include "render/Canvas.h"
 #include "lobby/CSavingScreen.h"
+#include "hd2d/Hd2d.h"
+#include "hd2d/HdMenu.h"
 #include "widgets/Buttons.h"
 #include "widgets/Images.h"
 #include "widgets/ObjectLists.h"
@@ -44,6 +46,7 @@ SettingsMainWindow::SettingsMainWindow(BattleInterface * parentBattleUi) : Inter
 	addCallback("quitGame", [this](int) { quitGameButtonCallback(); });
 	addCallback("returnToMainMenu", [this](int) { mainMenuButtonCallback(); });
 	addCallback("closeWindow", [this](int) { backButtonCallback(); });
+	addCallback("hd2d", [](int) { hd2d::menu(); });
 	build(config);
 
 	addUsedEvents(INPUT_MODE_CHANGE);
@@ -62,6 +65,7 @@ SettingsMainWindow::SettingsMainWindow(BattleInterface * parentBattleUi) : Inter
 	std::shared_ptr<CButton> restartButton = widget<CButton>("restartButton");
 	assert(restartButton);
 
+	widget<CButton>("hd2dButton")->block(!hd2d::available());
 	loadButton->block(GAME->server().isGuest());
 	saveButton->block(GAME->server().isGuest() || parentBattleUi);
 	restartButton->block(GAME->server().isGuest());

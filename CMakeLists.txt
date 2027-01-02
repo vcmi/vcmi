@@ -672,6 +672,9 @@ if (ENABLE_CLIENT)
 		message(WARNING "The SDL2 media backend is deprecated, slower and does not support all features. Enable the SDL3 backend with -DENABLE_SDL3=ON (requires SDL3, SDL3_image, SDL3_mixer and SDL3_ttf).")
 	endif()
 	message(STATUS "Media backend: ${VCMI_MEDIA_BACKEND} (SDL3 available: ${SDL3_BACKEND_AVAILABLE})")
+
+	# Uses OpenGL 4.1, OpenGL ES 3.2 or Metal
+	cmake_dependent_option(ENABLE_HD2D "Optional 3D graphics for the adventure map and battles" ON "ENABLE_SDL3" OFF)
 endif()
 
 if(ENABLE_LOBBY)

@@ -13,6 +13,8 @@
 #include "../../lib/battle/BattleHex.h"
 #include "../../lib/Point.h"
 
+namespace hd2d { struct BattleGatherer; }
+
 struct CObstacleInstance;
 class JsonNode;
 class ObstacleChanges;
@@ -27,6 +29,7 @@ class BattleRenderer;
 /// (with exception of moat, which is apparently handled by siege controller)
 class BattleObstacleController
 {
+	friend struct hd2d::BattleGatherer;
 	friend class ClientCommandManager;
 
 	BattleInterface & owner;

@@ -363,6 +363,10 @@ foreach(optional_vcmitest_target IN ITEMS vcmiLua EmptyAI StupidAI MMAI TBB::tbb
 	endif()
 endforeach()
 target_link_libraries(vcmitest PRIVATE ${vcmitest_LIBS})
+if(TARGET hd2d)
+	target_sources(vcmitest PRIVATE hd2d/Hd2dTest.cpp)
+	target_link_libraries(vcmitest PRIVATE hd2d)
+endif()
 
 target_include_directories(vcmitest
 		PUBLIC	${CMAKE_CURRENT_SOURCE_DIR}

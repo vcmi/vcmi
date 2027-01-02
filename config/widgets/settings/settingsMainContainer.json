@@ -9,7 +9,7 @@
 			"name": "background",
 			"type": "texture",
 			"image": "DiBoxBck",
-			"rect": {"w": 600, "h": 480}
+			"rect": {"w": 600, "h": 522}
 		},
 		{
 			"name": "lineTabs",
@@ -89,6 +89,26 @@
 				}
 			],
 			"callback": "activateSettingsTab"
+		},
+
+		{
+			"name": "hd2dButton",
+			"type": "button",
+			"position": {"x": 205, "y": 482},
+			"image": "settingsWindow/button190",
+			"help": "vcmi.settingsMainWindow.hd2d",
+			"callback": "hd2d",
+			"items":
+			[
+				{
+					"name": "hd2dButtonTitle",
+					"type": "label",
+					"font": "medium",
+					"alignment": "center",
+					"color": "yellow",
+					"text": "vcmi.settingsMainWindow.hd2d.hover"
+				}
+			]
 		},
 
 		{

@@ -18,6 +18,7 @@ struct SDL_Texture;
 struct SDL_Window;
 struct SDL_Renderer;
 struct SDL_Surface;
+struct SDL_GLContextState;
 
 enum class EUpscalingFilter
 {
@@ -64,6 +65,30 @@ class ScreenHandler final : public IScreenHandler
 	/// of the next frame, which is where the layer may actually be cleared.
 	std::atomic<uint32_t> layerReleasedMask{0};
 	SDL_Surface * screen = nullptr;
+
+	/// Textures registered by presentTexture(), per layer. The OpenGL texture is not owned, only its SDL wrapper
+	struct PresentedTexture
+	{
+		SDL_Texture * wrapper = nullptr;
+		uint32_t texture = 0;
+		std::shared_ptr<void> surface; ///< macOS, see copyTexture()
+		Point size;
+		Rect target;
+		bool shown = false;
+	};
+	std::array<PresentedTexture, static_cast<size_t>(GpuRenderLayer::COUNT)> presentedTextures;
+
+	SDL_GLContextState * rendererContext = nullptr;
+	SDL_GLContextState * sharedContext = nullptr;
+	bool sharedContextFailed = false;
+	bool usesMetal = false; ///< No context, the OpenGL functions are implemented with Metal. Only on Apple devices
+
+#ifdef VCMI_APPLE
+	/// Copies a texture to that of the SDL renderer, which can't share it. False on failure
+	bool copyTexture(uint32_t texture, PresentedTexture & presented);
+#endif
+	void destroyPresentedTexture(PresentedTexture & presented);
+	void destroyPresentedTextures();
 
 	/// Window size the buffers above were built for. SDL applies window changes
 	/// asynchronously, so it can differ from the window we are actually drawing into.
@@ -163,6 +188,7 @@ public:
 
 	bool isGpuRenderingEnabled() const final;
 	Canvas getLayerCanvas(GpuRenderLayer layer) final;
+	Canvas getCanvasOver(GpuRenderLayer layer) final;
 	void releaseLayer(GpuRenderLayer layer) final;
 	void clearReleasedLayers() final;
 	Canvas createOffscreenCanvas(const Point & size) const final;
@@ -171,6 +197,10 @@ public:
 	void flushRenderCommands() final;
 	void presentFromCanvas(GpuRenderLayer layer, const Canvas & source, const std::vector<PresentedRegion> & regions) final;
 	void clearPresentedCanvas(GpuRenderLayer layer) final;
+	bool enterGl() final;
+	void leaveGl() final;
+	void * glFunction(const char * name) const final;
+	void presentTexture(GpuRenderLayer layer, uint32_t texture, const Point & size, const Rect & target) final;
 	void updateScreenTexture() final;
 	void presentScreenTexture() final;
 

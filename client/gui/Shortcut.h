@@ -30,6 +30,9 @@ enum class EShortcut
 	GLOBAL_OPTIONS,    // 'O' - Open System Options dialog
 	GLOBAL_BACKSPACE,  // Backspace - erase last symbol in text input
 	GLOBAL_MOVE_FOCUS, // Tab - move focus to next text input
+	HD2D_SETTINGS,     // Ctrl+O - settings of the 3D rendering
+	HD2D_PICTURE,      // Ctrl+Shift+O - switch between 3D rendering and original graphics
+	HD2D_SMOKE,        // Ctrl+Shift+F - black, smoke or stars over unexplored terrain
 
 	// Movement hotkeys, usually - for moving through lists with slider
 	MOVE_LEFT,

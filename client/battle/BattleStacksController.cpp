@@ -24,8 +24,10 @@
 #include "../CPlayerInterface.h"
 #include "../GameEngine.h"
 #include "../gui/WindowHandler.h"
+#include "../hd2d/HdBattle.h"
 #include "media/ISoundPlayer.h"
 #include "render/Canvas.h"
+#include "render/CanvasImage.h"
 #include "render/Colors.h"
 #include "render/Graphics.h"
 #include "render/IFont.h"
@@ -330,6 +332,25 @@ void BattleStacksController::showStackAmountBox(Canvas & canvas, const CStack * 
 			boxPosition = owner.fieldController->hexPositionLocal(frontPos).center() + Point(-8, -14);
 	}
 
+	EFonts font = EFonts::FONT_TINY;
+	if(const auto place = hd2d::battlePlace(boxPosition + amountBG->dimensions() / 2)) // Screen position of the box in 3D
+	{
+		const double larger = std::clamp(ENGINE->screenDimensions().y / 500., 1., 2.);
+		auto & large = amountLarge[amountBG];
+		if(!large)
+		{
+			large = ENGINE->renderHandler().createImage(amountBG->dimensions(), CanvasScalingPolicy::AUTO);
+			large->getCanvas().draw(amountBG, Point(0, 0));
+			large->scaleTo(Point(amountBG->width() * larger, amountBG->height() * larger), EScalingAlgorithm::BILINEAR);
+		}
+		amountBG = large;
+		boxPosition = *place - amountBG->dimensions() / 2;
+		if(larger > 1.7)
+			font = EFonts::FONT_MEDIUM;
+		else if(larger > 1.3)
+			font = EFonts::FONT_SMALL;
+	}
+
 	Point textPosition = Point(amountBG->dimensions().x/2 + boxPosition.x, boxPosition.y + amountBG->dimensions().y/2);
 
 	int32_t displayedCount = getDisplayedStackAmount(stack);
@@ -346,7 +367,7 @@ void BattleStacksController::showStackAmountBox(Canvas & canvas, const CStack * 
 		canvas.drawBorder(r, Colors::YELLOW);
 	}
 	canvas.draw(amountBG, boxPosition);
-	canvas.drawText(textPosition, EFonts::FONT_TINY, Colors::WHITE, ETextAlignment::CENTER, TextOperations::formatMetric(displayedCount, 4));
+	canvas.drawText(textPosition, font, Colors::WHITE, ETextAlignment::CENTER, TextOperations::formatMetric(displayedCount, 4));
 }
 
 void BattleStacksController::showStack(Canvas & canvas, const CStack * stack)

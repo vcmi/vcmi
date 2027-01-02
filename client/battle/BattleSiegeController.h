@@ -13,6 +13,8 @@
 #include "../../lib/battle/BattleHex.h"
 #include "../../lib/filesystem/ResourcePath.h"
 
+namespace hd2d { struct BattleGatherer; }
+
 struct CatapultAttack;
 class CCreature;
 class CStack;
@@ -64,6 +66,8 @@ namespace EWallVisual
 
 class BattleSiegeController
 {
+	friend struct hd2d::BattleGatherer;
+
 	BattleInterface & owner;
 
 	/// besieged town

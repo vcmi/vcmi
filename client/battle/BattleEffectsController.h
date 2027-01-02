@@ -15,6 +15,8 @@
 #include "../../lib/filesystem/ResourcePath.h"
 #include "BattleConstants.h"
 
+namespace hd2d { struct BattleGatherer; }
+
 class BattleAction;
 struct BattleTriggerEffect;
 struct BattleAnimationPlayed;
@@ -53,6 +55,8 @@ struct BattleEffect
 /// Controls rendering of effects in battle, e.g. from spells, abilities and various other actions like morale
 class BattleEffectsController
 {
+	friend struct hd2d::BattleGatherer;
+
 	BattleInterface & owner;
 
 	/// list of current effects that are being displayed on screen (spells & creature abilities)
