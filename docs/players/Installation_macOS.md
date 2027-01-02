@@ -1,4 +1,4 @@
-# Installation macOS
+# Installation on macOS
 
 ## Step 1: Download and install VCMI
 
