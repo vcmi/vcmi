@@ -101,10 +101,9 @@ bool WindowNewMap::loadUserSettings()
 	const CRmgTemplate * templ = nullptr;
 
 	const JsonNode & stored = getMapEditorStorage()["newMapWindow"];
-	if(stored["generateRandom"].isBool())
-		ui->randomMapCheck->setChecked(stored["generateRandom"].Bool());
+	ui->randomMapCheck->setChecked(stored["generateRandom"].Bool());
 
-	if(stored["settings"].isStruct())
+	if(!stored["settings"].isNull())
 	{
 		auto node = stored["settings"];
 		node.setModScope(ModScope::scopeMap());

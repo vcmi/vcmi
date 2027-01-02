@@ -42,12 +42,6 @@
 
 static const std::array<std::string, ModFields::COUNT> columnNames = { "name", "enabled", "update", "type", "stars" };
 
-static int columnFromName(const std::string & name)
-{
-	const auto position = std::find(columnNames.begin(), columnNames.end(), name);
-	return position == columnNames.end() ? -1 : static_cast<int>(std::distance(columnNames.begin(), position));
-}
-
 void CModListView::adjustTypeColumnWidth()
 {
 	const int currentWidth = ui->allModsView->columnWidth(ModFields::TYPE);
@@ -118,11 +112,11 @@ void CModListView::setupModsView()
 	int visualIndex = 0;
 	for(const auto & entry : viewSettings["columnOrder"].Vector())
 	{
-		const int column = columnFromName(entry.String());
+		const int column = vstd::find_pos(columnNames, entry.String());
 		header->moveSection(header->visualIndex(column), visualIndex++);
 	}
 
-	const int sortColumn = columnFromName(viewSettings["sortColumn"].String());
+	const int sortColumn = vstd::find_pos(columnNames, viewSettings["sortColumn"].String());
 	ui->allModsView->sortByColumn(sortColumn, viewSettings["sortDescending"].Bool() ? Qt::DescendingOrder : Qt::AscendingOrder);
 
 	ui->allModsView->setUniformRowHeights(true);

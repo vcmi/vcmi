@@ -73,12 +73,8 @@ static QStringList loadRecentlyOpenedFiles()
 {
 	QStringList result;
 	const JsonNode & recentFiles = getMapEditorStorage()["recentFiles"];
-	if(recentFiles.isVector())
-	{
-		for(const auto & entry : recentFiles.Vector())
-			if(entry.isString())
-				result.push_back(normalizeStoredPath(QString::fromStdString(entry.String())));
-	}
+	for(const auto & entry : recentFiles.Vector())
+		result.push_back(normalizeStoredPath(QString::fromStdString(entry.String())));
 	return result;
 }
 
