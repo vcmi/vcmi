@@ -109,6 +109,20 @@ TEST(ScenarioMetadataTest, textUsesPreferredLanguage)
 	EXPECT_EQ(ScenarioMetadata::textToString(text, nullptr), "preferred");
 }
 
+TEST(ScenarioMetadataTest, translationFallsBackToEnglish)
+{
+	// has to precede "english", which would otherwise be selected as the first entry
+	const std::string other = Languages::getPreferredLanguage() == "czech" ? "belarusian" : "czech";
+
+	JsonNode text;
+	text["translations"].Struct();
+	EXPECT_EQ(ScenarioMetadata::getTranslation(text), "");
+
+	text["translations"][other].String() = "other";
+	text["translations"]["english"].String() = "english";
+	EXPECT_EQ(ScenarioMetadata::getTranslation(text), "english");
+}
+
 TEST(ScenarioMetadataTest, textWithoutTranslationsUsesMetaString)
 {
 	JsonNode text;

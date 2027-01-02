@@ -133,7 +133,9 @@ void startGame(const QStringList & args)
 	}
 	qApp->quit();
 #elif defined(VCMI_ANDROID)
-	QT_ACTIVITY.callMethod<void>("onLaunchGameBtnPressed");
+	// separated by newlines, since save names may contain spaces
+	auto jargs = QJNI_OBJECT_CLASS::fromString(args.join('\n'));
+	QT_ACTIVITY_CALL_METHOD(void, "onLaunchGameBtnPressed", "(Ljava/lang/String;)V", jargs.object<jstring>());
 #else
 	startExecutable(pathToQString(VCMIDirs::get().clientPath()), args);
 #endif

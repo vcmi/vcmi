@@ -15,6 +15,8 @@
 #include "modManager/cmodlistview_moc.h"
 
 #include "../lib/CConfigHandler.h"
+#include "../lib/filesystem/Filesystem.h"
+#include "../lib/json/JsonNode.h"
 
 #include <QObject>
 #include <QScroller>
@@ -209,6 +211,16 @@ MainWindow * getMainWindow()
 		if(auto mainWin = qobject_cast<MainWindow*>(w))
 			return mainWin;
 	return nullptr;
+}
+
+std::string getNewestSave()
+{
+	// user config directory is not part of the main filesystem
+	const auto * userConfigs = CResourceHandler::get("config");
+	const auto serverSettings = JsonPath::builtin("config/serverSettings.json");
+	if(!userConfigs->existsResource(serverSettings))
+		return {};
+	return JsonNode(serverSettings, *userConfigs)["lastSaves"]["newest"].String();
 }
 
 void keepScreenOn(bool isEnabled)

@@ -114,7 +114,8 @@ class CServerHandler final : public IServerAPI, public LobbyInfo, public INetwor
 	std::unique_ptr<GameplayReplayer> gameplayReplayer;
 	/// Selected once connected, and started once the server has loaded it
 	std::optional<ScenarioSelection> scenarioToStart;
-	bool reloadModsForScenarioToStart = false;
+	/// True while a map or a saved game from command line is being started
+	bool startingWithoutLobby = false;
 	std::vector<std::string> localPlayerNames;
 	/// Quick save of the running game can be loaded, as reported by the server
 	bool quickSaveAvailable = false;
@@ -266,11 +267,12 @@ public:
 	void sendRestartGame() const override;
 	void sendStartGame(bool allowOnlyAI = false, bool verify = true) const override;
 
-	void startScenarioAfterConnection(const ScenarioSelection & selection, bool reloadMods = false);
+	void startScenarioAfterConnection(const ScenarioSelection & selection);
 	/// Returns file to select in the list after a reload of game library, empty if there is none or it was already taken
 	std::string takeFileToSelectAfterReload();
 	bool validateGameStart(bool allowOnlyAI = false) const;
-	void debugStartTest(std::string filename, bool save = false);
+	/// Starts a map or a saved game directly, skipping main menu and lobby
+	void startWithoutLobby(std::string filename, bool save);
 
 	void startGameplay(std::shared_ptr<CGameState> gameState);
 	void quickLoadGame() const;

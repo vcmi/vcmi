@@ -50,6 +50,23 @@ JsonNode ScenarioMetadata::textToJson(const MetaString & text, const std::map<st
 	return result;
 }
 
+std::string ScenarioMetadata::getTranslation(const JsonNode & text)
+{
+	const auto & translations = text["translations"].Struct();
+	if(translations.empty())
+		return {};
+
+	const std::string preferred = Languages::getPreferredLanguage();
+	if(translations.contains(preferred))
+		return translations.at(preferred).String();
+
+	const std::string english = Languages::getLanguageOptions(Languages::ELanguages::ENGLISH).identifier;
+	if(translations.contains(english))
+		return translations.at(english).String();
+
+	return translations.begin()->second.String();
+}
+
 std::string ScenarioMetadata::textToString(const JsonNode & text, const ITranslator * translator)
 {
 	const auto & translations = text["translations"].Struct();
@@ -69,15 +86,7 @@ std::string ScenarioMetadata::textToString(const JsonNode & text, const ITransla
 		return result.toString(translator);
 	}
 
-	const std::string preferred = Languages::getPreferredLanguage();
-	if(translations.contains(preferred))
-		return translations.at(preferred).String();
-
-	const std::string english = Languages::getLanguageOptions(Languages::ELanguages::ENGLISH).identifier;
-	if(translations.contains(english))
-		return translations.at(english).String();
-
-	return translations.begin()->second.String();
+	return getTranslation(text);
 }
 
 JsonNode ScenarioMetadata::mapToJson(const CMapHeader & header)

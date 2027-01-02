@@ -26,6 +26,11 @@
 
 #include "../../lib/filesystem/Filesystem.h"
 #include "../../lib/GameConstants.h"
+#include "../../lib/gameState/SaveMetadata.h"
+#include "../../lib/json/JsonNode.h"
+#include "../../lib/json/JsonValidator.h"
+#include "../../lib/mapping/ScenarioMetadata.h"
+#include "../../lib/serializer/CLoadFile.h"
 #include "../../lib/VCMIDirs.h"
 #include "../../vcmiqt/MessageBox.h"
 #include "../../vcmiqt/convpathqstring.h"
@@ -67,8 +72,6 @@ StartGameTab::StartGameTab(QWidget * parent)
 	connect(Helper::getMainWindow()->getModView(), &CModListView::importStateChanged, this, &StartGameTab::refreshGameData);
 
 	refreshState();
-
-	ui->buttonGameResume->setVisible(false); // TODO: implement
 
 #ifndef ENABLE_EDITOR
 	ui->buttonGameEditor->hide();
@@ -128,6 +131,7 @@ void StartGameTab::refreshState()
 		refreshMods();
 
 	refreshPresets();
+	refreshResume();
 
 	if (settings["launcher"]["trackClipboardState"].Bool())
 		clipboardDataChanged();
@@ -153,6 +157,7 @@ void StartGameTab::refreshGameData()
 	const bool importing = Helper::getMainWindow()->getModView()->isImportInProgress();
 
 	ui->buttonGameStart->setEnabled(!importing);
+	ui->buttonGameResume->setEnabled(!importing);
 	ui->buttonInstallGame->setVisible(anyDemoDataPresent);
 	ui->buttonInstallGame->setEnabled(!importing);
 	ui->buttonGameDataHelp->setVisible(anyDemoDataPresent);
@@ -323,6 +328,44 @@ void StartGameTab::on_buttonGameStart_clicked()
 {
 	Helper::getMainWindow()->hide();
 	startGame({});
+}
+
+void StartGameTab::refreshResume()
+{
+	resumeSave = Helper::getNewestSave();
+
+	JsonNode metadata;
+	if(const auto saveFile = CResourceHandler::get()->getResourceName(ResourcePath(resumeSave, EResType::SAVEGAME)))
+	{
+		try
+		{
+			// throws for saves from 1.7 (no metadata, reading requires LIBRARY) and for saves from newer versions
+			CLoadFile loader(*saveFile);
+			JsonValidator validator;
+			metadata = SaveMetadata::parse(loader.readChunk(SaveFileFormat::CHUNK_METADATA), resumeSave, validator);
+		}
+		catch(const std::exception & e)
+		{
+			logGlobal->warn("Can not resume from %s: %s", resumeSave, e.what());
+		}
+	}
+
+	// players of hotseat and multiplayer games are assigned in the lobby
+	const bool canResume = metadata["game"]["humanPlayers"].Integer() == 1;
+	ui->buttonGameResume->setVisible(canResume);
+	if(!canResume)
+		return;
+
+	// empty for random maps, since their names are not stored as translations
+	const QString mapName = QString::fromStdString(ScenarioMetadata::getTranslation(metadata["map"]["name"]));
+	const auto day = metadata["game"]["day"].Integer();
+	ui->buttonGameResume->setToolTip(mapName.isEmpty() ? tr("Day %1").arg(day) : tr("%1, day %2").arg(mapName).arg(day));
+}
+
+void StartGameTab::on_buttonGameResume_clicked()
+{
+	Helper::getMainWindow()->hide();
+	startGame({"--resume", QString::fromStdString(resumeSave)});
 }
 
 void StartGameTab::on_buttonUpdateCheck_clicked()
