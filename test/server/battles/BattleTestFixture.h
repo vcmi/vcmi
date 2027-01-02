@@ -49,6 +49,7 @@ public:
 	std::vector<RecordedCast> casts;
 	std::vector<CatapultAttack> catapultAttacks;
 	std::vector<BattleResult> battleResults;
+	int stackActivations = 0;
 
 	void setState(EServerState value) override { state = value; }
 	EServerState getState() const override { return state; }

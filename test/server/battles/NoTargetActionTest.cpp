@@ -23,6 +23,7 @@
 #include "../../../server/CGameHandler.h"
 #include "../../../server/activities/ActivityProcessor.h"
 #include "../../../server/activities/BattleActivities.h"
+#include "../../../server/battles/BattleProcessor.h"
 
 namespace
 {
@@ -164,6 +165,27 @@ INSTANTIATE_TEST_SUITE_P(Creatures, DefendActionTest, ::testing::Values(
 	DefendCase{"angelWithStance", "core:angel",   3, 7}
 ),
 	[](const ::testing::TestParamInfo<DefendCase> & info) { return info.param.name; });
+
+TEST_F(NoTargetActionTest, repeatedActionDoesNotActivateNextStackTwice)
+{
+	startGame();
+	startBattle();
+	beginCombat();
+
+	const auto * active = battle()->battleActiveUnit();
+	ASSERT_NE(active, nullptr);
+	const auto player = battle()->battleGetOwner(active);
+	const auto action = BattleAction::makeDefend(active);
+	ASSERT_TRUE(gameHandler->battles->makePlayerBattleAction(BattleID(0), player, action));
+
+	const auto * next = battle()->battleActiveUnit();
+	ASSERT_NE(next, nullptr);
+	ASSERT_NE(next, active);
+	const int activations = server.stackActivations;
+	EXPECT_FALSE(gameHandler->battles->makePlayerBattleAction(BattleID(0), player, action));
+	EXPECT_EQ(battle()->battleActiveUnit(), next);
+	EXPECT_EQ(server.stackActivations, activations);
+}
 
 TEST_F(NoTargetActionTest, playerCanNotMakeActionsThatOnlyServerMakes)
 {

@@ -319,7 +319,7 @@ public:
 	}
 };
 
-bool BattleActionProcessor::makeBattleActionImpl(const CBattleInfoCallback & battle, const BattleAction & requested)
+bool BattleActionProcessor::makeBattleAction(const CBattleInfoCallback & battle, const BattleAction & requested)
 {
 	logGlobal->trace("Making action: %s", requested.toString());
 	const CStack * stack = battle.battleGetStackByID(requested.stackNumber);
@@ -1111,12 +1111,7 @@ void BattleActionProcessor::addGenericDamageLog(BattleLogMessage& blm, const std
 	blm.lines.push_back(std::move(text));
 }
 
-bool BattleActionProcessor::makeAutomaticBattleAction(const CBattleInfoCallback & battle, const BattleAction & ba)
-{
-	return makeBattleActionImpl(battle, ba);
-}
-
-bool BattleActionProcessor::makePlayerBattleAction(const CBattleInfoCallback & battle, PlayerColor player, const BattleAction &ba)
+bool BattleActionProcessor::canMakePlayerBattleAction(const CBattleInfoCallback & battle, PlayerColor player, const BattleAction & ba) const
 {
 	if (ba.side != BattleSide::ATTACKER && ba.side != BattleSide::DEFENDER && gameHandler->complain("Can not make action - invalid battle side!"))
 		return false;
@@ -1166,7 +1161,7 @@ bool BattleActionProcessor::makePlayerBattleAction(const CBattleInfoCallback & b
 		}
 	}
 
-	return makeBattleActionImpl(battle, ba);
+	return true;
 }
 
 void BattleActionProcessor::runPredefinedReaction(const CBattleInfoCallback & battle, const Bonus & bonus, const battle::Unit * self, const battle::Unit * other)
