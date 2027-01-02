@@ -1,0 +1,38 @@
+{
+	"type" : "object",
+	"$schema" : "http://json-schema.org/draft-04/schema",
+	"additionalProperties" : false,
+	"required" : [ "recentFiles", "mainWindow", "newMapWindow" ],
+	"properties" : {
+		"recentFiles" : {
+			"type" : "array",
+			"items" : { "type" : "string" },
+			"default" : []
+		},
+		"mainWindow" : {
+			"type" : "object",
+			"default" : {},
+			"additionalProperties" : false,
+			"required" : [ "width", "height", "lastDirectory", "objectBrowserList" ],
+			"properties" : {
+				"x" : { "type" : "number" },
+				"y" : { "type" : "number" },
+				"width" : { "type" : "number", "default" : 0 },
+				"height" : { "type" : "number", "default" : 0 },
+				"lastDirectory" : { "type" : "string", "default" : "" },
+				"objectBrowserList" : { "type" : "boolean", "default" : false },
+				"objectBrowserIconSize" : { "type" : "number" }
+			}
+		},
+		"newMapWindow" : {
+			"type" : "object",
+			"default" : {},
+			"additionalProperties" : false,
+			"required" : [ "generateRandom" ],
+			"properties" : {
+				"generateRandom" : { "type" : "boolean", "default" : false },
+				"settings" : { "type" : "object" }
+			}
+		}
+	}
+}

@@ -22,6 +22,12 @@
 #include "../lib/modding/ModManager.h"
 #include "../lib/texts/TextOperations.h"
 
+SettingsStorage & getMapEditorStorage()
+{
+	static SettingsStorage storage;
+	return storage;
+}
+
 EditorStartup::EditorStartup() = default;
 EditorStartup::~EditorStartup() = default;
 
@@ -41,7 +47,10 @@ bool EditorStartup::initFilesystem(bool extractArchives)
 	initializeBaseFilesystem(extractArchives);
 	mods = std::make_unique<ModManager>();
 	library = std::make_unique<GameLibrary>();
+
+	getMapEditorStorage().init("config/mapEditorSettings.json", "vcmi:mapEditorSettings");
 	library->initializeFilesystem(mods->createSnapshot());
+
 
 	logConfig->configure();
 	logGlobal->debug("settings = %s", settings.toJsonNode().toString());

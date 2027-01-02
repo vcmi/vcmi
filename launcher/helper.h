@@ -13,9 +13,12 @@
 
 class QObject;
 class MainWindow;
+class SettingsStorage;
 
 namespace Helper
 {
+	/// Launcher-specific UI state.
+	SettingsStorage & getLauncherStorage();
 	void loadSettings();
 	void reLoadSettings();
 	void enableScrollBySwiping(QObject * scrollTarget);
