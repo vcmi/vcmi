@@ -44,7 +44,7 @@ void CGPandoraBox::init()
 void CGPandoraBox::initObj(IGameRandomizer & gameRandomizer)
 {
 	for(auto & visitInfo : configuration.info)
-		visitInfo.reward.removeInvalidCreatures(describeArmy());
+		visitInfo.reward.removeInvalidEntries(describeArmy());
 
 	init();
 	
