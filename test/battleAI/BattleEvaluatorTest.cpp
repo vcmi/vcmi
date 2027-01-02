@@ -421,7 +421,7 @@ TEST_F(BattleEvaluatorSpellTest, PrefersCheaperSpellForAnEquivalentFinishingKill
 	EXPECT_EQ(action->spell, SpellID(SpellID::FIREBALL));
 }
 
-/// Attacker of a town whose catapult is already gone
+/// Tests whether attackers of a town without a catapult breach its walls with a spell
 class BattleEvaluatorSiegeTest : public BattleEvaluatorSpellTest
 {
 public:
@@ -516,4 +516,83 @@ TEST_F(BattleEvaluatorTeleportTest, DoesNotSendWeakAllyToStrongEnemy)
 	EXPECT_NE(decide(caster).actionType, BattleActionID::UNIT_SPELL);
 }
 
+/// Tests whether defenders of a town with a working tower stay inside the walls
+class BattleEvaluatorTownDefenderTest : public BattleEvaluatorTest
+{
+public:
+	CStack * tower = nullptr;
+
+	void SetUp() override
+	{
+		BattleTestFixture::SetUp();
+		startGame();
+		startSiege();
+		battle()->stacks.clear();
+		tower = addStack(BattleSide::DEFENDER, creatureByName("core:arrowTower"), BattleHex(BattleHex::CASTLE_CENTRAL_TOWER), 1);
+		// catapult is neither a shooter nor a melee threat
+		addStack(BattleSide::ATTACKER, creatureByName("core:catapult"), BattleHex(1, 7), 1);
+	}
+
+	bool holdsWalls(const CStack * stack)
+	{
+		evaluateAsDefender();
+		BattleEvaluator evaluator(gameHandler, callback, hypotheticalBattle, damageCache, stack,
+			defenderSideHero->getOwner(), BattleID(0), BattleSide::DEFENDER, 1.0f, BattleAISettings());
+		return evaluator.shouldHoldWalls(stack);
+	}
+};
+
+TEST_F(BattleEvaluatorTownDefenderTest, LeavesWallsWhenOutshotByEnemyWithoutMelee)
+{
+	auto * ours = addStack(BattleSide::DEFENDER, creatureByName("core:ironGolem"), BattleHex(14, 5), 45);
+	addStack(BattleSide::ATTACKER, creatureByName("core:masterGremlin"), BattleHex(2, 5), 260);
+	EXPECT_FALSE(holdsWalls(ours));
+}
+
+TEST_F(BattleEvaluatorTownDefenderTest, LeavesWallsWhenEnemyShooterIsBlocked)
+{
+	auto * ours = addStack(BattleSide::DEFENDER, creatureByName("core:ironGolem"), BattleHex(14, 5), 45);
+	// a shooter, since a melee unit outside the walls would be a reason to leave on its own
+	addStack(BattleSide::DEFENDER, creatureByName("core:archer"), BattleHex(3, 5), 1);
+	addStack(BattleSide::ATTACKER, creatureByName("core:masterGremlin"), BattleHex(2, 5), 260);
+	EXPECT_FALSE(holdsWalls(ours));
+}
+
+TEST_F(BattleEvaluatorTownDefenderTest, HoldsWallsAgainstStrongMelee)
+{
+	auto * ours = addStack(BattleSide::DEFENDER, creatureByName("core:ironGolem"), BattleHex(14, 5), 45);
+	addStack(BattleSide::ATTACKER, creatureByName("core:masterGremlin"), BattleHex(2, 5), 260);
+	addStack(BattleSide::ATTACKER, creatureByName("core:ironGolem"), BattleHex(2, 8), 45);
+	EXPECT_TRUE(holdsWalls(ours));
+}
+
+TEST_F(BattleEvaluatorTownDefenderTest, LeavesWallsOnceTowersAreOutOfShots)
+{
+	auto * ours = addStack(BattleSide::DEFENDER, creatureByName("core:dwarf"), BattleHex(14, 5), 6);
+	addStack(BattleSide::ATTACKER, creatureByName("core:pikeman"), BattleHex(2, 5), 300);
+	EXPECT_TRUE(holdsWalls(ours));
+
+	tower->shots.use(tower->shots.available());
+	EXPECT_FALSE(holdsWalls(ours));
+}
+
+TEST_F(BattleEvaluatorTownDefenderTest, LeavesWallsToSupportUnitsOutside)
+{
+	auto * inside = addStack(BattleSide::DEFENDER, creatureByName("core:ironGolem"), BattleHex(14, 5), 25);
+	addStack(BattleSide::ATTACKER, creatureByName("core:masterGremlin"), BattleHex(1, 2), 260);
+	addStack(BattleSide::ATTACKER, creatureByName("core:ironGolem"), BattleHex(1, 8), 20);
+	EXPECT_TRUE(holdsWalls(inside));
+
+	auto * outside = addStack(BattleSide::DEFENDER, creatureByName("core:ironGolem"), BattleHex(5, 5), 10);
+	EXPECT_FALSE(holdsWalls(inside));
+	EXPECT_FALSE(holdsWalls(outside));
+}
+
+TEST_F(BattleEvaluatorTownDefenderTest, HoldsWallsWhenEnemyCannotShoot)
+{
+	auto * ours = addStack(BattleSide::DEFENDER, creatureByName("core:ironGolem"), BattleHex(14, 5), 45);
+	addStack(BattleSide::DEFENDER, creatureByName("core:archer"), BattleHex(14, 8), 20);
+	addStack(BattleSide::ATTACKER, creatureByName("core:pikeman"), BattleHex(2, 5), 10);
+	EXPECT_TRUE(holdsWalls(ours));
+}
 }

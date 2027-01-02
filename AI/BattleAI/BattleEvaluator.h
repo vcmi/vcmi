@@ -58,6 +58,10 @@ public:
 		const BattleHexArray & finalDestinationHexes);
 	std::vector<BattleHex> getBrokenWallMoatHexes() const;
 	bool hasWorkingTowers() const;
+	/// Value of damage that units and towers of the side can deal by shooting in one round
+	float getShootingValue(BattleSide shootingSide) const;
+	/// Whether the unit is a town defender that should not leave the walls
+	bool shouldHoldWalls(const battle::Unit * stack) const;
 	/// Whether town walls or gate already have a passage for attacking units
 	static bool wallsBreached(const CBattleInfoCallback & battle);
 	/// Value of the first damage to unbreached walls, as share of enemy army that our walking units could reach
