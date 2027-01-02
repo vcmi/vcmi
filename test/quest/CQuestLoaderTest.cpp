@@ -19,6 +19,7 @@
 #include "../../lib/mapObjects/MiscObjects.h"
 #include "../../lib/mapObjects/army/CStackBasicDescriptor.h"
 #include "../../lib/mapping/MapDifficulty.h"
+#include "../../lib/modding/ModScope.h"
 #include "../../lib/rewardable/Configuration.h"
 #include "../../lib/rewardable/Limiter.h"
 #include "../../lib/serializer/JsonSerializer.h"
@@ -180,6 +181,7 @@ TEST(QuestKind, classifiedByLimiterShape)
 	EXPECT_EQ(classify([](Quest & q){ q.mission.destroyedObjects.emplace_back(0); q.heroNameTextID = "Bob"; }),     EQuestMission::KILL_HERO);
 	EXPECT_EQ(classify([](Quest & q){ q.mission.destroyedObjects.emplace_back(0); q.stackToKill = CreatureID(0); }), EQuestMission::KILL_CREATURE);
 	EXPECT_EQ(classify([](Quest & q){ q.mission.artifacts.push_back(ArtifactID(0)); }),                       EQuestMission::ARTIFACT);
+	EXPECT_EQ(classify([](Quest & q){ q.mission.scrolls.push_back(SpellID(0)); }),                            EQuestMission::ARTIFACT);
 	EXPECT_EQ(classify([](Quest & q){ q.mission.creatures.emplace_back(CreatureID(0), 1); }),                 EQuestMission::ARMY);
 	EXPECT_EQ(classify([](Quest & q){ q.mission.resources[GameResID::GOLD] = 1000; }),                        EQuestMission::RESOURCES);
 	EXPECT_EQ(classify([](Quest & q){ q.mission.heroes.push_back(HeroTypeID(0)); }),                          EQuestMission::HERO);
@@ -236,6 +238,24 @@ TEST(QuestLimiterJsonTest, AllowedDifficultiesRoundTrips)
 	dst.serializeJson(deser);
 
 	EXPECT_EQ(dst.allowedDifficulties, src.allowedDifficulties);
+}
+
+TEST(QuestLimiterJsonTest, ScrollsRoundTrip)
+{
+	Rewardable::Limiter src;
+	src.scrolls = { SpellID(SpellID::MAGIC_ARROW) };
+
+	JsonNode node;
+	JsonSerializer ser(nullptr, node);
+	src.serializeJson(ser);
+	node.setModScope(ModScope::scopeMap());
+
+	Rewardable::Limiter dst;
+	InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+	JsonDeserializer deser(nullptr, resolver, node);
+	dst.serializeJson(deser);
+
+	EXPECT_EQ(dst.scrolls, src.scrolls);
 }
 
 // Limiters written without primary skills, e.g. empty quests of old maps, require no primary skills

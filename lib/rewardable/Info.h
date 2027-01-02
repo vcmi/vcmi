@@ -45,6 +45,10 @@ class DLL_LINKAGE Info : public IObjectInfo
 	Rewardable::LimitersList configureSublimiters(Rewardable::Configuration & object, IGameRandomizer & gameRandomizer, IGameInfoCallback * cb, const JsonNode & source) const;
 
 	void configureReward(Rewardable::Configuration & object, IGameRandomizer & gameRandomizer, IGameInfoCallback * cb, Rewardable::Reward & info, const JsonNode & source, const TextIdentifier & textIdentifier) const;
+	/// Applies presence of upgraded stack from map file to guards that have a chance to be upgraded
+	JsonNode configureGuards(const Rewardable::Configuration & object, const JsonNode & guards) const;
+	/// Replaces random artifacts with fixed ones from map file
+	JsonNode configureArtifacts(const Rewardable::Configuration & object, const JsonNode & artifacts) const;
 	void configureResetInfo(Rewardable::Configuration & object, IGameRandomizer & gameRandomizer, Rewardable::ResetInfo & info, const JsonNode & source) const;
 public:
 	const JsonNode & getParameters() const;

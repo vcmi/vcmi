@@ -736,7 +736,11 @@ void AIGateway::showBlockingDialog(const std::string & text, const std::vector<C
 					bool dangerUnknown = danger == 0;
 					bool dangerTooHigh = ratio * nullkiller->settings->getSafeAttackRatio() > 1;
 
-					answer = !dangerUnknown && !dangerTooHigh;
+					// unguarded artifact has no danger to evaluate, its price is checked in shouldVisit
+					const auto * artifact = dynamic_cast<const CGArtifact *>(topObj);
+					bool offeredForPrice = artifact && !artifact->getPickupPrice().empty();
+
+					answer = offeredForPrice || (!dangerUnknown && !dangerTooHigh);
 				}
 			}
 

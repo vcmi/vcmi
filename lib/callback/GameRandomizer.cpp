@@ -113,47 +113,68 @@ bool GameRandomizer::rollCombatAbility(ObjectInstanceID actor, int percentageCha
 	return combatAbilitySeed.at(actor).roll(percentageChance, 100, biasValue);
 }
 
-CreatureID GameRandomizer::rollCreature()
+std::vector<const CCreature *> GameRandomizer::getRandomizableCreatures(std::optional<int> tier) const
 {
-	std::vector<CreatureID> allowed;
+	std::vector<const CCreature *> allowed;
 	const auto knownMonsters = LIBRARY->objtypeh->knownSubObjects(Obj::MONSTER);
 	for(const auto & creatureID : LIBRARY->creh->getDefaultAllowed())
 	{
 		const auto * creaturePtr = creatureID.toCreature();
 		if(creaturePtr->excludeFromRandomization)
 			continue;
+
 		if(!knownMonsters.contains(creatureID.getNum()))
 			continue;
-		allowed.push_back(creaturePtr->getId());
+
+		if(!tier || creaturePtr->getLevel() == *tier)
+			allowed.push_back(creaturePtr);
 	}
 
 	if(allowed.empty())
 		throw std::runtime_error("Cannot pick a random creature!");
 
-	return *RandomGeneratorUtil::nextItem(allowed, getDefault());
+	return allowed;
+}
+
+CreatureID GameRandomizer::rollCreature()
+{
+	const auto allowed = getRandomizableCreatures(std::nullopt);
+	return (*RandomGeneratorUtil::nextItem(allowed, getDefault()))->getId();
 }
 
 CreatureID GameRandomizer::rollCreature(int tier)
 {
-	std::vector<CreatureID> allowed;
-	const auto knownMonsters = LIBRARY->objtypeh->knownSubObjects(Obj::MONSTER);
-	for(const auto & creatureID : LIBRARY->creh->getDefaultAllowed())
+	const auto allowed = getRandomizableCreatures(tier);
+	return (*RandomGeneratorUtil::nextItem(allowed, getDefault()))->getId();
+}
+
+CreatureID GameRandomizer::rollCreatureForAIValue(std::optional<int> tier, int64_t totalAIValue, bool preferUsualSize)
+{
+	const int64_t maxAmount = gameInfo.getSettings().getInteger(EGameSettings::CREATURES_WEEKLY_GROWTH_CAP);
+	const auto allowed = getRandomizableCreatures(tier);
+
+	std::vector<const CCreature *> suitable;
+	std::vector<const CCreature *> usualSize;
+	for(const auto * creature : allowed)
 	{
-		const auto * creaturePtr = creatureID.toCreature();
-		if(creaturePtr->excludeFromRandomization)
+		const int64_t amount = totalAIValue / std::max(1, creature->getAIValue());
+		if(amount < 1 || amount > maxAmount)
 			continue;
 
-		if (!knownMonsters.contains(creatureID.getNum()))
-			continue;
-
-		if(creaturePtr->getLevel() == tier)
-			allowed.push_back(creaturePtr->getId());
+		suitable.push_back(creature);
+		if(amount >= (creature->getAdvMapAmountMin() + creature->getAdvMapAmountMax()) / 2)
+			usualSize.push_back(creature);
 	}
 
-	if(allowed.empty())
-		throw std::runtime_error("Cannot pick a random creature!");
+	if(preferUsualSize && !usualSize.empty())
+		return (*RandomGeneratorUtil::nextItem(usualSize, getDefault()))->getId();
 
-	return *RandomGeneratorUtil::nextItem(allowed, getDefault());
+	if(!suitable.empty())
+		return (*RandomGeneratorUtil::nextItem(suitable, getDefault()))->getId();
+
+	// value is not enough even for the weakest creature, or too high even for the strongest one
+	const auto [weakest, strongest] = std::ranges::minmax_element(allowed, {}, &CCreature::getAIValue);
+	return totalAIValue < (*weakest)->getAIValue() ? (*weakest)->getId() : (*strongest)->getId();
 }
 
 ArtifactID GameRandomizer::rollArtifact()
@@ -232,17 +253,32 @@ ArtifactID GameRandomizer::rollArtifact(std::set<ArtifactID> potentialPicks)
 	return artID;
 }
 
-std::vector<ArtifactID> GameRandomizer::rollMarketArtifactSet()
+void GameRandomizer::markArtifactUsed(const ArtifactID & artifact)
 {
-	return {
-		rollArtifact(EArtifactClass::ART_TREASURE),
-		rollArtifact(EArtifactClass::ART_TREASURE),
-		rollArtifact(EArtifactClass::ART_TREASURE),
-		rollArtifact(EArtifactClass::ART_MINOR),
-		rollArtifact(EArtifactClass::ART_MINOR),
-		rollArtifact(EArtifactClass::ART_MINOR),
-		rollArtifact(EArtifactClass::ART_MAJOR)
+	if(artifact.hasValue())
+		vstd::amax(allocatedArtifacts[artifact], 1);
+}
+
+std::vector<ArtifactID> GameRandomizer::rollMarketArtifactSet(const std::vector<ArtifactID> & fixed)
+{
+	static constexpr std::array slotClasses = {
+		EArtifactClass::ART_TREASURE,
+		EArtifactClass::ART_TREASURE,
+		EArtifactClass::ART_TREASURE,
+		EArtifactClass::ART_MINOR,
+		EArtifactClass::ART_MINOR,
+		EArtifactClass::ART_MINOR,
+		EArtifactClass::ART_MAJOR
 	};
+
+	std::vector<ArtifactID> result = fixed;
+	result.resize(slotClasses.size(), ArtifactID::NONE);
+
+	for(size_t i = 0; i < slotClasses.size(); ++i)
+		if(!result[i].hasValue())
+			result[i] = rollArtifact(slotClasses[i]);
+
+	return result;
 }
 
 vstd::RNG & GameRandomizer::getDefault()

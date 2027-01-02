@@ -58,6 +58,9 @@ public:
 	virtual void newTurn(IGameEventCallback & gameEvents, IGameRandomizer & gameRandomizer) const;
 	virtual void initObj(IGameRandomizer & gameRandomizer); //synchr
 	virtual void pickRandomObject(IGameRandomizer & gameRandomizer);
+	/// Marks artifacts that this object is guaranteed to contain as used. Called for all objects before any random roll
+	/// As in H3, artifacts of monsters, heroes, Pandora's Boxes, events, and Seer Huts are not marked
+	virtual void markFixedArtifacts(IGameRandomizer & gameRandomizer) const;
 	virtual void setProperty(ObjProperty what, ObjPropertyID identifier);//synchr
 
 	//Called when activities created DURING HERO VISIT are resolved

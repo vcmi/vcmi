@@ -419,6 +419,14 @@ TinyH3MBuilder & TinyH3MBuilder::monster(const int3 & pos, CreatureID creature, 
 	return *this;
 }
 
+TinyH3MBuilder & TinyH3MBuilder::monsterGuardedValue(int32_t value)
+{
+	auto & spec = lastObject();
+	assert(spec.id == Obj::MONSTER);
+	spec.monsterGuardedValue = value;
+	return *this;
+}
+
 TinyH3MBuilder & TinyH3MBuilder::resource(const int3 & pos, GameResID resource, uint32_t amount)
 {
 	ObjectSpec spec;
@@ -454,6 +462,14 @@ TinyH3MBuilder & TinyH3MBuilder::event(const int3 & pos)
 	return *this;
 }
 
+TinyH3MBuilder & TinyH3MBuilder::presentOnDifficulties(uint32_t mask)
+{
+	auto & spec = lastObject();
+	assert(spec.id == Obj::EVENT || spec.id == Obj::PANDORAS_BOX);
+	spec.difficultyMask = mask;
+	return *this;
+}
+
 TinyH3MBuilder & TinyH3MBuilder::terrainOverlay(const int3 & pos, MapObjectID id)
 {
 	ObjectSpec spec;
@@ -478,6 +494,26 @@ TinyH3MBuilder & TinyH3MBuilder::artifact(const int3 & pos, ArtifactID artifact)
 	spec.position      = pos;
 	spec.templateIndex = registerTemplate(spec.id, spec.subid);
 	registerObject(std::move(spec));
+	return *this;
+}
+
+TinyH3MBuilder & TinyH3MBuilder::randomArtifact(const int3 & pos, MapObjectID kind)
+{
+	ObjectSpec spec;
+	spec.id            = kind;
+	spec.subid         = MapObjectSubID(0);
+	spec.position      = pos;
+	spec.templateIndex = registerTemplate(spec.id, spec.subid);
+	registerObject(std::move(spec));
+	return *this;
+}
+
+TinyH3MBuilder & TinyH3MBuilder::artifactPickup(uint32_t mode, uint8_t flags)
+{
+	auto & spec = lastObject();
+	assert(spec.id == Obj::ARTIFACT);
+	spec.artifactPickupMode = mode;
+	spec.artifactPickupFlags = flags;
 	return *this;
 }
 
@@ -655,11 +691,12 @@ ObjectHandle TinyH3MBuilder::lastHandle() const
 	return ObjectHandle{objects.back().wireIdentifier};
 }
 
-Quest TinyH3MBuilder::missionArtifacts(std::vector<ArtifactID> artifacts)
+Quest TinyH3MBuilder::missionArtifacts(std::vector<ArtifactID> artifacts, std::vector<SpellID> scrolls)
 {
 	Quest q;
 	q.kind = EQuestMission::ARTIFACT;
 	q.artifacts = std::move(artifacts);
+	q.scrolls = std::move(scrolls);
 	return q;
 }
 
@@ -814,8 +851,8 @@ uint32_t TinyH3MBuilder::registerTemplate(MapObjectID id, MapObjectSubID subid)
 
 std::vector<uint8_t> TinyH3MBuilder::build()
 {
-	if(format == EMapFormat::HOTA && hotaFormatVersion > 5)
-		throw std::runtime_error("TinyH3MBuilder: only HotA sub-format versions 0..5 are implemented");
+	if(format == EMapFormat::HOTA && hotaFormatVersion > 6)
+		throw std::runtime_error("TinyH3MBuilder: only HotA sub-format versions 0..6 are implemented");
 
 	TinyH3MWriter w;
 	auto features = featuresFor(format, hotaFormatVersion);
@@ -1224,6 +1261,19 @@ void TinyH3MBuilder::writeObjects(TinyH3MWriter & w) const
 				w.writeBool(false);                                    // neverFlees
 				w.writeBool(false);                                    // notGrowingTeam
 				w.skipZero(2);
+				if(features.levelHOTA3)
+				{
+					w.writeInt32(-1);                                  // aggression
+					w.writeBool(false);                                // joinOnlyForMoney
+					w.writeInt32(100);                                 // joiningPercentage
+					w.writeInt32(-1);                                  // upgradedStackPresence
+					w.writeInt32(-1);                                  // stacksCount
+				}
+				if(features.levelHOTA5)
+				{
+					w.writeBool(obj.monsterGuardedValue.has_value());
+					w.writeInt32(obj.monsterGuardedValue.value_or(-1)); // garbage unless flag is set
+				}
 				break;
 
 			case Obj::RESOURCE:
@@ -1287,7 +1337,7 @@ void TinyH3MBuilder::writeObjects(TinyH3MWriter & w) const
 					w.writeInt32(0);                                   // movement amount
 				}
 				if(features.levelHOTA6)
-					w.writeInt32(31);                                  // allowed difficulties; reader rejects 0
+					w.writeUInt32(obj.difficultyMask);
 				if(features.levelHOTA9)
 					w.writeBool(false);                                // does not use the event system
 				break;
@@ -1299,6 +1349,11 @@ void TinyH3MBuilder::writeObjects(TinyH3MWriter & w) const
 			case Obj::RANDOM_MAJOR_ART:
 			case Obj::RANDOM_RELIC_ART:
 				w.writeBool(false);                                    // hasMessage
+				if(features.levelHOTA5)
+				{
+					w.writeUInt32(obj.artifactPickupMode);
+					w.writeUInt8(obj.artifactPickupFlags);
+				}
 				break;
 
 			case Obj::HERO:
@@ -1549,6 +1604,8 @@ void TinyH3MBuilder::writeQuestBody(TinyH3MWriter & w, const Quest & quest) cons
 		|| quest.kind == EQuestMission::HOTA_SCRIPTED;
 	w.writeInt8(static_cast<int8_t>(isHotaMission ? EQuestMission::HOTA_MULTI_PLACEHOLDER : quest.kind));
 
+	const auto features = featuresFor(format, hotaFormatVersion);
+
 	switch(quest.kind)
 	{
 		case EQuestMission::PRIMARY_SKILL:
@@ -1561,10 +1618,19 @@ void TinyH3MBuilder::writeQuestBody(TinyH3MWriter & w, const Quest & quest) cons
 			break;
 
 		case EQuestMission::ARTIFACT:
-			w.writeUInt8(static_cast<uint8_t>(quest.artifacts.size()));
+			assert((features.levelHOTA5 || quest.scrolls.empty()) && "older formats can't store required scrolls");
+			w.writeUInt8(static_cast<uint8_t>(quest.artifacts.size() + quest.scrolls.size()));
 			for(ArtifactID art : quest.artifacts)
+			{
 				w.writeArtifact(art);          // 1 byte ROE, 2 bytes AB+
-			// HOTA5+ trailing scroll spell not emitted (builder is non-HOTA).
+				if(features.levelHOTA5)
+					w.writeUInt16(0);          // spell of a scroll, unused for other artifacts
+			}
+			for(SpellID spell : quest.scrolls)
+			{
+				w.writeArtifact(ArtifactID::SPELL_SCROLL);
+				w.writeUInt16(static_cast<uint16_t>(spell.getNum()));
+			}
 			break;
 
 		case EQuestMission::ARMY:

@@ -44,9 +44,12 @@ public:
 	using CGMarket::CGMarket;
 
 	std::vector<ArtifactID> artifacts; //available artifacts
+	/// Stock on the first day, set by the map. Missing and NONE entries are random. Not stored in saves
+	std::vector<ArtifactID> startingArtifacts;
 
 	void onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const override;
 	void newTurn(IGameEventCallback & gameEvents, IGameRandomizer & gameRandomizer) const override; //reset artifacts for black market every month
+	void markFixedArtifacts(IGameRandomizer & gameRandomizer) const override;
 	std::vector<TradeItemBuy> availableItemsIds(EMarketMode mode) const override;
 	MetaString getPopupText(PlayerColor player) const override;
 	std::vector<Component> getPopupComponents(PlayerColor player) const override;
@@ -56,6 +59,9 @@ public:
 		h & static_cast<CGMarket&>(*this);
 		h & artifacts;
 	}
+
+protected:
+	void serializeJsonOptions(JsonSerializeFormat & handler) override;
 };
 
 class DLL_LINKAGE CGUniversity : public CGMarket
@@ -66,6 +72,8 @@ public:
 	std::string getSpeechTranslated() const;
 
 	std::vector<TradeItemBuy> skills; //available skills
+	/// If not empty, skills set by the map from which the offer is rolled on start of the game. Not stored in saves
+	std::set<SecondarySkill> possibleSkills;
 
 	std::vector<TradeItemBuy> availableItemsIds(EMarketMode mode) const override;
 	void onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const override; //open window
@@ -77,4 +85,7 @@ public:
 		h & static_cast<CGMarket&>(*this);
 		h & skills;
 	}
+
+protected:
+	void serializeJsonOptions(JsonSerializeFormat & handler) override;
 };

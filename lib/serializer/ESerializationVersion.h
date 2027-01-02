@@ -92,13 +92,14 @@ enum class ESerializationVersion : int32_t
 	TURN_START_PENDING, // turn order stores players whose turn-start events have not run yet
 	MAP_GEN_TEMPLATE_PACK, // CMapGenOptions selected template pack id
 	SPELL_CAST_SUPPORTING_CASTERS, // BattleSpellCast lists units that play cast animation along with the caster
+	HOTA_MAP_FORMAT_EXTENSIONS_3, // ban on hero recruitment for a player and pickup conditions of artifacts
 
 	RELEASE_170 = HOTA_MAP_STACK_COUNT,
 	RELEASE_174 = CUSTOM_GARRISON_TITLE,
 
 	MINIMAL = RELEASE_170,
 	MINIMAL_LOBBY = SCENARIO_LIST_STATUS, // client and server of lobby reject each other below this version
-	CURRENT = SPELL_CAST_SUPPORTING_CASTERS,
+	CURRENT = HOTA_MAP_FORMAT_EXTENSIONS_3,
 };
 
 static_assert(ESerializationVersion::MINIMAL <= ESerializationVersion::CURRENT, "Invalid serialization version definition!");

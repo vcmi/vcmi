@@ -253,33 +253,55 @@ TQuantity CGCreature::getJoiningAmount() const
 	return std::max(static_cast<int64_t>(1), static_cast<int64_t>(getStackCount(SlotID(0))) * getEffectiveJoiningPercentage() / 100);
 }
 
+int64_t CGCreature::getGuardStrength(int64_t guardedValue, int monsterStrength)
+{
+	// formula from http://forum.vcmi.eu/viewtopic.php?p=12426#12426
+	static constexpr std::array<int, 5> value1{2500, 1500, 1000, 500, 0};
+	static constexpr std::array<int, 5> value2{7500, 7500, 7500, 5000, 5000};
+	static constexpr std::array<float, 5> multiplier1{0.5, 0.75, 1.0, 1.5, 1.5};
+	static constexpr std::array<float, 5> multiplier2{0.5, 0.75, 1.0, 1.0, 1.5};
+
+	const auto strength1 = static_cast<int64_t>(std::max(0.f, (guardedValue - value1.at(monsterStrength)) * multiplier1.at(monsterStrength)));
+	const auto strength2 = static_cast<int64_t>(std::max(0.f, (guardedValue - value2.at(monsterStrength)) * multiplier2.at(monsterStrength)));
+
+	return strength1 + strength2;
+}
+
 void CGCreature::pickRandomObject(IGameRandomizer & gameRandomizer)
 {
+	const auto rollCreature = [&](std::optional<int> tier)
+	{
+		if(targetAIValue > 0)
+			return gameRandomizer.rollCreatureForAIValue(tier, targetAIValue, true);
+
+		return tier ? gameRandomizer.rollCreature(*tier) : gameRandomizer.rollCreature();
+	};
+
 	switch(ID.toEnum())
 	{
 		case MapObjectID::RANDOM_MONSTER:
-			subID = gameRandomizer.rollCreature();
+			subID = rollCreature(std::nullopt);
 			break;
 		case MapObjectID::RANDOM_MONSTER_L1:
-			subID = gameRandomizer.rollCreature(1);
+			subID = rollCreature(1);
 			break;
 		case MapObjectID::RANDOM_MONSTER_L2:
-			subID = gameRandomizer.rollCreature(2);
+			subID = rollCreature(2);
 			break;
 		case MapObjectID::RANDOM_MONSTER_L3:
-			subID = gameRandomizer.rollCreature(3);
+			subID = rollCreature(3);
 			break;
 		case MapObjectID::RANDOM_MONSTER_L4:
-			subID = gameRandomizer.rollCreature(4);
+			subID = rollCreature(4);
 			break;
 		case MapObjectID::RANDOM_MONSTER_L5:
-			subID = gameRandomizer.rollCreature(5);
+			subID = rollCreature(5);
 			break;
 		case MapObjectID::RANDOM_MONSTER_L6:
-			subID = gameRandomizer.rollCreature(6);
+			subID = rollCreature(6);
 			break;
 		case MapObjectID::RANDOM_MONSTER_L7:
-			subID = gameRandomizer.rollCreature(7);
+			subID = rollCreature(7);
 			break;
 	}
 
@@ -322,6 +344,12 @@ void CGCreature::initObj(IGameRandomizer & gameRandomizer)
 
 	stacks[SlotID(0)]->setType(getCreature());
 	const Creature * c = getCreature();
+	if(targetAIValue > 0)
+	{
+		const auto maxAmount = std::max<int64_t>(1, cb->getSettings().getInteger(EGameSettings::CREATURES_WEEKLY_GROWTH_CAP));
+		stacks[SlotID(0)]->setCount(std::clamp<int64_t>(targetAIValue / std::max(1, c->getAIValue()), 1, maxAmount));
+	}
+
 	if(stacks[SlotID(0)]->getCount() == 0)
 	{
 		stacks[SlotID(0)]->setCount(gameRandomizer.getDefault().nextInt(c->getAdvMapAmountMin(), c->getAdvMapAmountMax()));
@@ -832,6 +860,7 @@ void CGCreature::serializeJsonOptions(JsonSerializeFormat & handler)
 	handler.serializeBool("joinOnlyForMoney", joinOnlyForMoney, false);
 	handler.serializeInt("joiningPercentage", joiningPercentage, static_cast<int8_t>(-1));
 	handler.serializeInt("stacksCount", stacksCount, static_cast<int64_t>(-1));
+	handler.serializeInt("targetAIValue", targetAIValue, static_cast<int64_t>(0));
 
 	//written as a string like every other enum here, so shift RANDOM = -1 into range
 	auto upgradedPresence = static_cast<int32_t>(upgradedStackPresence) - UPGRADED_STACK_PRESENCE_OFFSET;

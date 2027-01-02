@@ -72,6 +72,36 @@ TEST_F(QuestMarkerTest, BringArtifact_marksHeroHoldingIt)
 		<< "a hero already satisfying the limiter (carrying the artifact) must be marked";
 }
 
+TEST_F(QuestMarkerTest, BringScroll_marksHeroButNotScrollOnMap)
+{
+	const int3 heroPos(5, 5, 0);
+	const int3 seerPos(10, 10, 0);
+	const int3 scrollPos(15, 15, 0);
+
+	TinyH3M::TinyH3MBuilder builder(EMapFormat::HOTA);
+	builder.hotaVersion(5)
+		.playerActive(PlayerColor(0))
+		.randomTown(int3(2, 2, 0), PlayerColor(0))
+		.hero(heroPos, kHeroChristian, PlayerColor(0))
+		.scroll(scrollPos, SpellID(SpellID::MAGIC_ARROW))
+		.seerHut(seerPos,
+			TinyH3M::TinyH3MBuilder::missionArtifacts({}, {SpellID(SpellID::MAGIC_ARROW)}),
+			TinyH3M::TinyH3MBuilder::rewardExperience(1000));
+	ASSERT_NO_FATAL_FAILURE(startWithMap(std::move(builder)));
+
+	auto * hero = findHeroAt(heroPos);
+	const auto * seer = findObjectAt(seerPos);
+	ASSERT_NE(hero, nullptr);
+	ASSERT_NE(seer, nullptr);
+	ASSERT_NE(findObjectAt(scrollPos), nullptr);
+
+	EXPECT_EQ(QuestInfo(seer->id).getMarkerTiles(gameState().get()), std::vector<int3>{seer->visitablePos()})
+		<< "marker on a scroll would reveal its spell";
+
+	gameState()->giveHeroArtifact(hero, ArtifactID::SPELL_SCROLL, SpellID::MAGIC_ARROW);
+	EXPECT_TRUE(hasTile(QuestInfo(seer->id).getMarkerTiles(gameState().get()), hero->visitablePos()));
+}
+
 TEST_F(QuestMarkerTest, Level_marksQualifyingHeroOnly)
 {
 	auto s = seerLevel(); // hero ~level 5: passes the easy seer (>=3), fails the hard one (>=10)

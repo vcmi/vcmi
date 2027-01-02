@@ -14,7 +14,6 @@
 #include "QuestInfo.h"
 
 #include "../campaign/CampaignState.h"
-#include "../entities/artifact/ArtifactUtils.h"
 #include "../entities/artifact/CArtifact.h"
 #include "../entities/building/CBuilding.h"
 #include "../entities/hero/CHeroClass.h"
@@ -352,11 +351,7 @@ void CGameStateCampaign::giveCampaignBonusToHero(CGHeroInstance * hero)
 		case CampaignBonusType::SPELL_SCROLL:
 		{
 			const auto & bonusValue = curBonus->getValue<CampaignBonusSpellScroll>();
-			const auto scroll = gameState->createScroll(bonusValue.spell);
-			const auto slot = ArtifactUtils::getArtAnyPosition(hero, scroll->getTypeId());
-			if(ArtifactUtils::isSlotEquipment(slot) || ArtifactUtils::isSlotBackpack(slot))
-				gameState->map->putArtifactInstance(*hero, scroll->getId(), slot);
-			else
+			if(!gameState->giveHeroArtifact(hero, ArtifactID::SPELL_SCROLL, bonusValue.spell))
 				logGlobal->error("Cannot give starting scroll - no free slots!");
 			break;
 		}
@@ -412,7 +407,7 @@ void CGameStateCampaign::replaceHeroesPlaceholders()
 		if (!campaignHeroReplacement.heroPlaceholderId.hasValue())
 			continue;
 
-		auto heroPlaceholder = gameState->map->getObject(campaignHeroReplacement.heroPlaceholderId);
+		const auto * heroPlaceholder = dynamic_cast<const CGHeroPlaceholder *>(gameState->map->getObject(campaignHeroReplacement.heroPlaceholderId));
 		auto heroToPlace = campaignHeroReplacement.hero;
 
 		transformMutareIntoDrakeIfApplicable(*heroToPlace, *campaignState);
@@ -424,6 +419,8 @@ void CGameStateCampaign::replaceHeroesPlaceholders()
 		heroToPlace->setHeroType(heroToPlace->getHeroTypeID());
 		heroToPlace->appearance = heroToPlace->getObjectHandler().getTemplates().front();
 		heroToPlace->instanceName = heroPlaceholder->instanceName;
+
+		heroPlaceholder->giveStartingItems(*heroToPlace);
 
 		gameState->map->replaceObject(campaignHeroReplacement.heroPlaceholderId, heroToPlace);
 	}
@@ -468,10 +465,7 @@ void CGameStateCampaign::transferMissingArtifacts(const CampaignTravel & travelO
 			{
 				logGlobal->debug("Granting artifact %s to hero %s for transfer", artifact->getType()->getJsonKey(), receiver->getHeroTypeName());
 
-				const auto slot = ArtifactUtils::getArtAnyPosition(receiver, artifact->getTypeId());
-				if(ArtifactUtils::isSlotEquipment(slot) || ArtifactUtils::isSlotBackpack(slot))
-					gameState->map->putArtifactInstance(*receiver, artifact->getId(), slot);
-				else
+				if(!gameState->giveHeroArtifact(receiver, *artifact))
 					logGlobal->error("Cannot transfer artifact - no free slots!");
 			}
 			else

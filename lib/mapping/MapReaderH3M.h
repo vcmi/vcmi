@@ -12,6 +12,7 @@
 
 #include "../GameConstants.h"
 #include "../ResourceSet.h"
+#include "MapDifficulty.h"
 #include "MapFeaturesH3M.h"
 #include "MapIdentifiersH3M.h"
 
@@ -21,10 +22,11 @@ struct MapFormatFeaturesH3M;
 class int3;
 enum class EMapFormat : uint8_t;
 
-class MapReaderH3M
+class DLL_LINKAGE MapReaderH3M
 {
 public:
 	MapReaderH3M(CInputStream * stream, const std::string & mapName);
+	~MapReaderH3M();
 
 	void setFormatLevel(const MapFormatFeaturesH3M & features);
 	void setIdentifierRemapper(const MapIdentifiersH3M & remapper);
@@ -55,6 +57,7 @@ public:
 	PlayerColor readPlayer();
 
 	PlayerColor readPlayer32();
+	MapDifficultySet readDifficulties32();
 
 	/// validate and remap already read raw value, for fields that may contain garbage depending on other fields
 	ArtifactID toArtifact(int32_t raw);

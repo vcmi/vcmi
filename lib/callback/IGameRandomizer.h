@@ -31,10 +31,17 @@ public:
 	virtual ArtifactID rollArtifact(EArtifactClass type) = 0;
 	virtual ArtifactID rollArtifact(std::set<ArtifactID> filtered) = 0;
 
-	virtual std::vector<ArtifactID> rollMarketArtifactSet() = 0;
+	/// Counts artifact placed without a roll as used once. Least used artifacts are rolled first
+	virtual void markArtifactUsed(const ArtifactID & artifact) = 0;
+
+	/// Rolls artifacts of Black Market. Artifacts from fixed set are kept, its missing and NONE entries are random
+	virtual std::vector<ArtifactID> rollMarketArtifactSet(const std::vector<ArtifactID> & fixed) = 0;
 
 	virtual CreatureID rollCreature() = 0;
 	virtual CreatureID rollCreature(int tier) = 0;
+	/// Rolls creature for a stack with provided total AI value
+	/// If requested, avoids creatures for which such stack would be smaller than their usual size on adventure map
+	virtual CreatureID rollCreatureForAIValue(std::optional<int> tier, int64_t totalAIValue, bool preferUsualSize) = 0;
 
 	virtual PrimarySkill rollPrimarySkillForLevelup(const CGHeroInstance * hero) = 0;
 	virtual SecondarySkill rollSecondarySkillForLevelup(const CGHeroInstance * hero, const std::set<SecondarySkill> & candidates) = 0;

@@ -46,12 +46,16 @@ set(test_SRCS
 		game/BattleSpellCastTest.cpp
 		game/HeroLevelUpTest.cpp
 		game/OwnerTurnBonusTest.cpp
+		game/HeroPlaceholderTest.cpp
 		game/HeroRecruitmentTest.cpp
 		game/HeroMovementTest.cpp
 		game/SpecialTerrainTest.cpp
 		game/HeroSecondarySkillsTest.cpp
 		game/StartingHeroTest.cpp
 		game/AdventureSpellWithoutSpellbookTest.cpp
+		game/ArtifactPlacementTest.cpp
+		game/BlackMarketTest.cpp
+		game/CreatureBankTest.cpp
 		game/UniversityTest.cpp
 		game/MovementCostTest.cpp
 		game/SaveGameTest.cpp
@@ -69,6 +73,8 @@ set(test_SRCS
 		map/CMapFormatTest.cpp
 		map/CGArtifactRegressionTest.cpp
 		map/HeroMissionCriticalTest.cpp
+		map/HotaScriptConverterTest.cpp
+		map/MapDifficultyTest.cpp
 		map/MapScriptTest.cpp
 		map/MapObjectDrawOrderTest.cpp
 		map/VisitableFromTopTest.cpp
@@ -181,11 +187,14 @@ set(test_SRCS
 		server/battles/TurnOrderTest.cpp
 		server/battles/TransmutationTest.cpp
 		server/activities/ActivityProcessorTest.cpp
+		mapObjects/CGArtifactPickupTest.cpp
 		mapObjects/CGCreatureJoiningTest.cpp
 		mapObjects/PyramidTest.cpp
+		mapObjects/CGCreatureSizeTest.cpp
 		server/ArmyManagementTest.cpp
 		server/NeutralTownEventsTest.cpp
 		server/SimultaneousTurnsTest.cpp
+		server/TavernRecruitmentTest.cpp
 		server/TavernRumorsTest.cpp
 		server/TurnStartSaveTest.cpp
 

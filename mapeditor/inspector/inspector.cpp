@@ -847,7 +847,10 @@ void Inspector::setProperty(CGCreature * o, const QString & key, const QVariant 
 	if(key == QObject::tr("Not growing"))
 		o->notGrowingTeam = value.toBool();
 	if(key == QObject::tr("Amount"))
+	{
 		o->stacks[SlotID(0)]->setCount(value.toString().toInt());
+		o->targetAIValue = 0; // otherwise amount is replaced on start of the game
+	}
 	if(key == QObject::tr("Aggression"))
 		o->agression = std::clamp(value.toInt(), -1, 10); //h3m stores this in a byte - clamp instead of wrapping
 	if(key == QObject::tr("Join only for money"))

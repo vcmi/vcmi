@@ -61,6 +61,8 @@ MapReaderH3M::MapReaderH3M(CInputStream * stream, const std::string & mapName)
 {
 }
 
+MapReaderH3M::~MapReaderH3M() = default;
+
 void MapReaderH3M::setFormatLevel(const MapFormatFeaturesH3M & newFeatures)
 {
 	features = newFeatures;
@@ -379,6 +381,13 @@ PlayerColor MapReaderH3M::readPlayer32()
 	}
 
 	return PlayerColor(value);
+}
+
+MapDifficultySet MapReaderH3M::readDifficulties32()
+{
+	// some maps have garbage in unused bits
+	constexpr uint32_t usedBits = 0x1f;
+	return MapDifficultySet(readUInt32() & usedBits);
 }
 
 BuildingID MapReaderH3M::readBuilding32(std::optional<FactionID> faction)

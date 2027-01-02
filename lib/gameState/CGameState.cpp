@@ -596,6 +596,10 @@ void CGameState::initRandomFactionsForPlayers(vstd::RNG & randomGenerator)
 
 void CGameState::randomizeMapObjects(IGameRandomizer & gameRandomizer)
 {
+	// as in H3, artifacts placed on map are excluded from random rolls until their class is exhausted
+	for(const auto & object : map->getObjects())
+		object->markFixedArtifacts(gameRandomizer);
+
 	logGlobal->debug("\tRandomizing objects");
 	for(const auto & object : map->getObjects())
 	{
@@ -1821,19 +1825,19 @@ void CGameState::buildGlobalTeamPlayerTree()
 	}
 }
 
-bool CGameState::giveHeroArtifact(CGHeroInstance * h, const ArtifactID & aid)
+bool CGameState::giveHeroArtifact(CGHeroInstance * h, const ArtifactID & aid, const SpellID & scrollSpell)
 {
-	 CArtifactInstance * ai = createArtifact(aid);
-	 auto slot = ArtifactUtils::getArtAnyPosition(h, aid);
-	 if(ArtifactUtils::isSlotEquipment(slot) || ArtifactUtils::isSlotBackpack(slot))
-	 {
-		 map->putArtifactInstance(*h, ai->getId(), slot);
-		 return true;
-	 }
-	 else
-	 {
-		 return false;
-	 }
+	return giveHeroArtifact(h, *createArtifact(aid, scrollSpell));
+}
+
+bool CGameState::giveHeroArtifact(CGHeroInstance * h, const CArtifactInstance & artifact)
+{
+	const auto slot = ArtifactUtils::getArtAnyPosition(h, artifact.getTypeId());
+	if(!ArtifactUtils::isSlotEquipment(slot) && !ArtifactUtils::isSlotBackpack(slot))
+		return false;
+
+	map->putArtifactInstance(*h, artifact.getId(), slot);
+	return true;
 }
 
 std::set<HeroTypeID> CGameState::getUnusedAllowedHeroes() const
@@ -1871,11 +1875,6 @@ CGHeroInstance * CGameState::getUsedHero(const HeroTypeID & hid) const
 TeamState::TeamState()
 	:CBonusSystemNode(BonusNodeType::TEAM)
 {}
-
-CArtifactInstance * CGameState::createScroll(const SpellID & spellId)
-{
-	return map->createScroll(spellId);
-}
 
 CArtifactInstance * CGameState::createArtifact(const ArtifactID & artID, const SpellID & spellId)
 {

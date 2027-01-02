@@ -208,12 +208,12 @@ void Rewardable::Info::configureReward(Rewardable::Configuration & object, IGame
 	reward.commanderBonuses = loadBonuses(source["commanderBonuses"], TextIdentifier(textIdentifier.get(), "commanderBonuses"));
 	reward.playerBonuses = loadBonuses(source["playerBonuses"], TextIdentifier(textIdentifier.get(), "playerBonuses"));
 
-	reward.guards = randomizer.loadCreatures(source["guards"], variables);
+	reward.guards = randomizer.loadCreatures(configureGuards(object, source["guards"]), variables);
 
 	reward.primary = randomizer.loadPrimaries(source["primary"], variables);
 	reward.secondary = randomizer.loadSecondaries(source["secondary"], variables);
 
-	reward.grantedArtifacts = randomizer.loadArtifacts(source["artifacts"], variables);
+	reward.grantedArtifacts = randomizer.loadArtifacts(configureArtifacts(object, source["artifacts"]), variables);
 	reward.takenArtifacts = randomizer.loadArtifacts(source["takenArtifacts"], variables);
 	reward.takenArtifactSlots = randomizer.loadArtifactSlots(source["takenArtifactSlots"], variables);
 	reward.grantedScrolls = randomizer.loadSpells(source["scrolls"], variables);
@@ -251,6 +251,37 @@ void Rewardable::Info::configureReward(Rewardable::Configuration & object, IGame
 
 		reward.creaturesChange[from] = dest;
 	}
+}
+
+JsonNode Rewardable::Info::configureGuards(const Rewardable::Configuration & object, const JsonNode & guards) const
+{
+	const JsonNode & upgradedStack = object.getPresetVariable("map", "upgradedStack");
+	if (upgradedStack.isNull())
+		return guards;
+
+	JsonNode result = guards;
+	for (auto & guard : result.Vector())
+		if (!guard["upgradeChance"].isNull())
+			guard["upgradeChance"].Integer() = upgradedStack.Bool() ? 100 : 0;
+
+	return result;
+}
+
+JsonNode Rewardable::Info::configureArtifacts(const Rewardable::Configuration & object, const JsonNode & artifacts) const
+{
+	const JsonVector & fixedArtifacts = object.getPresetVariable("map", "artifacts").Vector();
+	if (fixedArtifacts.empty())
+		return artifacts;
+
+	JsonNode result = artifacts;
+	JsonVector & slots = result.Vector();
+
+	// Artifacts are ordered from relics to treasures in HotA maps, and from treasures to relics in object configs
+	for (size_t i = 0; i < std::min(fixedArtifacts.size(), slots.size()); ++i)
+		if (!fixedArtifacts[i].isNull())
+			slots[slots.size() - 1 - i] = fixedArtifacts[i];
+
+	return result;
 }
 
 void Rewardable::Info::configureResetInfo(Rewardable::Configuration & object, IGameRandomizer & gameRandomizer, Rewardable::ResetInfo & resetParameters, const JsonNode & source) const

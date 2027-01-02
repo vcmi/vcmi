@@ -878,12 +878,17 @@ std::string HotaScriptConverter::loadActions(int indent)
 				ArtifactID artifact = reader.readArtifact32();
 				SpellID scrollSpell = reader.readSpell32();
 				reader.readBool(); // showMessage flag - always shown by the granting call
-				if(take)
-					result += heroStatement(pad, "server:takeArtifact(hero, " + entityRef("getArtifactByName", artifact) + ")");
-				else if(scrollSpell.getNum() >= 0)
-					result += heroStatement(pad, "server:grantScroll(hero, " + entityRef("getSpellByName", scrollSpell) + ")");
+				if(artifact == ArtifactID::SPELL_SCROLL && !scrollSpell.hasValue())
+				{
+					skipUnsupported("ARTIFACT with a scroll without a spell");
+					break;
+				}
+
+				const std::string method = std::string("server:") + (take ? "take" : "grant");
+				if(artifact == ArtifactID::SPELL_SCROLL) // spell may be set to 0 for other artifacts
+					result += heroStatement(pad, method + "Scroll(hero, " + entityRef("getSpellByName", scrollSpell) + ")");
 				else
-					result += heroStatement(pad, "server:grantArtifact(hero, " + entityRef("getArtifactByName", artifact) + ")");
+					result += heroStatement(pad, method + "Artifact(hero, " + entityRef("getArtifactByName", artifact) + ")");
 				break;
 			}
 			case HotaScriptActions::WAR_MACHINE:
@@ -1036,6 +1041,9 @@ std::string HotaScriptConverter::loadActions(int indent)
 			{
 				int eventType = reader.readInt32();
 				int eventID = reader.readInt32();
+				if(eventID < 0)
+					break; // no event was selected in the editor, so there is nothing to execute
+
 				std::string targetBucket = bucketName(eventType);
 
 				// The call forwards the caller's locals, so the target handler must take the same

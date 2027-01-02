@@ -12,6 +12,7 @@
 #include "IOwnableObject.h"
 #include "army/CArmedInstance.h"
 #include "../entities/artifact/CArtifactInstance.h"
+#include "../ResourceSet.h"
 #include "../texts/MetaString.h"
 
 class CMap;
@@ -95,7 +96,31 @@ class DLL_LINKAGE CGArtifact : public CArmedInstance
 public:
 	using CArmedInstance::CArmedInstance;
 
+	/// Requirement for picking up the artifact
+	enum class PickupCondition : int8_t
+	{
+		NONE,
+		GUARDS, ///< defeat random guards, strength of which matches price of the artifact
+		WISDOM,
+		LEADERSHIP,
+		PRICE_BY_CLASS, ///< one of the prices below, depending on class of the artifact
+		PRICE_TREASURE,
+		PRICE_MINOR,
+		PRICE_MAJOR
+	};
+
 	MetaString message;
+
+	/// Possible conditions from map file, one of which is rolled on start of the game. Not stored in saves
+	std::vector<PickupCondition> possiblePickupConditions;
+	PickupCondition pickupCondition = PickupCondition::NONE;
+	/// Resource that has to be paid in addition to gold, if any
+	GameResID pickupResource;
+
+	/// Resources that player has to pay to pick up the artifact
+	ResourceSet getPickupPrice() const;
+	/// Returns true if hero has required skill or can afford the price of the artifact
+	bool meetsPickupCondition(const CGHeroInstance * hero) const;
 
 	void onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const override;
 	void battleFinished(IGameEventCallback & gameEvents, const CGHeroInstance *hero, const BattleResult &result) const override;
@@ -109,6 +134,7 @@ public:
 	void pick(IGameEventCallback & gameEvents, const CGHeroInstance * h) const;
 	void initObj(IGameRandomizer & gameRandomizer) override;
 	void pickRandomObject(IGameRandomizer & gameRandomizer) override;
+	void markFixedArtifacts(IGameRandomizer & gameRandomizer) const override;
 
 	BattleField getBattlefield() const override;
 
@@ -121,9 +147,24 @@ public:
 		h & static_cast<CArmedInstance&>(*this);
 		h & message;
 		h & storedArtifact;
+		if(h.version >= Handler::Version::HOTA_MAP_FORMAT_EXTENSIONS_3)
+		{
+			h & pickupCondition;
+			h & pickupResource;
+		}
 	}
 protected:
 	void serializeJsonOptions(JsonSerializeFormat & handler) override;
+
+private:
+	void rollPickupCondition(IGameRandomizer & gameRandomizer);
+	/// Places random guards, strength of which matches price of the artifact
+	void placeRandomGuards(IGameRandomizer & gameRandomizer);
+	/// Text of dialog for current pickup condition
+	MetaString getPickupConditionText() const;
+	void visitUnguarded(IGameEventCallback & gameEvents, const CGHeroInstance * h) const;
+	/// Shows message about found artifact and gives it to hero
+	void pickWithMessage(IGameEventCallback & gameEvents, const CGHeroInstance * h) const;
 };
 
 class DLL_LINKAGE CGMine : public CArmedInstance, public IOwnableObject

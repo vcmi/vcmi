@@ -120,7 +120,10 @@ public:
 
 	void updateEntity(Metatype metatype, int32_t index, const JsonNode & data) override;
 
-	bool giveHeroArtifact(CGHeroInstance * h, const ArtifactID & aid);
+	/// Creates new artifact and places it in any suitable slot of the hero. Returns false if hero has no free slot for it
+	bool giveHeroArtifact(CGHeroInstance * h, const ArtifactID & aid, const SpellID & scrollSpell = SpellID::NONE);
+	/// Places existing artifact in any suitable slot of the hero. Returns false if hero has no free slot for it
+	bool giveHeroArtifact(CGHeroInstance * h, const CArtifactInstance & artifact);
 	/// picks next free hero type of the H3 hero init sequence -> chosen starting hero, then unused hero type randomly
 	HeroTypeID pickNextHeroType(vstd::RNG & randomGenerator, const PlayerColor & owner);
 
@@ -137,9 +140,6 @@ public:
 	bool isContactAllowed(PlayerColor color1, PlayerColor color2) const;
 	void calculatePaths(const std::shared_ptr<PathfinderConfig> & config) const override;
 	std::vector<const CGObjectInstance*> guardingCreatures (int3 pos) const;
-
-	/// Creates instance of spell scroll artifact with provided spell
-	CArtifactInstance * createScroll(const SpellID & spellId);
 
 	/// Creates instance of requested artifact
 	/// For combined artifact this method will also create alll required components

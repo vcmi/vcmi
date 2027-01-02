@@ -505,6 +505,7 @@ void CMapFormatJson::serializePlayerInfo(JsonSerializeFormat & handler)
 		}
 
 		handler.serializeString("mainHero", info.mainHeroInstance);//must be before "heroes"
+		handler.serializeBool("heroRecruitmentForbidden", info.heroRecruitmentForbidden, false);
 
 		//heroes
 		if(handler.saving)

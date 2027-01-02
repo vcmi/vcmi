@@ -12403,6 +12403,168 @@
 		"y": 8
 	},
 	{
+		"instanceName": "blackMarket_300",
+		"l": 0,
+		"options": {
+			"artifacts": [
+				"",
+				"core:centaurAxe"
+			]
+		},
+		"subtype": "object",
+		"template": {
+			"animation": "AVGAIR0",
+			"editorAnimation": "AVGAIR0",
+			"mask": [
+				"VVV",
+				"VVV",
+				"VAV"
+			],
+			"visitableFrom": [
+				"---",
+				"+-+",
+				"+++"
+			]
+		},
+		"type": "blackMarket",
+		"x": 26,
+		"y": 8
+	},
+	{
+		"instanceName": "university_301",
+		"l": 0,
+		"options": {
+			"skills": [
+				"core:archery",
+				"core:wisdom"
+			]
+		},
+		"subtype": "object",
+		"template": {
+			"animation": "AVSUNIV0",
+			"editorAnimation": "AVSUNIV0",
+			"mask": [
+				"VVV",
+				"VVV",
+				"VAV"
+			],
+			"visitableFrom": [
+				"---",
+				"+-+",
+				"+++"
+			]
+		},
+		"type": "university",
+		"x": 29,
+		"y": 8
+	},
+	{
+		"instanceName": "monster_302",
+		"l": 0,
+		"options": {
+			"character": "aggressive",
+			"rewardMessage": {
+				"exactStrings": null,
+				"localStrings": null,
+				"message": null,
+				"numbers": null,
+				"stringsTextID": null
+			},
+			"targetAIValue": 11750
+		},
+		"subtype": "pikeman",
+		"template": {
+			"animation": "AVWPIKE",
+			"editorAnimation": "AVWPIKE",
+			"mask": [
+				"VV",
+				"VA"
+			],
+			"visitableFrom": [
+				"+++",
+				"+-+",
+				"+++"
+			]
+		},
+		"type": "monster",
+		"x": 34,
+		"y": 83
+	},
+	{
+		"instanceName": "heroPlaceholder_303",
+		"l": 0,
+		"options": {
+			"placeholderType": true,
+			"heroType": "core:orrin",
+			"startingArmy": [
+				{
+					"amount": 0
+				},
+				{
+					"amount": 10,
+					"type": "core:pikeman"
+				}
+			],
+			"startingArtifacts": [
+				"core:centaurAxe"
+			],
+			"startingScrolls": [
+				"core:magicArrow"
+			]
+		},
+		"subtype": "object",
+		"template": {
+			"animation": "AHPLACE",
+			"editorAnimation": "AHPLACE",
+			"mask": [
+				"VVV",
+				"VAV"
+			],
+			"visitableFrom": [
+				"+++",
+				"+-+",
+				"+++"
+			]
+		},
+		"type": "heroPlaceholder",
+		"x": 34,
+		"y": 86
+	},
+	{
+		"instanceName": "artifact_304",
+		"l": 0,
+		"options": {
+			"guardMessage": {
+				"exactStrings": null,
+				"localStrings": null,
+				"message": null,
+				"numbers": null,
+				"stringsTextID": null
+			},
+			"pickupConditions": [
+				"wisdom",
+				"priceMinor",
+				"none"
+			]
+		},
+		"subtype": "centaurAxe",
+		"template": {
+			"animation": "AVA0007",
+			"editorAnimation": "AVA0007",
+			"mask": [
+				"VA"
+			],
+			"visitableFrom": [
+				"+++",
+				"+-+",
+				"+++"
+			]
+		},
+		"type": "artifact",
+		"x": 4,
+		"y": 107
+	},
+	{
 		"instanceName": "grail",
 		"l": 0,
 		"options": {

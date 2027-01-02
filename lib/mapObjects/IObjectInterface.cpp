@@ -46,6 +46,9 @@ void IObjectInterface::newTurn(IGameEventCallback & gameEvents, IGameRandomizer 
 void IObjectInterface::initObj(IGameRandomizer & gameRandomizer)
 {}
 
+void IObjectInterface::markFixedArtifacts(IGameRandomizer & gameRandomizer) const
+{}
+
 void IObjectInterface::pickRandomObject(IGameRandomizer & gameRandomizer)
 {}
 

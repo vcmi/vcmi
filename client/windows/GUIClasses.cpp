@@ -730,6 +730,11 @@ CTavernWindow::CTavernWindow(const CGObjectInstance * TavernObj, const std::func
 	{
 		recruit->block(true);
 	}
+	else if(GAME->interface()->cb->getMapHeader()->players.at(GAME->interface()->playerID.getNum()).heroRecruitmentForbidden)
+	{
+		recruit->addHoverText(EButtonState::NORMAL, LIBRARY->generaltexth->translate("vcmi.tavernWindow.recruitmentForbidden"));
+		recruit->block(true);
+	}
 	else if(GAME->interface()->cb->getResourceAmount(EGameResID::GOLD) < GameConstants::HERO_GOLD_COST) //not enough gold
 	{
 		recruit->addHoverText(EButtonState::NORMAL, LIBRARY->generaltexth->translate("core.tvrninfo.0")); //Cannot afford a Hero

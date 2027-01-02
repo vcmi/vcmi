@@ -138,6 +138,13 @@ Removes an artifact from a hero, whether it is equipped or sitting in the backpa
 - param `hero`: [`HeroInstance`](HeroInstance.md) — Hero that loses the artifact.
 - param `artifact`: [`Artifact`](Artifact.md) — Artifact to remove, as returned by Services:getArtifactByName.
 
+### takeScroll
+
+Removes one spell scroll with the given spell from a hero, whether it is equipped or sitting in the backpack. Does nothing if the hero does not own such a scroll.
+
+- param `hero`: [`HeroInstance`](HeroInstance.md) — Hero that loses the scroll.
+- param `spell`: [`Spell`](Spell.md) — Spell written on the scroll, as returned by Services:getSpellByName.
+
 ### grantCreatures
 
 Adds creatures to a hero's army.

@@ -807,6 +807,12 @@ void CGArtifact::pickRandomObject(IGameRandomizer & gameRandomizer)
 		ID = MapObjectID::ARTIFACT;
 }
 
+void CGArtifact::markFixedArtifacts(IGameRandomizer & gameRandomizer) const
+{
+	if(ID == Obj::ARTIFACT)
+		gameRandomizer.markArtifactUsed(getArtifactType());
+}
+
 void CGArtifact::setArtifactInstance(const CArtifactInstance * instance)
 {
 	storedArtifact = instance->getId();
@@ -826,8 +832,138 @@ void CGArtifact::initObj(IGameRandomizer & gameRandomizer)
 	if(ID == Obj::SPELL_SCROLL)
 		subID = 1;
 
+	rollPickupCondition(gameRandomizer);
+
 	assert(getArtifactInstance()->getType());
 	assert(!getArtifactInstance()->getParentNodes().empty());
+}
+
+struct PickupConditionInfo
+{
+	std::string jsonName;
+	int weight; ///< chance to be selected relative to other possible conditions, same as in HotA
+};
+
+static const std::map<CGArtifact::PickupCondition, PickupConditionInfo> pickupConditionInfos = {
+	{CGArtifact::PickupCondition::NONE,           {"none",          48}},
+	{CGArtifact::PickupCondition::GUARDS,         {"guards",        20}},
+	{CGArtifact::PickupCondition::WISDOM,         {"wisdom",         6}},
+	{CGArtifact::PickupCondition::LEADERSHIP,     {"leadership",     6}},
+	{CGArtifact::PickupCondition::PRICE_BY_CLASS, {"priceByClass",  20}},
+	{CGArtifact::PickupCondition::PRICE_TREASURE, {"priceTreasure",  7}},
+	{CGArtifact::PickupCondition::PRICE_MINOR,    {"priceMinor",     7}},
+	{CGArtifact::PickupCondition::PRICE_MAJOR,    {"priceMajor",     6}}
+};
+
+void CGArtifact::rollPickupCondition(IGameRandomizer & gameRandomizer)
+{
+	// as in H3, artifact with guards or message set by map has no other conditions
+	if(possiblePickupConditions.empty() || stacksCount() != 0 || !message.empty())
+		return;
+
+	std::vector<int> weights;
+	for(const auto & condition : possiblePickupConditions)
+		weights.push_back(pickupConditionInfos.at(condition).weight);
+
+	auto & rng = gameRandomizer.getDefault();
+	pickupCondition = possiblePickupConditions.at(RandomGeneratorUtil::nextItemWeighted(weights, rng));
+
+	if(pickupCondition == PickupCondition::GUARDS)
+	{
+		placeRandomGuards(gameRandomizer);
+		pickupCondition = PickupCondition::NONE; // guards are stored as army, no other condition is needed
+	}
+
+	if(pickupCondition == PickupCondition::PRICE_BY_CLASS)
+	{
+		const auto artifactClass = getArtifactType().toArtifact()->aClass;
+		if(artifactClass == EArtifactClass::ART_TREASURE)
+			pickupCondition = PickupCondition::PRICE_TREASURE;
+		else if(artifactClass == EArtifactClass::ART_MINOR)
+			pickupCondition = PickupCondition::PRICE_MINOR;
+		else
+			pickupCondition = PickupCondition::PRICE_MAJOR;
+	}
+
+	if(pickupCondition == PickupCondition::PRICE_MINOR || pickupCondition == PickupCondition::PRICE_MAJOR)
+	{
+		auto resources = LIBRARY->resourceTypeHandler->getAllObjects();
+		vstd::erase(resources, GameResID(GameResID::GOLD));
+		pickupResource = *RandomGeneratorUtil::nextItem(resources, rng);
+	}
+}
+
+void CGArtifact::placeRandomGuards(IGameRandomizer & gameRandomizer)
+{
+	const int price = getArtifactType().toArtifact()->getPrice();
+	const CreatureID creature = gameRandomizer.rollCreatureForAIValue(std::nullopt, price, false);
+	const int creatureValue = std::max(1, creature.toCreature()->getAIValue());
+	const int amount = (price + creatureValue / 2) / creatureValue; // rounded to nearest
+
+	putStack(SlotID(0), std::make_unique<CStackInstance>(cb, creature, std::max(1, amount)));
+}
+
+ResourceSet CGArtifact::getPickupPrice() const
+{
+	ResourceSet price;
+	switch(pickupCondition)
+	{
+		case PickupCondition::PRICE_TREASURE:
+			price[GameResID::GOLD] = 2000;
+			break;
+		case PickupCondition::PRICE_MINOR:
+			price[GameResID::GOLD] = 2500;
+			price[pickupResource] = 3;
+			break;
+		case PickupCondition::PRICE_MAJOR:
+			price[GameResID::GOLD] = 3000;
+			price[pickupResource] = 5;
+			break;
+	}
+	return price;
+}
+
+bool CGArtifact::meetsPickupCondition(const CGHeroInstance * hero) const
+{
+	switch(pickupCondition)
+	{
+		case PickupCondition::WISDOM:
+			return hero->getSecSkillLevel(SecondarySkill::WISDOM) > 0;
+		case PickupCondition::LEADERSHIP:
+			return hero->getSecSkillLevel(SecondarySkill::LEADERSHIP) > 0;
+		default:
+			return cb->getPlayerState(hero->getOwner())->resources.canAfford(getPickupPrice());
+	}
+}
+
+MetaString CGArtifact::getPickupConditionText() const
+{
+	MetaString result;
+	switch(pickupCondition)
+	{
+		case PickupCondition::WISDOM:
+			result.appendTextID("core.advevent.3");
+			break;
+		case PickupCondition::LEADERSHIP:
+			result.appendTextID("core.advevent.4");
+			break;
+		case PickupCondition::PRICE_TREASURE:
+			result.appendTextID("core.advevent.5");
+			break;
+		case PickupCondition::PRICE_MINOR:
+			result.appendTextID("core.advevent.6");
+			break;
+		case PickupCondition::PRICE_MAJOR:
+			result.appendTextID("core.advevent.7");
+			break;
+		default:
+			throw std::logic_error("Artifact without pickup condition has no condition text!");
+	}
+
+	result.replaceName(getArtifactType());
+	if(pickupResource.hasValue())
+		result.replaceName(pickupResource);
+	return result;
 }
 
 MetaString CGArtifact::getObjectName() const
@@ -872,44 +1008,7 @@ void CGArtifact::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstan
 {
 	if(!stacksCount())
 	{
-		InfoWindow iw;
-		iw.type = EInfoWindowMode::AUTO;
-		iw.player = h->tempOwner;
-
-		if(getArtifactInstance()->getType()->canBePutAt(h))
-		{
-			switch (ID.toEnum())
-			{
-			case Obj::ARTIFACT:
-			{
-				iw.components.emplace_back(ComponentType::ARTIFACT, getArtifactType());
-				if(!message.empty())
-					iw.text = message;
-				else
-					iw.text.appendTextID(getArtifactType().toArtifact()->getEventTextID());
-			}
-			break;
-			case Obj::SPELL_SCROLL:
-			{
-				SpellID spell = getArtifactInstance()->getScrollSpellID();
-				iw.components.emplace_back(ComponentType::SPELL, spell);
-				if(!message.empty())
-					iw.text = message;
-				else
-				{
-					iw.text.appendTextID("core.advevent.135");
-					iw.text.replaceName(spell);
-				}
-			}
-			break;
-			}
-		}
-		else
-		{
-			iw.text.appendTextID("core.advevent.2");
-		}
-		gameEvents.showInfoDialog(&iw);
-		pick(gameEvents, h);
+		visitUnguarded(gameEvents, h);
 	}
 	else
 	{
@@ -950,6 +1049,78 @@ void CGArtifact::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstan
 	}
 }
 
+void CGArtifact::visitUnguarded(IGameEventCallback & gameEvents, const CGHeroInstance * h) const
+{
+	const bool requiresPayment = !getPickupPrice().empty();
+	const bool canTakeForFree = !requiresPayment && meetsPickupCondition(h);
+
+	// free slots are checked before payment, so that price is not taken for an artifact that can't be placed
+	if(canTakeForFree || !getArtifactInstance()->getType()->canBePutAt(h))
+	{
+		pickWithMessage(gameEvents, h);
+		return;
+	}
+
+	if(requiresPayment)
+	{
+		BlockingDialog ynd(true, false);
+		ynd.player = h->getOwner();
+		ynd.text = getPickupConditionText();
+		ynd.components.emplace_back(ComponentType::ARTIFACT, getArtifactType());
+		gameEvents.showBlockingDialog(&ynd);
+	}
+	else
+	{
+		InfoWindow iw;
+		iw.type = EInfoWindowMode::AUTO;
+		iw.player = h->getOwner();
+		iw.text = getPickupConditionText();
+		gameEvents.showInfoDialog(&iw);
+	}
+}
+
+void CGArtifact::pickWithMessage(IGameEventCallback & gameEvents, const CGHeroInstance * h) const
+{
+	InfoWindow iw;
+	iw.type = EInfoWindowMode::AUTO;
+	iw.player = h->tempOwner;
+
+	if(getArtifactInstance()->getType()->canBePutAt(h))
+	{
+		switch (ID.toEnum())
+		{
+		case Obj::ARTIFACT:
+		{
+			iw.components.emplace_back(ComponentType::ARTIFACT, getArtifactType());
+			if(!message.empty())
+				iw.text = message;
+			else
+				iw.text.appendTextID(getArtifactType().toArtifact()->getEventTextID());
+		}
+		break;
+		case Obj::SPELL_SCROLL:
+		{
+			SpellID spell = getArtifactInstance()->getScrollSpellID();
+			iw.components.emplace_back(ComponentType::SPELL, spell);
+			if(!message.empty())
+				iw.text = message;
+			else
+			{
+				iw.text.appendTextID("core.advevent.135");
+				iw.text.replaceName(spell);
+			}
+		}
+		break;
+		}
+	}
+	else
+	{
+		iw.text.appendTextID("core.advevent.2");
+	}
+	gameEvents.showInfoDialog(&iw);
+	pick(gameEvents, h);
+}
+
 void CGArtifact::pick(IGameEventCallback & gameEvents, const CGHeroInstance * h) const
 {
 	if(gameEvents.putArtifact(ArtifactLocation(h->id, ArtifactPosition::FIRST_AVAILABLE), getArtifactInstance()->getId()))
@@ -969,13 +1140,52 @@ void CGArtifact::battleFinished(IGameEventCallback & gameEvents, const CGHeroIns
 
 void CGArtifact::blockingDialogAnswered(IGameEventCallback & gameEvents, const CGHeroInstance *hero, int32_t answer, const JsonNode & visitState) const
 {
-	if(answer)
-		gameEvents.startBattle(hero, this);
+	if(stacksCount())
+	{
+		if(answer)
+			gameEvents.startBattle(hero, this);
+		return;
+	}
+
+	if(answer && meetsPickupCondition(hero))
+	{
+		gameEvents.giveResources(hero->getOwner(), -getPickupPrice());
+		pick(gameEvents, hero);
+		return;
+	}
+
+	InfoWindow iw;
+	iw.type = EInfoWindowMode::AUTO;
+	iw.player = hero->getOwner();
+	iw.text.appendTextID(answer ? "core.advevent.12" : "core.advevent.13"); // can not afford it : refused to pay
+	gameEvents.showInfoDialog(&iw);
 }
 
 void CGArtifact::serializeJsonOptions(JsonSerializeFormat& handler)
 {
 	handler.serializeStruct("guardMessage", message);
+
+	if(handler.saving)
+	{
+		std::vector<std::string> conditions;
+		for(const auto & condition : possiblePickupConditions)
+			conditions.push_back(pickupConditionInfos.at(condition).jsonName);
+
+		if(!conditions.empty())
+			handler.enterArray("pickupConditions").serializeArray(conditions);
+	}
+	else
+	{
+		for(const auto & node : handler.getCurrent()["pickupConditions"].Vector())
+		{
+			const auto info = std::ranges::find_if(pickupConditionInfos, [&node](const auto & entry){ return entry.second.jsonName == node.String(); });
+			if(info != pickupConditionInfos.end())
+				possiblePickupConditions.push_back(info->first);
+			else
+				logGlobal->warn("Artifact at %s: unknown pickup condition '%s'", anchorPos().toString(), node.String());
+		}
+	}
+
 	CArmedInstance::serializeJsonOptions(handler);
 	if(!handler.saving && !handler.getCurrent()["guards"].Vector().empty())
 		CCreatureSet::serializeJson(handler, "guards", 7);

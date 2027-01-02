@@ -36,6 +36,7 @@ struct Quest
 {
 	EQuestMission                                kind = EQuestMission::NONE;
 	std::vector<ArtifactID>                      artifacts;       // ARTIFACT
+	std::vector<SpellID>                         scrolls;         // ARTIFACT (spells of required scrolls, HotA 1.7.0+)
 	std::vector<std::pair<CreatureID, uint16_t>> creatures;       // ARMY (creature + count)
 	std::array<uint32_t, 7>                      resources{};     // RESOURCES (per-resource amount)
 	std::array<uint8_t, 4>                       primarySkills{}; // PRIMARY_SKILL (attack, defense, spell power, knowledge)
@@ -122,7 +123,7 @@ public:
 	const std::string & script() const { return mapScript; }
 
 	/// HotA sub-format version. Ignored unless the format is EMapFormat::HOTA.
-	/// Versions 0..5 are emittable; higher values throw at build() time.
+	/// Versions 0..6 are emittable; higher values throw at build() time.
 	TinyH3MBuilder & hotaVersion(uint32_t version);
 
 	TinyH3MBuilder & combatRoundLimit(int32_t limit);
@@ -205,6 +206,9 @@ public:
 	/// Monster stack on the adventure map. `character` is 0..4 (compliant..savage).
 	TinyH3MBuilder & monster(const int3 & pos, CreatureID creature, uint16_t count, int8_t character = 2);
 
+	/// HotA 1.7.0+ option of the last monster: size is selected by value of objects that it guards.
+	TinyH3MBuilder & monsterGuardedValue(int32_t value);
+
 	/// Resource pile. amount=0 means "use default".
 	TinyH3MBuilder & resource(const int3 & pos, GameResID resource, uint32_t amount = 0);
 
@@ -217,6 +221,9 @@ public:
 	/// Empty map event, available to all players including AI.
 	TinyH3MBuilder & event(const int3 & pos);
 
+	/// HotA v6+ raw bitmask of difficulties on which the last event or Pandora's Box is present
+	TinyH3MBuilder & presentOnDifficulties(uint32_t mask);
+
 	/// Place a terrain overlay without object data, such as Cursed Ground or Magic Plains
 	TinyH3MBuilder & terrainOverlay(const int3 & pos, MapObjectID id);
 
@@ -225,6 +232,12 @@ public:
 
 	/// Specific artifact pickup.
 	TinyH3MBuilder & artifact(const int3 & pos, ArtifactID artifact);
+
+	/// Random artifact of specified kind, such as Obj::RANDOM_TREASURE_ART
+	TinyH3MBuilder & randomArtifact(const int3 & pos, MapObjectID kind);
+
+	/// HotA 1.7.0+ pickup conditions of the last artifact: 0 - none, 1 - random, 2 - selected by flags
+	TinyH3MBuilder & artifactPickup(uint32_t mode, uint8_t flags);
 
 	/// Spell scroll pickup containing the given spell.
 	TinyH3MBuilder & scroll(const int3 & pos, SpellID spell);
@@ -278,7 +291,7 @@ public:
 
 	// ---- mission factories (for .questGuard / .seerHut) -----------------
 
-	static Quest missionArtifacts(std::vector<ArtifactID> artifacts);
+	static Quest missionArtifacts(std::vector<ArtifactID> artifacts, std::vector<SpellID> scrolls = {});
 	static Quest missionArmy(std::vector<std::pair<CreatureID, uint16_t>> stacks);
 	static Quest missionResources(std::array<uint32_t, 7> amounts);
 	static Quest missionPrimarySkills(uint8_t attack, uint8_t defense, uint8_t spellPower, uint8_t knowledge);
@@ -333,7 +346,10 @@ private:
 		// Body-specific payload. Only the fields appropriate for `id` are read.
 		uint16_t       monsterCount      = 0;
 		int8_t         monsterCharacter  = 0;
+		std::optional<int32_t> monsterGuardedValue;
 		uint32_t       resourceAmount    = 0;
+		uint32_t       artifactPickupMode = 0;
+		uint8_t        artifactPickupFlags = 0;
 		HeroTypeID     heroType;            // HERO / RANDOM_HERO
 		SpellID        scrollSpell;         // SPELL_SCROLL
 		Quest          quest;               // QUEST_GUARD / QUEST_GATE
@@ -355,6 +371,9 @@ private:
 
 		// PANDORAS_BOX
 		std::vector<std::pair<CreatureID, uint16_t>> pandoraCreatures;
+
+		// EVENT / PANDORAS_BOX
+		uint32_t       difficultyMask = 31;
 
 		// GARRISON
 		std::vector<std::pair<CreatureID, uint16_t>> garrisonStacks;
