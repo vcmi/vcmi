@@ -165,8 +165,21 @@ void CCommanderSkillIcon::show(Canvas &to)
 		to.drawBorder(pos, Colors::YELLOW, 2);
 }
 
+static bool isInitiativeEnabled()
+{
+	return LIBRARY->engineSettings()->getBoolean(EGameSettings::MODULE_INITIATIVE);
+}
+
 static ImagePath skillToFile(int skill, int level, bool selected)
 {
+	if(skill == ECommander::INITIATIVE) // not present in WoG, uses own images
+	{
+		const std::string directory = "stackWindow/commanderInitiative/";
+		if(selected)
+			return ImagePath::builtin(directory + std::to_string(level) + "-selected");
+		return ImagePath::builtin(directory + (level == 0 ? "no" : std::to_string(level - 1)));
+	}
+
 	// FIXME: is this a correct handling?
 	// level 0 = skill not present, use image with "no" suffix
 	// level 1-5 = skill available, mapped to images indexed as 0-4
@@ -474,9 +487,17 @@ CStackWindow::CommanderMainSection::CommanderMainSection(CStackWindow * owner, i
 		return stackWindow->getCommanderSkillDescription(skillIndex, stackWindow->info->commander->secondarySkills[skillIndex]);
 	};
 
-	for(int index = ECommander::ATTACK; index <= ECommander::SPELL_POWER; ++index)
+	std::vector<int> shownSkills = {ECommander::ATTACK, ECommander::DEFENSE, ECommander::HEALTH, ECommander::DAMAGE, ECommander::SPEED, ECommander::SPELL_POWER};
+	if(LIBRARY->creh->hasCommanderInitiativeSkill())
 	{
-		Point skillPos = getSkillPos(index);
+		shownSkills.push_back(ECommander::INITIATIVE);
+		pos.h += 80; // additional row of skills
+	}
+
+	for(int slot = 0; slot < shownSkills.size(); ++slot)
+	{
+		const int index = shownSkills[slot];
+		Point skillPos = getSkillPos(slot);
 
 		auto icon = std::make_shared<CCommanderSkillIcon>(std::make_shared<CPicture>(getSkillImage(index), skillPos.x, skillPos.y), false, [=]()
 		{
@@ -594,7 +615,8 @@ CStackWindow::MainSection::MainSection(CStackWindow * owner, int yOffset, bool s
 		LIBRARY->generaltexth->allTexts[388],//HEALTH
 		LIBRARY->generaltexth->allTexts[200],//HEALTH_LEFT
 		LIBRARY->generaltexth->zelp[441].first,//SPEED
-		LIBRARY->generaltexth->allTexts[399]//MANA
+		LIBRARY->generaltexth->allTexts[399],//MANA
+		LIBRARY->generaltexth->translate("vcmi.battle.initiative")//INITIATIVE
 	};
 
 	statFormats =
@@ -604,6 +626,7 @@ CStackWindow::MainSection::MainSection(CStackWindow * owner, int yOffset, bool s
 		"%d (%d)",
 		"%d - %d",
 
+		"%d (%d)",
 		"%d (%d)",
 		"%d (%d)",
 		"%d (%d)",
@@ -644,15 +667,17 @@ CStackWindow::MainSection::MainSection(CStackWindow * owner, int yOffset, bool s
 
 	const CStack* battleStack = stackWindow->info->stack;
 
-	static const std::array<std::string, 8> iconNames = {
+	static const std::array<std::string, 9> iconNames = {
 		"stackWindow/iconAttack", "stackWindow/iconDefense", "stackWindow/iconShots", "stackWindow/iconDamage",
-		"stackWindow/iconHealth", "stackWindow/iconHealthLeft", "stackWindow/iconSpeed", "stackWindow/iconMana"
+		"stackWindow/iconHealth", "stackWindow/iconHealthLeft", "stackWindow/iconSpeed", "stackWindow/iconMana",
+		"stackWindow/iconInitiative"
 	};
-	static const std::array<int, 8> iconY = {
-		31, 49, 69, 88, 107, 126, 144, 164
+	static const std::array<int, 9> iconY = {
+		31, 49, 69, 88, 107, 126, 144, 164, 183
 	};
-	for(int i = 0; i < 8; i++)
-		statIcons[i] = std::make_shared<CPicture>(ImagePath::builtin(iconNames[i]), 117, iconY[i]);
+	const int statsCount = isInitiativeEnabled() ? 9 : 8;
+	for(int i = 0; i < statsCount; i++)
+		statIcons[i] = std::make_shared<CPicture>(ImagePath::builtin(iconNames[i]), 117, iconY.at(getStatRow(static_cast<EStat>(i))));
 
 	morale = std::make_shared<MoraleLuckBox>(true, Rect(Point(321, 32), Point(42, 42) ));
 	luck = std::make_shared<MoraleLuckBox>(false,  Rect(Point(375, 32), Point(42, 42) ));
@@ -664,6 +689,8 @@ CStackWindow::MainSection::MainSection(CStackWindow * owner, int yOffset, bool s
 		addStatLabel(EStat::DAMAGE, battleStack->getMinDamage(battleStack->isShooter()), battleStack->getMaxDamage(battleStack->isShooter()));
 		addStatLabel(EStat::HEALTH, stackWindow->info->creature->getMaxHealth(), battleStack->getMaxHealth());
 		addStatLabel(EStat::SPEED, stackWindow->info->creature->getMovementRange(), battleStack->getMovementRange());
+		if(isInitiativeEnabled())
+			addStatLabel(EStat::INITIATIVE, stackWindow->info->creature->getInitiative(), battleStack->getInitiative());
 
 		if(battleStack->isShooter())
 			addStatLabel(EStat::SHOTS, battleStack->shots.total(), battleStack->shots.available());
@@ -684,6 +711,8 @@ CStackWindow::MainSection::MainSection(CStackWindow * owner, int yOffset, bool s
 		addStatLabel(EStat::DAMAGE, stackWindow->info->stackNode->getMinDamage(shooter), stackWindow->info->stackNode->getMaxDamage(shooter));
 		addStatLabel(EStat::HEALTH, stackWindow->info->creature->getMaxHealth(), stackWindow->info->stackNode->getMaxHealth());
 		addStatLabel(EStat::SPEED, stackWindow->info->creature->getMovementRange(), stackWindow->info->stackNode->getMovementRange());
+		if(isInitiativeEnabled())
+			addStatLabel(EStat::INITIATIVE, stackWindow->info->creature->getInitiative(), stackWindow->info->stackNode->getInitiative());
 
 		if(shooter)
 			addStatLabel(EStat::SHOTS, stackWindow->info->stackNode->valOfBonuses(BonusType::SHOTS));
@@ -780,7 +809,7 @@ ImagePath CStackWindow::MainSection::getBackgroundName(bool showExp, bool showAr
 
 void CStackWindow::MainSection::addStatLabel(EStat index, int64_t value1, int64_t value2)
 {
-	const int rowCenter = 40 + static_cast<int>(index) * 19;
+	const int rowCenter = 40 + getStatRow(index) * 19;
 	const auto title = statNames.at(static_cast<size_t>(index));
 	stats.push_back(std::make_shared<CLabel>(145, rowCenter, FONT_SMALL, ETextAlignment::CENTERLEFT, Colors::WHITE, title));
 
@@ -797,6 +826,18 @@ void CStackWindow::MainSection::addStatLabel(EStat index, int64_t value1, int64_
 void CStackWindow::MainSection::addStatLabel(EStat index, int64_t value)
 {
 	addStatLabel(index, value, value);
+}
+
+int CStackWindow::MainSection::getStatRow(EStat index)
+{
+	if(isInitiativeEnabled())
+	{
+		if(index == EStat::INITIATIVE)
+			return static_cast<int>(EStat::MANA);
+		if(index == EStat::MANA)
+			return static_cast<int>(EStat::INITIATIVE);
+	}
+	return static_cast<int>(index);
 }
 
 CStackWindow::CStackWindow(const CStack * stack, bool popup, EShortcut closeShortcut)
@@ -1134,7 +1175,7 @@ void CStackWindow::initSections()
 
 		commanderMainSection = std::make_shared<CommanderMainSection>(this, 0);
 
-		auto size = std::make_optional<size_t>((info->levelupInfo) ? 4 : 3);
+		auto size = std::make_optional<size_t>((info->levelupInfo ? 4 : 3) + (LIBRARY->creh->hasCommanderInitiativeSkill() ? 1 : 0));
 		commanderBonusesSection = std::make_shared<BonusesSection>(this, 0, size);
 		deactivateObj(commanderBonusesSection);
 
@@ -1180,7 +1221,8 @@ std::string CStackWindow::getCommanderSkillDescription(int skillIndex, int skill
 		"magic"
 	};
 
-	std::string textID = TextIdentifier("vcmi", "commander", "skill", skillNames.at(skillIndex), skillLevel).get();
+	const std::string skillName = skillIndex == ECommander::INITIATIVE ? "initiative" : skillNames.at(skillIndex);
+	std::string textID = TextIdentifier("vcmi", "commander", "skill", skillName, skillLevel).get();
 
 	return LIBRARY->generaltexth->translate(textID);
 }

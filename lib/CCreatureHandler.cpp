@@ -166,6 +166,12 @@ int32_t CCreature::getBaseSpeed() const
 	return getExportedBonusList().valOfBonuses(SELECTOR);
 }
 
+int32_t CCreature::getBaseInitiative() const
+{
+	static const auto SELECTOR = Selector::type()(BonusType::STACKS_INITIATIVE).And(Selector::sourceTypeSel(BonusSource::CREATURE_ABILITY));
+	return getExportedBonusList().valOfBonuses(SELECTOR);
+}
+
 int32_t CCreature::getBaseShots() const
 {
 	static const auto SELECTOR = Selector::type()(BonusType::SHOTS).And(Selector::sourceTypeSel(BonusSource::CREATURE_ABILITY));
@@ -577,6 +583,8 @@ std::shared_ptr<CCreature> CCreatureHandler::loadFromJson(LibraryLoadContext & c
 
 	cre->addBonus(node["hitPoints"].Integer(), BonusType::STACK_HEALTH);
 	cre->addBonus(node["speed"].Integer(), BonusType::STACKS_SPEED);
+	const JsonNode & initiative = node["initiative"].isNull() ? node["speed"] : node["initiative"];
+	cre->addBonus(initiative.Integer(), BonusType::STACKS_INITIATIVE);
 	cre->addBonus(node["attack"].Integer(), BonusType::PRIMARY_SKILL, BonusSubtypeID(PrimarySkill::ATTACK));
 	cre->addBonus(node["defense"].Integer(), BonusType::PRIMARY_SKILL, BonusSubtypeID(PrimarySkill::DEFENSE));
 
@@ -916,6 +924,11 @@ const ResourceSet & CCreatureHandler::getCommanderResurrectionPrice(const CCreat
 		return *commander->commanderResurrectionPrice;
 
 	return commanderResurrectionPrice;
+}
+
+bool CCreatureHandler::hasCommanderInitiativeSkill() const
+{
+	return LIBRARY->engineSettings()->getBoolean(EGameSettings::MODULE_INITIATIVE) && skillLevels.size() > ECommander::INITIATIVE;
 }
 
 void CCreatureHandler::afterLoadFinalization(LibraryLoadContext & context)

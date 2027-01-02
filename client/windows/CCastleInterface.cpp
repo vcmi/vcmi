@@ -76,6 +76,11 @@ static bool useAvailableAmountAsCreatureLabel()
 	return settings["gameTweaks"]["availableCreaturesAsDwellingLabel"].Bool();
 }
 
+static bool isInitiativeEnabled()
+{
+	return LIBRARY->engineSettings()->getBoolean(EGameSettings::MODULE_INITIATIVE);
+}
+
 struct UpgradableSlotsResult
 {
 	bool isCreatureUpgradePossible;
@@ -2250,6 +2255,8 @@ CFortScreen::RecruitArea::RecruitArea(int posX, int posY, const CGTownInstance *
 	addUsedEvents(SHOW_POPUP);
 
 	icons = std::make_shared<CPicture>(ImagePath::builtin("TPCAINFO"), 261, 3);
+	if(isInitiativeEnabled()) // initiative is shown in place of growth
+		initiativeIcon = std::make_shared<CPicture>(ImagePath::builtin("stackWindow/iconInitiativeFort"), 263, 108);
 
 	if(getMyBuilding() != nullptr)
 	{
@@ -2283,7 +2290,10 @@ CFortScreen::RecruitArea::RecruitArea(int posX, int posY, const CGTownInstance *
 		sizes.y+=21;
 		values.push_back(std::make_shared<LabeledValue>(sizes, LIBRARY->generaltexth->allTexts[193], LIBRARY->generaltexth->translate("core.castinfo.4"), getMyCreature()->valOfBonuses(BonusType::STACKS_SPEED)));
 		sizes.y+=20;
-		values.push_back(std::make_shared<LabeledValue>(sizes, LIBRARY->generaltexth->allTexts[194], LIBRARY->generaltexth->translate("core.castinfo.5"), town->creatureGrowth(level)));
+		if(!isInitiativeEnabled())
+			values.push_back(std::make_shared<LabeledValue>(sizes, LIBRARY->generaltexth->allTexts[194], LIBRARY->generaltexth->translate("core.castinfo.5"), town->creatureGrowth(level)));
+		else
+			values.push_back(std::make_shared<LabeledValue>(sizes, LIBRARY->generaltexth->translate("vcmi.battle.initiative"), LIBRARY->generaltexth->translate("vcmi.battle.initiative.help"), getMyCreature()->getInitiative()));
 	}
 }
 

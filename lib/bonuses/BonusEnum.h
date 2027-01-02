@@ -214,7 +214,7 @@ class JsonNode;
 	BONUS_NAME(BLOCK_CREATURE_MAGIC) /*blocks casting of magical spells and abilities by creatures, eg. Cursed Ground*/ \
 	BONUS_NAME(BLOCK_NATIVE_TERRAIN_BONUS) /*blocks bonuses of native terrain for creatures, eg. Cursed Ground*/ \
 	BONUS_NAME(GRANTS_SPELLBOOK) /*equipped artifact grants a Spell Book if hero does not already have one*/\
-
+	BONUS_NAME(STACKS_INITIATIVE)  /*additional info - percent of initiative bonus applied after direct bonuses; >0 - added, <0 - subtracted to this part*/ \
 	/* end of list */
 
 #define BONUS_SOURCE_LIST \

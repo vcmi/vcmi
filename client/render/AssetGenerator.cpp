@@ -893,7 +893,8 @@ AssetGenerator::AnimationLayoutMap AssetGenerator::createSliderBar(bool brown, b
 
 AssetGenerator::CanvasPtr AssetGenerator::createCreatureInfoPanel(int boxesAmount) const
 {
-	Point size(438, 187);
+	const int statsCount = LIBRARY->engineSettings()->getBoolean(EGameSettings::MODULE_INITIATIVE) ? 9 : 8;
+	Point size(438, 187 + (statsCount - 8) * 19);
 
 	auto image = ENGINE->renderHandler().createImage(size, CanvasScalingPolicy::IGNORE);
 	Canvas canvas = image->getCanvas();
@@ -910,7 +911,7 @@ AssetGenerator::CanvasPtr AssetGenerator::createCreatureInfoPanel(int boxesAmoun
 	canvas.drawColorBlended(r, rectangleColor);
 	canvas.drawBorder(r, borderColor);
 
-	for(int i = 0; i < 8; i++)
+	for(int i = 0; i < statsCount; i++)
 	{
 		Rect r(114, 30 + i * 19, 24, 20);
 		canvas.drawColorBlended(r, rectangleColor);

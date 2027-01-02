@@ -11,6 +11,7 @@
 
 #include "BattleTestFixture.h"
 
+#include "mock/InitiativeModuleGuard.h"
 #include "mock/TinyH3MBuilder.h"
 
 #include "../../../server/CGameHandler.h"
@@ -18,10 +19,17 @@
 
 #include "../../../lib/CCreatureHandler.h"
 #include "../../../lib/GameLibrary.h"
+#include "../../../lib/ScopeGuard.h"
 #include "../../../lib/TerrainHandler.h"
 #include "../../../lib/battle/BattleAction.h"
+#include "../../../lib/bonuses/BonusParameters.h"
+#include "../../../lib/bonuses/Limiters.h"
+#include "../../../lib/bonuses/Propagators.h"
+#include "../../../lib/bonuses/Updaters.h"
 #include "../../../lib/callback/GameRandomizer.h"
 #include "../../../lib/mapObjects/CGHeroInstance.h"
+#include "../../../lib/mapObjects/army/CCommanderInstance.h"
+#include "../../../lib/serializer/CMemorySerializer.h"
 
 namespace
 {
@@ -238,6 +246,116 @@ TEST_F(TurnOrderTest, specialtyDoesNotOvertakeFasterEnemyInRealBattle)
 	EXPECT_EQ(findStack(BattleSide::ATTACKER, marksman)->getInitiative(), 6 + 1);
 
 	checkOrder(playRounds(2));
+}
+
+/// Initiative of standard creatures is equal to their speed, so enabling initiative module should not affect turn order
+TEST_F(TurnOrderTest, initiativeModuleKeepsOrderOfCreaturesWithoutInitiative)
+{
+	InitiativeModuleGuard module;
+	startGameWithArmies(orrin, {{marksman, 10}, {marksman, 10}}, valeska, {{archer, 31}});
+
+	// heroes are loaded with module disabled, so specialty gives no initiative here
+	EXPECT_EQ(defenderSideHero->getStackPtr(SlotID(0))->getInitiative(), 4);
+
+	gameHandler->battles->startBattle(attackerSideHero, defenderSideHero);
+
+	ASSERT_EQ(gameState()->currentBattles.size(), 1u);
+	ASSERT_EQ(battle()->getTerrainType(), ETerrainId::GRASS);
+	EXPECT_EQ(findStack(BattleSide::DEFENDER, archer)->getInitiative(), 4 + 1);
+	EXPECT_EQ(findStack(BattleSide::ATTACKER, marksman)->getInitiative(), 6 + 1);
+
+	checkOrder(playRounds(2));
+}
+
+/// Archers are the specialty of Valeska, and both creatures fight on their native terrain
+TEST_F(TurnOrderTest, disabledInitiativeModuleAddsNoInitiativeBonuses)
+{
+	startGameWithArmies(orrin, {{marksman, 10}}, valeska, {{archer, 31}});
+	gameHandler->battles->startBattle(attackerSideHero, defenderSideHero);
+
+	ASSERT_EQ(gameState()->currentBattles.size(), 1u);
+	for(const auto * unit : {findStack(BattleSide::ATTACKER, marksman), findStack(BattleSide::DEFENDER, archer)})
+	{
+		EXPECT_TRUE(unit->hasBonus(Selector::type()(BonusType::STACKS_SPEED).And(Selector::sourceTypeSel(BonusSource::TERRAIN_NATIVE))));
+		EXPECT_FALSE(unit->hasBonus(Selector::type()(BonusType::STACKS_INITIATIVE).And(Selector::sourceTypeSel(BonusSource::CREATURE_ABILITY).Not())));
+	}
+}
+
+/// Creature with initiative in its config acts by it once module is active, and by speed otherwise
+TEST_F(TurnOrderTest, initiativeFromCreatureConfigNeedsModule)
+{
+	const CreatureID creature = creatureByName("vcmi-test:testJuggernaut");
+	const auto * type = creature.toCreature();
+	ASSERT_EQ(type->getBaseInitiative(), 12);
+	ASSERT_NE(type->getBaseSpeed(), 12);
+
+	startGame();
+	startBattle();
+	EXPECT_EQ(addStack(BattleSide::ATTACKER, creature, leftHex, 1)->getInitiative(), type->getBaseSpeed());
+
+	InitiativeModuleGuard module;
+	const auto * unit = addStack(BattleSide::ATTACKER, creature, leftHex + 3 * GameConstants::BFIELD_WIDTH, 1);
+	EXPECT_EQ(unit->getInitiative(), 12);
+	EXPECT_EQ(unit->getMovementRange(), type->getBaseSpeed());
+}
+
+/// Initiative skill is offered only if module is active and a mod adds its levels to commanders.json
+TEST_F(TurnOrderTest, commanderInitiativeSkill)
+{
+	startGame();
+	CCommanderInstance commander(gameState().get(), pikeman);
+	auto & skillLevels = const_cast<CCreatureHandler &>(*LIBRARY->creh).skillLevels;
+	const auto restoreLevels = vstd::makeScopeGuard([&skillLevels, previous = skillLevels] { skillLevels = previous; });
+
+	skillLevels.resize(ECommander::INITIATIVE);
+	{
+		InitiativeModuleGuard module;
+		EXPECT_FALSE(vstd::contains(commander.getLevelUpSkillChoices(), ECommander::INITIATIVE));
+	}
+
+	skillLevels.push_back({1, 2, 3, 4, 6});
+	EXPECT_FALSE(vstd::contains(commander.getLevelUpSkillChoices(), ECommander::INITIATIVE));
+
+	InitiativeModuleGuard module;
+	EXPECT_TRUE(vstd::contains(commander.getLevelUpSkillChoices(), ECommander::INITIATIVE));
+
+	commander.secondarySkills.at(ECommander::INITIATIVE) = 1;
+	const auto bonuses = commander.getSkillBonuses(ECommander::INITIATIVE);
+	ASSERT_EQ(bonuses.size(), 1u);
+	EXPECT_EQ(bonuses.front().type, BonusType::STACKS_INITIATIVE);
+	EXPECT_EQ(bonuses.front().val, 1);
+}
+
+TEST_F(TurnOrderTest, commanderFromOlderSaveCanLevelUp)
+{
+	startGame();
+	CCommanderInstance commander(gameState().get(), pikeman);
+	commander.secondarySkills = {0, 0, 0, 0, 0, 3};
+
+	const auto loaded = CMemorySerializer::deepCopy(commander, gameState().get());
+	EXPECT_EQ(loaded->secondarySkills.at(ECommander::SPELL_POWER), 3);
+	EXPECT_EQ(loaded->secondarySkills.at(ECommander::INITIATIVE), 0);
+
+	InitiativeModuleGuard module;
+	EXPECT_EQ(loaded->getLevelUpSkillChoices().size(), 6u);
+}
+
+/// Initiative ability of another unit adds to initiative taken from speed instead of replacing it
+TEST_F(TurnOrderTest, initiativeAuraAffectsCreatureWithoutInitiativeInConfig)
+{
+	InitiativeModuleGuard module;
+	startGame();
+	startBattle();
+	const auto * unit = addStack(BattleSide::ATTACKER, pikeman, leftHex, 1);
+	auto * source = addStack(BattleSide::ATTACKER, marksman, leftHex + 3 * GameConstants::BFIELD_WIDTH, 1);
+	const int before = unit->getInitiative();
+	EXPECT_EQ(before, unit->getMovementRange());
+
+	auto aura = std::make_shared<Bonus>(BonusDuration::PERMANENT, BonusType::STACKS_INITIATIVE, BonusSource::CREATURE_ABILITY, 1, BonusSourceID(marksman));
+	aura->propagator = std::make_shared<CPropagatorNodeType>(BonusNodeType::BATTLE_WIDE);
+	source->addNewBonus(aura);
+
+	EXPECT_EQ(unit->getInitiative(), before + 1);
 }
 
 /// Same check, but battle is started the way the adventure map starts it, through the battle processor

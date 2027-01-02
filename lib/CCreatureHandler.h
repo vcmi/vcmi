@@ -153,6 +153,7 @@ public:
 	int32_t getBaseHitPoints() const override;
 	int32_t getBaseSpellPoints() const override;
 	int32_t getBaseSpeed() const override;
+	int32_t getBaseInitiative() const override;
 	int32_t getBaseShots() const override;
 
 	int32_t getRecruitCost(GameResID resIndex) const override;
@@ -225,6 +226,9 @@ public:
 	~CCreatureHandler();
 
 	const ResourceSet & getCommanderResurrectionPrice(const CCreature * commander) const;
+
+	/// Returns true if initiative module is enabled and commanders.json contains levels of initiative skill
+	bool hasCommanderInitiativeSkill() const;
 
 	/// Builds the combat value model. Reads creature stats and resolves script identifiers,
 	/// so it can only be called once all mods are loaded

@@ -30,7 +30,7 @@ class JsonSerializeFormat;
 class DLL_LINKAGE CStackInstance : public CBonusSystemNode, public CStackBasicDescriptor, public CArtifactSet, public ACreature, public GameCallbackHolder, public scripting::ApiRawPointer<CStackInstance>
 {
 	BonusValueCache nativeTerrain;
-	BonusValueCache initiative;
+	BonusDerivedValueCache initiative;
 
 	CArmedInstance * armyInstance = nullptr;
 

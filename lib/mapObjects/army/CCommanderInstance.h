@@ -64,6 +64,7 @@ public:
 		}
 		h & name;
 		h & secondarySkills;
+		secondarySkills.resize(ECommander::INITIATIVE + 1); // older saves have no initiative skill
 		h & specialSkills;
 	}
 };
