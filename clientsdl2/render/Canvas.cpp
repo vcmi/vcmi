@@ -187,6 +187,7 @@ void Canvas::drawText(const Point & position, const EFonts & font, const ColorRG
 	switch (alignment)
 	{
 	case ETextAlignment::TOPLEFT:      return fontPtr->renderTextLeft  (surface, text, colorDest, transformPos(position));
+	case ETextAlignment::CENTERLEFT:   return fontPtr->renderTextLeft  (surface, text, colorDest, transformPos(position - Point(0, fontPtr->getLineHeight() / 2)));
 	case ETextAlignment::TOPCENTER:    return fontPtr->renderTextCenter(surface, text, colorDest, transformPos(position));
 	case ETextAlignment::CENTER:       return fontPtr->renderTextCenter(surface, text, colorDest, transformPos(position));
 	case ETextAlignment::BOTTOMRIGHT:  return fontPtr->renderTextRight (surface, text, colorDest, transformPos(position));

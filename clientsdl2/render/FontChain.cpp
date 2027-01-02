@@ -36,10 +36,7 @@ void FontChain::renderText(SDL_Surface * surface, const std::string & data, cons
 
 size_t FontChain::getFontAscentScaled() const
 {
-	size_t maxHeight = 0;
-	for(const auto & font : chain)
-		maxHeight = std::max(maxHeight, font->getFontAscentScaled());
-	return maxHeight;
+	return ascent;
 }
 
 bool FontChain::bitmapFontsPrioritized(const std::string & bitmapFontName) const
@@ -74,18 +71,38 @@ bool FontChain::bitmapFontsPrioritized(const std::string & bitmapFontName) const
 
 void FontChain::addTrueTypeFont(const JsonNode & trueTypeConfig, bool begin)
 {
+	auto font = std::make_unique<CTrueTypeFont>(trueTypeConfig);
+	const IFont & face = *font;
+	const auto height = face.getLineHeightScaled();
+	const auto baseline = face.getFontAscentScaled();
+	const size_t em = font->getPointSize(trueTypeConfig["size"]);
+
+	// The first face establishes the UI line box. A replacement can have
+	// extra space above the em square. Trim only the excess over the row,
+	// keeping its descent and the original rasterizer baseline for drawing.
+	size_t leading = 0;
+	if(!chain.empty() && height > lineHeight && baseline > em)
+		leading = std::min(height - lineHeight, baseline - em);
+
+	lineHeight = std::max(lineHeight, height - leading);
+	ascent = std::max(ascent, baseline - leading);
+
 	if(begin)
-		chain.insert(chain.begin(), std::make_unique<CTrueTypeFont>(trueTypeConfig));
+		chain.insert(chain.begin(), std::move(font));
 	else
-		chain.push_back(std::make_unique<CTrueTypeFont>(trueTypeConfig));
+		chain.push_back(std::move(font));
 }
 
 void FontChain::addBitmapFont(const std::string & bitmapFilename)
 {
-	if (bitmapFontsPrioritized(bitmapFilename))
-		chain.insert(chain.begin(), std::make_unique<CBitmapFont>(bitmapFilename));
+	std::unique_ptr<IFont> font = std::make_unique<CBitmapFont>(bitmapFilename);
+	lineHeight = std::max(lineHeight, font->getLineHeightScaled());
+	ascent = std::max(ascent, font->getFontAscentScaled());
+
+	if(bitmapFontsPrioritized(bitmapFilename))
+		chain.insert(chain.begin(), std::move(font));
 	else
-		chain.push_back(std::make_unique<CBitmapFont>(bitmapFilename));
+		chain.push_back(std::move(font));
 }
 
 bool FontChain::canRepresentCharacter(const char * data) const
@@ -98,10 +115,7 @@ bool FontChain::canRepresentCharacter(const char * data) const
 
 size_t FontChain::getLineHeightScaled() const
 {
-	size_t maxHeight = 0;
-	for(const auto & font : chain)
-		maxHeight = std::max(maxHeight, font->getLineHeightScaled());
-	return maxHeight;
+	return lineHeight;
 }
 
 size_t FontChain::getGlyphWidthScaled(const char * data) const

@@ -117,8 +117,8 @@ BattleResultWindow::BattleResultWindow(const BattleResult & br, CPlayerInterface
 	}
 
 	//printing attacker and defender's names
-	labels.push_back(std::make_shared<CLabel>(89, 37, FONT_SMALL, ETextAlignment::TOPLEFT, Colors::WHITE, sideNames[0]));
-	labels.push_back(std::make_shared<CLabel>(381, 53, FONT_SMALL, ETextAlignment::BOTTOMRIGHT, Colors::WHITE, sideNames[1]));
+	labels.push_back(std::make_shared<CLabel>(89, 45, FONT_SMALL, ETextAlignment::CENTERLEFT, Colors::WHITE, sideNames[0]));
+	labels.push_back(std::make_shared<CLabel>(381, 45, FONT_SMALL, ETextAlignment::CENTERRIGHT, Colors::WHITE, sideNames[1]));
 
 	//printing casualties
 	static constexpr int iconWidth = 32;

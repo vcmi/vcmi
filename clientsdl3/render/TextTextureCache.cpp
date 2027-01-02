@@ -17,6 +17,7 @@
 #include "render/Colors.h"
 #include "render/IFont.h"
 #include "render/IRenderHandler.h"
+#include "render/IScreenHandler.h"
 
 #include <SDL3/SDL_surface.h>
 
@@ -26,6 +27,9 @@ static constexpr size_t cacheSizeLimit = 4096;
 Point TextTextureCache::getAlignmentOffset(EFonts font, ETextAlignment alignment, const std::string & text)
 {
 	const auto & fontPtr = ENGINE->renderHandler().loadFont(font);
+	if(alignment == ETextAlignment::CENTERLEFT)
+		return -Point(0, fontPtr->getLineHeight() / 2) * ENGINE->screenHandler().getScalingFactor();
+
 	Point size(fontPtr->getStringWidthScaled(text), fontPtr->getLineHeightScaled());
 
 	switch(alignment)

@@ -780,8 +780,9 @@ ImagePath CStackWindow::MainSection::getBackgroundName(bool showExp, bool showAr
 
 void CStackWindow::MainSection::addStatLabel(EStat index, int64_t value1, int64_t value2)
 {
+	const int rowCenter = 40 + static_cast<int>(index) * 19;
 	const auto title = statNames.at(static_cast<size_t>(index));
-	stats.push_back(std::make_shared<CLabel>(145, 32 + (int)index*19, FONT_SMALL, ETextAlignment::TOPLEFT, Colors::WHITE, title));
+	stats.push_back(std::make_shared<CLabel>(145, rowCenter, FONT_SMALL, ETextAlignment::CENTERLEFT, Colors::WHITE, title));
 
 	const bool useRange = value1 != value2;
 
@@ -790,7 +791,7 @@ void CStackWindow::MainSection::addStatLabel(EStat index, int64_t value1, int64_
 	if(useRange)
 		value.replaceNumber(value2);
 
-	stats.push_back(std::make_shared<CLabel>(307, 48 + static_cast<int>(index) * 19, FONT_SMALL, ETextAlignment::BOTTOMRIGHT, Colors::WHITE, value.toString(&GAME->translator())));
+	stats.push_back(std::make_shared<CLabel>(307, rowCenter, FONT_SMALL, ETextAlignment::CENTERRIGHT, Colors::WHITE, value.toString(&GAME->translator())));
 }
 
 void CStackWindow::MainSection::addStatLabel(EStat index, int64_t value)
