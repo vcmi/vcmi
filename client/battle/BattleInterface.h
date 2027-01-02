@@ -149,6 +149,7 @@ public:
 	void openingEnd();
 
 	bool makingTurn() const;
+	bool isSpectator() const;
 
 	BattleID getBattleID() const;
 	std::shared_ptr<CPlayerBattleCallback> getBattle() const;
