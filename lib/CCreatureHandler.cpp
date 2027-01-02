@@ -926,6 +926,11 @@ const ResourceSet & CCreatureHandler::getCommanderResurrectionPrice(const CCreat
 	return commanderResurrectionPrice;
 }
 
+bool CCreatureHandler::hasCommanderInitiativeSkill() const
+{
+	return LIBRARY->engineSettings()->getBoolean(EGameSettings::MODULE_INITIATIVE) && skillLevels.size() > ECommander::INITIATIVE;
+}
+
 void CCreatureHandler::afterLoadFinalization(LibraryLoadContext & context)
 {
 	// limiters read these when bonuses are evaluated below, before the global library is assigned

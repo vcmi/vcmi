@@ -19,6 +19,7 @@
 
 #include "../../../lib/CCreatureHandler.h"
 #include "../../../lib/GameLibrary.h"
+#include "../../../lib/ScopeGuard.h"
 #include "../../../lib/TerrainHandler.h"
 #include "../../../lib/battle/BattleAction.h"
 #include "../../../lib/bonuses/BonusParameters.h"
@@ -298,11 +299,21 @@ TEST_F(TurnOrderTest, initiativeFromCreatureConfigNeedsModule)
 	EXPECT_EQ(unit->getMovementRange(), type->getBaseSpeed());
 }
 
-/// Initiative skill is available to all commanders, but only if module is active
+/// Initiative skill is offered only if module is active and a mod adds its levels to commanders.json
 TEST_F(TurnOrderTest, commanderInitiativeSkill)
 {
 	startGame();
 	CCommanderInstance commander(gameState().get(), pikeman);
+	auto & skillLevels = const_cast<CCreatureHandler &>(*LIBRARY->creh).skillLevels;
+	const auto restoreLevels = vstd::makeScopeGuard([&skillLevels, previous = skillLevels] { skillLevels = previous; });
+
+	skillLevels.resize(ECommander::INITIATIVE);
+	{
+		InitiativeModuleGuard module;
+		EXPECT_FALSE(vstd::contains(commander.getLevelUpSkillChoices(), ECommander::INITIATIVE));
+	}
+
+	skillLevels.push_back({1, 2, 3, 4, 6});
 	EXPECT_FALSE(vstd::contains(commander.getLevelUpSkillChoices(), ECommander::INITIATIVE));
 
 	InitiativeModuleGuard module;

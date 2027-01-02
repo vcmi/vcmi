@@ -488,7 +488,7 @@ CStackWindow::CommanderMainSection::CommanderMainSection(CStackWindow * owner, i
 	};
 
 	std::vector<int> shownSkills = {ECommander::ATTACK, ECommander::DEFENSE, ECommander::HEALTH, ECommander::DAMAGE, ECommander::SPEED, ECommander::SPELL_POWER};
-	if(isInitiativeEnabled())
+	if(LIBRARY->creh->hasCommanderInitiativeSkill())
 	{
 		shownSkills.push_back(ECommander::INITIATIVE);
 		pos.h += 80; // additional row of skills
@@ -1175,7 +1175,7 @@ void CStackWindow::initSections()
 
 		commanderMainSection = std::make_shared<CommanderMainSection>(this, 0);
 
-		auto size = std::make_optional<size_t>((info->levelupInfo ? 4 : 3) + (isInitiativeEnabled() ? 1 : 0));
+		auto size = std::make_optional<size_t>((info->levelupInfo ? 4 : 3) + (LIBRARY->creh->hasCommanderInitiativeSkill() ? 1 : 0));
 		commanderBonusesSection = std::make_shared<BonusesSection>(this, 0, size);
 		deactivateObj(commanderBonusesSection);
 

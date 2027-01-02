@@ -11,7 +11,6 @@
 #include "CCommanderInstance.h"
 
 #include "../../GameLibrary.h"
-#include "../../IGameSettings.h"
 #include "../../callback/IGameInfoCallback.h"
 #include "../../entities/hero/CHeroHandler.h"
 
@@ -104,8 +103,7 @@ std::vector<int> CCommanderInstance::getLevelUpSkillChoices() const
 			result.push_back(i);
 	}
 
-	if(LIBRARY->engineSettings()->getBoolean(EGameSettings::MODULE_INITIATIVE)
-		&& secondarySkills.at(ECommander::INITIATIVE) < ECommander::MAX_SKILL_LEVEL)
+	if(LIBRARY->creh->hasCommanderInitiativeSkill() && secondarySkills.at(ECommander::INITIATIVE) < ECommander::MAX_SKILL_LEVEL)
 		result.push_back(ECommander::INITIATIVE);
 
 	int i = 100;
