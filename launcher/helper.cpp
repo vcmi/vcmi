@@ -16,12 +16,17 @@
 
 #include "../lib/CConfigHandler.h"
 
-#include <QObject>
-#include <QScroller>
+#include <QElapsedTimer>
+#include <QEventLoop>
 #include <QFileDialog>
+#include <QObject>
+#include <QSaveFile>
+#include <QScroller>
 
 #ifdef VCMI_ANDROID
 #	include "android/androidutils.h"
+#	include <QThread>
+#	include <QTimer>
 #	if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
 #		include <QAndroidActivityResultReceiver>
 #	endif
@@ -45,6 +50,11 @@ static QScrollerProperties generateScrollerProperties()
 #endif
 
 #ifdef VCMI_ANDROID
+static bool isContentUri(const QString & path)
+{
+	return path.startsWith("content://", Qt::CaseInsensitive);
+}
+
 static QString safeEncode(QString uri)
 {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 2, 0)
@@ -58,11 +68,85 @@ static QString safeEncode(QString uri)
 	// This is needed because Qt returns a mixed content url with %-encoded and unencoded parts. On Android >= 13 this causes problems reading these files, when using spaces and unicode characters in folder or filename.
 	// Only these should be encoded (other typically %-encoded chars should not be encoded because this leads to errors).
 	// Related, but seems not completly fixed (at least in our setup): https://bugreports.qt.io/browse/QTBUG-114435
-	if (!uri.startsWith("content://", Qt::CaseInsensitive))
+	if (!isContentUri(uri))
 		return uri;
 	return QString::fromUtf8(QUrl::toPercentEncoding(uri, "!#$&'()*+,/:;=?@[]<>{}\"`^~%"));
 #endif
 }
+
+static bool copyFromAndroidUri(const QString & source, const QString & destination, const std::function<void(qint64)> & progressCallback)
+{
+	constexpr int pollIntervalMs = 16;
+	constexpr auto fileUtil = "eu/vcmi/vcmi/util/FileUtil";
+	const auto jSource = QJNI_OBJECT_CLASS::fromString(safeEncode(source));
+	const auto jDestination = QJNI_OBJECT_CLASS::fromString(destination);
+	const auto checkCopy = [&](const QJNI_OBJECT_CLASS & error)
+	{
+		if(error.isValid())
+		{
+			logGlobal->error("Failed to copy %s: %s", source.toStdString(), error.toString().toStdString());
+			return false;
+		}
+		return QFileInfo(destination).size() > 0;
+	};
+
+	if(!progressCallback)
+	{
+		return checkCopy(QJNI_OBJECT_CLASS::callStaticObjectMethod(
+			fileUtil, "copyFileFromUri",
+			"(Ljava/lang/String;Ljava/lang/String;Landroid/content/Context;)Ljava/lang/String;",
+			jSource.object<jstring>(), jDestination.object<jstring>(), QT_ACTIVITY.object()));
+	}
+
+	const jlong jobId = QJNI_OBJECT_CLASS::callStaticMethod<jlong>(
+		fileUtil, "startCopyFileFromUri",
+		"(Ljava/lang/String;Ljava/lang/String;Landroid/content/Context;)J",
+		jSource.object<jstring>(), jDestination.object<jstring>(), QT_ACTIVITY.object());
+	if(jobId <= 0)
+		return false;
+
+	auto getCopyStatus = [jobId]()
+	{
+		return QJNI_OBJECT_CLASS::callStaticMethod<jint>(fileUtil, "getCopyStatus", "(J)I", jobId);
+	};
+
+	QEventLoop eventLoop;
+	QTimer pollTimer;
+	pollTimer.setInterval(pollIntervalMs);
+	int status = getCopyStatus();
+
+	QObject::connect(&pollTimer, &QTimer::timeout, &eventLoop, [&]()
+	{
+		status = getCopyStatus();
+		if(status == 0)
+			progressCallback(QJNI_OBJECT_CLASS::callStaticMethod<jlong>(fileUtil, "getCopyBytesCopied", "(J)J", jobId));
+		else
+			eventLoop.quit();
+	});
+
+	if(status == 0)
+	{
+		pollTimer.start();
+		eventLoop.exec(QEventLoop::ExcludeUserInputEvents);
+		pollTimer.stop();
+	}
+
+	// The application event loop can exit while the Android worker is still writing.
+	while(status == 0)
+	{
+		QThread::msleep(pollIntervalMs);
+		status = getCopyStatus();
+	}
+
+	const qint64 copied = QJNI_OBJECT_CLASS::callStaticMethod<jlong>(fileUtil, "getCopyBytesCopied", "(J)J", jobId);
+	const auto error = QJNI_OBJECT_CLASS::callStaticObjectMethod(fileUtil, "finishCopyJob", "(J)Ljava/lang/String;", jobId);
+	if(!checkCopy(error) || status < 0)
+		return false;
+
+	progressCallback(copied);
+	return true;
+}
+
 #endif
 
 namespace Helper
@@ -116,35 +200,31 @@ QString getRealPath(QString path)
 #endif
 }
 
-bool performNativeCopy(QString src, QString dst)
+qint64 getCopySourceSize(const QString & source)
 {
 #ifdef VCMI_ANDROID
-	const bool srcIsContent = src.startsWith("content://", Qt::CaseInsensitive);
-	const bool dstIsContent = dst.startsWith("content://", Qt::CaseInsensitive);
+	if(isContentUri(source))
+	{
+		const auto uri = QJNI_OBJECT_CLASS::fromString(safeEncode(source));
+		return QJNI_OBJECT_CLASS::callStaticMethod<jlong>(
+			"eu/vcmi/vcmi/util/FileUtil", "getCopySourceSize",
+			"(Ljava/lang/String;Landroid/content/Context;)J", uri.object<jstring>(), QT_ACTIVITY.object());
+	}
+#endif
+	const QFileInfo file(source);
+	return file.exists() ? file.size() : -1;
+}
+
+bool performNativeCopy(const QString & src, const QString & dst, const std::function<void(qint64)> & progressCallback)
+{
+#ifdef VCMI_ANDROID
+	const bool srcIsContent = isContentUri(src);
+	const bool dstIsContent = isContentUri(dst);
 
 	if(srcIsContent && !dstIsContent)
-	{
-		const QJNI_OBJECT_CLASS jSrc = QJNI_OBJECT_CLASS::fromString(safeEncode(src));
-		const QJNI_OBJECT_CLASS jDst = QJNI_OBJECT_CLASS::fromString(dst);
-		const QJNI_OBJECT_CLASS error = QJNI_OBJECT_CLASS::callStaticObjectMethod(
-			"eu/vcmi/vcmi/util/FileUtil",
-			"copyFileFromUri",
-			"(Ljava/lang/String;Ljava/lang/String;Landroid/content/Context;)Ljava/lang/String;",
-			jSrc.object<jstring>(),
-			jDst.object<jstring>(),
-			QT_ACTIVITY.object()
-		);
-		if(error.isValid())
-		{
-			logGlobal->error("Failed to copy %s: %s", src.toStdString(), error.toString().toStdString());
-			QFile::remove(dst); // may be partially written
-			return false;
-		}
-		// Real filesystem path -> QFileInfo works
-		return QFileInfo(dst).exists() && QFileInfo(dst).size() > 0;
-	}
+		return copyFromAndroidUri(src, dst, progressCallback);
 
-	// filesystem path -> content://  (NEW Java method that writes via ContentResolver)
+	// Copy filesystem paths to Android document providers through ContentResolver.
 	if(!srcIsContent && dstIsContent)
 	{
 		const QJNI_OBJECT_CLASS jSrc = QJNI_OBJECT_CLASS::fromString(src);
@@ -161,11 +241,42 @@ bool performNativeCopy(QString src, QString dst)
 	}
 #endif
 
-	// Pure filesystem -> use Qt copy
-	QFile::remove(dst);
-	return QFile::copy(src, dst);
-}
+	if(!progressCallback)
+	{
+		QFile::remove(dst);
+		return QFile::copy(src, dst);
+	}
 
+	QFile source(src);
+	QSaveFile destination(dst);
+	if(!source.open(QIODevice::ReadOnly) || !destination.open(QIODevice::WriteOnly))
+		return false;
+
+	QByteArray buffer(256 * 1024, Qt::Uninitialized);
+	QElapsedTimer timer;
+	timer.start();
+	qint64 copied = 0;
+	for(qint64 count = source.read(buffer.data(), buffer.size()); count != 0; count = source.read(buffer.data(), buffer.size()))
+	{
+		if(count < 0 || destination.write(buffer.constData(), count) != count)
+			return false;
+
+		copied += count;
+		if(timer.elapsed() >= 100)
+		{
+			progressCallback(copied);
+			QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+			timer.restart();
+		}
+	}
+
+	source.close();
+	if(!destination.commit())
+		return false;
+
+	progressCallback(copied);
+	return true;
+}
 
 QString createFile(QString target, QString fileName, QString mime)
 {

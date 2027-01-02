@@ -26,6 +26,7 @@ class QButtonGroup;
 class FirstLaunchView : public QWidget, public IDemoInstallerCallback
 {
 	Q_OBJECT
+	class CopyProgress;
 
 	std::unique_ptr<DemoInstaller> demo;
 	ProgressOverlay * demoOverlay = nullptr;
