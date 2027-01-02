@@ -14,6 +14,7 @@
 #include "../../../lib/IGameSettings.h"
 #include "../../../lib/StartInfo.h"
 #include "../../../lib/pathfinder/PathfinderCache.h"
+#include "NullkillerSharedState.h"
 #include "../../../lib/pathfinder/PathfinderOptions.h"
 #include "../AIGateway.h"
 #include "../Behaviors/BuildingBehavior.h"
@@ -30,6 +31,7 @@
 #include "../Goals/Composition.h"
 #include "../Goals/ExchangeSwapTownHeroes.h"
 #include "../Goals/Invalid.h"
+#include "../Pathfinding/Rules/HiddenGuardRule.h"
 #include "Goals/RecruitHero.h"
 #include "ResourceTrader.h"
 
@@ -116,6 +118,7 @@ void Nullkiller::init(const std::shared_ptr<CCallback> & cbInput, AIGateway * ai
 	playerID = aiGwInput->playerID;
 
 	settings = std::make_unique<Settings>(cc->getStartInfo()->difficulty);
+	sharedState = NullkillerSharedState::get();
 
 	PathfinderOptions pathfinderOptions(*cc);
 	pathfinderOptions.useTeleportTwoWay = true;
@@ -125,7 +128,10 @@ void Nullkiller::init(const std::shared_ptr<CCallback> & cbInput, AIGateway * ai
 	// only a protected hero chooses the whirlpool exit, an unprotected one is routed onto the whirlpool and continues from where he lands
 	pathfinderOptions.useTeleportWhirlpool = true;
 
-	pathfinderCache = std::make_unique<PathfinderCache>(cc.get(), pathfinderOptions);
+	// AIPath contains only key tiles, so hidden guards on tiles in between are checked by paths used for movement
+	const std::vector<std::shared_ptr<IPathfindingRule>> movementRules = { std::make_shared<AIPathfinding::HiddenGuardRule>(this) };
+	// heroes are processed one after another, so paths of earlier ones are rarely requested again before the next invalidation
+	pathfinderCache = std::make_unique<PathfinderCache>(cc.get(), pathfinderOptions, sharedState->pathsInfoPool, 2, movementRules);
 
 	if(canUseOpenMap(cc, playerID))
 	{
@@ -792,6 +798,9 @@ void Nullkiller::makeTurn()
 			}
 		}
 
+		// building built in this pass may have opened a level-up, and server rejects trades and artifact swaps until it is answered
+		aiGw->waitTillFree();
+
 		if(!resourcesTradedThisTurn)
 		{
 			resourcesTradedThisTurn = ResourceTrader::trade(*buildAnalyzer, *cc, getFreeResources());
@@ -1050,6 +1059,7 @@ bool Nullkiller::executeTask(const Goals::TTask & task)
 	auto start = std::chrono::high_resolution_clock::now();
 	std::string taskDescr = task->toString();
 	resetTaskExecutionContext();
+	const bool plannedOnOutdatedPaths = pathfinderInvalidated;
 
 	// previous task may have opened a question, e.g. building that levels up visiting hero,
 	// and server rejects any action until it is answered
@@ -1078,7 +1088,11 @@ bool Nullkiller::executeTask(const Goals::TTask & task)
 	}
 	catch(unreachableTargetException & e)
 	{
-		lastTaskFailureHadPath = rememberActivePathFailure();
+		// tile may be blocked by a hero moved earlier in this pass, target is rejected only if it is unreachable with fresh paths
+		if(plannedOnOutdatedPaths)
+			lastTaskFailureStalePlan = true;
+		else
+			lastTaskFailureHadPath = rememberActivePathFailure();
 		invalidatePathfinderData();
 		logAi->warn("Task %s can not reach its target: %s", taskDescr, e.what());
 		return false;

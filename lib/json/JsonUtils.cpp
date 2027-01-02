@@ -226,6 +226,21 @@ void JsonUtils::inherit(JsonNode & descendant, const JsonNode & base)
 	std::swap(descendant, inheritedNode);
 }
 
+JsonNode JsonUtils::difference(const JsonNode & node, const JsonNode & base)
+{
+	if(!node.isStruct() || !base.isStruct())
+		return node == base ? JsonNode() : node;
+
+	JsonNode result;
+	for(const auto & [key, entry] : node.Struct())
+	{
+		JsonNode entryDifference = base.Struct().count(key) ? difference(entry, base[key]) : entry;
+		if(!entryDifference.isNull())
+			result[key] = entryDifference;
+	}
+	return result;
+}
+
 JsonNode JsonUtils::assembleFromFiles(const std::string & filename)
 {
 	return assembleFromFiles(*CResourceHandler::get(), filename);

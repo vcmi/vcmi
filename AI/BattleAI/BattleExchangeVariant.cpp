@@ -30,7 +30,7 @@ MoveTarget::MoveTarget()
 float BattleExchangeVariant::trackAttack(
 	const AttackPossibility & ap,
 	std::shared_ptr<HypotheticBattle> hb,
-	DamageCache & damageCache)
+	const DamageCache & damageCache)
 {
 	if(!ap.attackerState)
 	{
@@ -136,7 +136,7 @@ float BattleExchangeVariant::trackAttack(
 	std::shared_ptr<StackWithBonuses> defender,
 	bool shooting,
 	bool isOurAttack,
-	DamageCache & damageCache,
+	const DamageCache & damageCache,
 	std::shared_ptr<HypotheticBattle> hb,
 	AttackMode mode)
 {
@@ -229,13 +229,45 @@ float BattleExchangeEvaluator::scoreValue(const BattleScore & score) const
 EvaluationResult BattleExchangeEvaluator::findBestTarget(
 	const battle::Unit * activeStack,
 	PotentialTargets & targets,
-	DamageCache & damageCache,
+	const DamageCache & damageCache,
 	std::shared_ptr<HypotheticBattle> hb,
 	bool siegeDefense)
 {
 	EvaluationResult result(targets.bestAction());
 
-	if(!activeStack->waited() && !activeStack->acquireState()->hadMorale)
+	// scored in parallel, but compared in order to keep tie-breaking deterministic
+	auto scoreAttacks = [&](std::shared_ptr<HypotheticBattle> state, const std::vector<size_t> & attacks)
+	{
+		// attacks that are not scored are never selected
+		std::vector<float> scores(targets.possibleAttacks.size(), std::numeric_limits<float>::lowest());
+
+		tbb::parallel_for(size_t(0), attacks.size(), [&](size_t index)
+		{
+			const size_t i = attacks[index];
+			scores[i] = evaluateExchange(targets.possibleAttacks[i], 0, targets, damageCache, state);
+		});
+
+		return scores;
+	};
+
+	std::vector<size_t> allowedAttacks;
+	for(size_t i = 0; i < targets.possibleAttacks.size(); ++i)
+	{
+		if(!siegeDefense || hb->battleIsInsideWalls(targets.possibleAttacks[i].from))
+			allowedAttacks.push_back(i);
+	}
+
+	updateReachabilityMap(hb);
+	const auto normalScores = scoreAttacks(hb, allowedAttacks);
+
+	std::vector<size_t> waitedAttacks = allowedAttacks;
+	if(settings.waitedAttacks >= 0 && settings.waitedAttacks < waitedAttacks.size())
+	{
+		std::ranges::stable_sort(waitedAttacks, std::ranges::greater(), [&](size_t i) { return normalScores[i]; });
+		waitedAttacks.resize(settings.waitedAttacks);
+	}
+
+	if(!waitedAttacks.empty() && !activeStack->waited() && !activeStack->acquireState()->hadMorale)
 	{
 #if BATTLE_TRACE_LEVEL>=1
 		logAi->trace("Evaluating waited attack for %s", activeStack->getDescription());
@@ -247,17 +279,14 @@ EvaluationResult BattleExchangeEvaluator::findBestTarget(
 
 		updateReachabilityMap(hbWaited);
 
-		for(auto & ap : targets.possibleAttacks)
+		const auto waitedScores = scoreAttacks(hbWaited, waitedAttacks);
+
+		for(size_t i = 0; i < waitedScores.size(); ++i)
 		{
-			if (siegeDefense && !hb->battleIsInsideWalls(ap.from))
-				continue;
-
-			float score = evaluateExchange(ap, 0, targets, damageCache, hbWaited);
-
-			if(score > result.score)
+			if(waitedScores[i] > result.score)
 			{
-				result.score = score;
-				result.bestAttack = ap;
+				result.score = waitedScores[i];
+				result.bestAttack = targets.possibleAttacks[i];
 				result.wait = true;
 
 #if BATTLE_TRACE_LEVEL >= 1
@@ -265,35 +294,32 @@ EvaluationResult BattleExchangeEvaluator::findBestTarget(
 #endif
 			}
 		}
+
+		updateReachabilityMap(hb);
 	}
 
 #if BATTLE_TRACE_LEVEL>=1
 	logAi->trace("Evaluating normal attack for %s", activeStack->getDescription());
 #endif
 
-	updateReachabilityMap(hb);
-
-	if(result.bestAttack.attack.shooting
+	if(result.wait
+		&& result.bestAttack.attack.shooting
 		&& !result.bestAttack.defenderDead
-		&& !activeStack->waited()
 		&& hb->battleHasShootingPenalty(activeStack, result.bestAttack.dest))
 	{
 		if(!canBeHitThisTurn(result.bestAttack))
 			return result; // lets wait
 	}
 
-	for(auto & ap : targets.possibleAttacks)
+	for(size_t i = 0; i < normalScores.size(); ++i)
 	{
-		if (siegeDefense && !hb->battleIsInsideWalls(ap.from))
-			continue;
-
-		float score = evaluateExchange(ap, 0, targets, damageCache, hb);
+		const float score = normalScores[i];
 		bool sameScoreButWaited = vstd::isAlmostEqual(score, result.score) && result.wait;
 
 		if(score > result.score || sameScoreButWaited)
 		{
 			result.score = score;
-			result.bestAttack = ap;
+			result.bestAttack = targets.possibleAttacks[i];
 			result.wait = false;
 
 #if BATTLE_TRACE_LEVEL >= 1
@@ -307,7 +333,7 @@ EvaluationResult BattleExchangeEvaluator::findBestTarget(
 
 ReachabilityInfo getReachabilityWithEnemyBypass(
 	const battle::Unit * activeStack,
-	DamageCache & damageCache,
+	const DamageCache & damageCache,
 	std::shared_ptr<HypotheticBattle> state)
 {
 	ReachabilityInfo::Parameters params(activeStack, activeStack->getPosition());
@@ -343,7 +369,7 @@ ReachabilityInfo getReachabilityWithEnemyBypass(
 MoveTarget BattleExchangeEvaluator::findMoveTowardsUnreachable(
 	const battle::Unit * activeStack,
 	PotentialTargets & targets,
-	DamageCache & damageCache,
+	const DamageCache & damageCache,
 	std::shared_ptr<HypotheticBattle> hb)
 {
 	MoveTarget result;
@@ -352,6 +378,9 @@ MoveTarget BattleExchangeEvaluator::findMoveTowardsUnreachable(
 	logAi->trace("Find move towards unreachable. Enemies count %d", targets.unreachableEnemies.size());
 
 	if(targets.unreachableEnemies.empty())
+		return result;
+
+	if(!settings.moveTowardsUnreachableWithAttack && !targets.possibleAttacks.empty())
 		return result;
 
 	auto speed = activeStack->getMovementRange();
@@ -363,6 +392,18 @@ MoveTarget BattleExchangeEvaluator::findMoveTowardsUnreachable(
 
 	auto dists = getReachabilityWithEnemyBypass(activeStack, damageCache, hb);
 	auto flying = activeStack->hasBonusOfType(BonusType::FLYING);
+
+	struct Candidate
+	{
+		const battle::Unit * enemy;
+		BattleHex hex;
+		int turnsToReach;
+		float multiplier;
+		std::optional<AttackPossibility> attack;
+		BattleScore score;
+	};
+
+	std::vector<Candidate> candidates;
 
 	for(const battle::Unit * enemy : targets.unreachableEnemies)
 	{
@@ -410,83 +451,94 @@ MoveTarget BattleExchangeEvaluator::findMoveTowardsUnreachable(
 
 		for(auto & hex : hexes)
 		{
-			if (!dists.isReachable(hex))
-				continue;
-			// FIXME: provide distance info for Jousting bonus
-			auto bai = BattleAttackInfo(activeStack, enemy, 0, cb->battleCanShoot(activeStack));
-			auto attack = AttackPossibility::evaluate(bai, hex, damageCache, hb);
+			if (dists.isReachable(hex))
+				candidates.push_back(Candidate{enemy, hex, static_cast<int>(turnsToReach), multiplier, std::nullopt, BattleScore()});
+		}
+	}
 
-			attack.shootersBlockedDmg = 0; // we do not want to count on it, it is not for sure
+	// scored in parallel, but compared in order to keep tie-breaking deterministic
+	tbb::parallel_for(size_t(0), candidates.size(), [&](size_t i)
+	{
+		auto & candidate = candidates[i];
+		// FIXME: provide distance info for Jousting bonus
+		auto bai = BattleAttackInfo(activeStack, candidate.enemy, 0, cb->battleCanShoot(activeStack));
+		candidate.attack = AttackPossibility::evaluate(bai, candidate.hex, damageCache, hb);
+		candidate.attack->shootersBlockedDmg = 0; // shooters may move before the attack
+		candidate.score = calculateExchange(*candidate.attack, candidate.turnsToReach, targets, damageCache, hb);
+		candidate.score.enemyDamageReduce *= candidate.multiplier;
+	});
 
-			auto score = calculateExchange(attack, turnsToReach, targets, damageCache, hb);
-
-			score.enemyDamageReduce *= multiplier;
+	for(const auto & candidate : candidates)
+	{
+		const battle::Unit * enemy = candidate.enemy;
+		const BattleHex & hex = candidate.hex;
+		const auto & attack = *candidate.attack;
+		const auto & score = candidate.score;
+		const auto turnsToReach = candidate.turnsToReach;
 
 #if BATTLE_TRACE_LEVEL >= 1
-			logAi->trace("Multiplier: %f, turns: %d, current score %f, new score %f", multiplier, turnsToReach, result.score, scoreValue(score));
+		logAi->trace("Multiplier: %f, turns: %d, current score %f, new score %f", candidate.multiplier, turnsToReach, result.score, scoreValue(score));
+#endif
+		if(result.score < scoreValue(score)
+			|| (result.turnsToReach > turnsToReach && vstd::isAlmostEqual(result.score, scoreValue(score))))
+		{
+			result.score = scoreValue(score);
+			result.positions.clear();
+
+#if BATTLE_TRACE_LEVEL >= 1
+			logAi->trace("New high score");
 #endif
 
-			if(result.score < scoreValue(score)
-				|| (result.turnsToReach > turnsToReach && vstd::isAlmostEqual(result.score, scoreValue(score))))
+			BattleHex enemyHex = hex;
+			while(!flying && dists.distances[enemyHex.toInt()] > speed && dists.predecessors.at(enemyHex.toInt()).isValid())
 			{
-				result.score = scoreValue(score);
-				result.positions.clear();
+				enemyHex = dists.predecessors.at(enemyHex.toInt());
 
-#if BATTLE_TRACE_LEVEL >= 1
-				logAi->trace("New high score");
-#endif
+				if(dists.accessibility[enemyHex.toInt()] == EAccessibility::ALIVE_STACK)
+				{
+					auto defenderToBypass = hb->battleGetUnitByPos(enemyHex);
+					assert(defenderToBypass != nullptr);
+					auto attackHex = dists.predecessors[enemyHex.toInt()];
 
-					BattleHex enemyHex = hex;
-					while(!flying && dists.distances[enemyHex.toInt()] > speed && dists.predecessors.at(enemyHex.toInt()).isValid())
+					if(defenderToBypass &&
+					   defenderToBypass != enemy &&
+					   vstd::contains(defenderToBypass->getAttackableHexes(activeStack), attackHex))
 					{
-						enemyHex = dists.predecessors.at(enemyHex.toInt());
+#if BATTLE_TRACE_LEVEL >= 1
+						logAi->trace("Found target to bypass at %d", enemyHex.toInt());
+#endif
 
-						if(dists.accessibility[enemyHex.toInt()] == EAccessibility::ALIVE_STACK)
+						auto baiBypass = BattleAttackInfo(activeStack, defenderToBypass, 0, cb->battleCanShoot(activeStack));
+						auto attackBypass = AttackPossibility::evaluate(baiBypass, attackHex, damageCache, hb);
+
+						auto adjacentStacks = getAdjacentUnits(enemy);
+
+						adjacentStacks.push_back(defenderToBypass);
+						vstd::removeDuplicates(adjacentStacks);
+
+						auto bypassScore = calculateExchange(
+							attackBypass,
+							dists.distances[attackHex.toInt()],
+							targets,
+							damageCache,
+							hb,
+							adjacentStacks);
+
+						if(scoreValue(bypassScore) > result.score)
 						{
-							auto defenderToBypass = hb->battleGetUnitByPos(enemyHex);
-							assert(defenderToBypass != nullptr);
-							auto attackHex = dists.predecessors[enemyHex.toInt()];
-							
-							if(defenderToBypass &&
-							   defenderToBypass != enemy &&
-							   vstd::contains(defenderToBypass->getAttackableHexes(activeStack), attackHex))
-							{
-#if BATTLE_TRACE_LEVEL >= 1
-								logAi->trace("Found target to bypass at %d", enemyHex.toInt());
-#endif
-								
-								auto baiBypass = BattleAttackInfo(activeStack, defenderToBypass, 0, cb->battleCanShoot(activeStack));
-								auto attackBypass = AttackPossibility::evaluate(baiBypass, attackHex, damageCache, hb);
-
-								auto adjacentStacks = getAdjacentUnits(enemy);
-
-								adjacentStacks.push_back(defenderToBypass);
-								vstd::removeDuplicates(adjacentStacks);
-
-								auto bypassScore = calculateExchange(
-									attackBypass,
-									dists.distances[attackHex.toInt()],
-									targets,
-									damageCache,
-									hb,
-									adjacentStacks);
-
-								if(scoreValue(bypassScore) > result.score)
-								{
-									result.score = scoreValue(bypassScore);
+							result.score = scoreValue(bypassScore);
 
 #if BATTLE_TRACE_LEVEL >= 1
-									logAi->trace("New high score after bypass %f", scoreValue(bypassScore));
+							logAi->trace("New high score after bypass %f", scoreValue(bypassScore));
 #endif
-								}
-							}
 						}
 					}
-
-				result.positions.insert(enemyHex);
-				result.cachedAttack = attack;
-				result.turnsToReach = turnsToReach;
+				}
 			}
+
+			result.positions.insert(enemyHex);
+			result.cachedAttack = attack;
+			result.turnsToReach = turnsToReach;
 		}
 	}
 
@@ -635,7 +687,7 @@ float BattleExchangeEvaluator::evaluateExchange(
 	const AttackPossibility & ap,
 	uint8_t turn,
 	PotentialTargets & targets,
-	DamageCache & damageCache,
+	const DamageCache & damageCache,
 	std::shared_ptr<HypotheticBattle> hb) const
 {
 	BattleScore score = calculateExchange(ap, turn, targets, damageCache, hb);
@@ -656,7 +708,7 @@ BattleScore BattleExchangeEvaluator::calculateExchange(
 	const AttackPossibility & ap,
 	uint8_t turn,
 	PotentialTargets & targets,
-	DamageCache & damageCache,
+	const DamageCache & damageCache,
 	std::shared_ptr<HypotheticBattle> hb,
 	const battle::Units & additionalUnits) const
 {
@@ -721,11 +773,11 @@ BattleScore BattleExchangeEvaluator::calculateExchange(
 
 	std::set<uint32_t> blockedShooters;
 
-	int totalTurnsCount = simulationTurnsCount >= turn + turnOrder.size()
-		? simulationTurnsCount
+	int totalTurnsCount = settings.simulationTurns >= turn + turnOrder.size()
+		? settings.simulationTurns
 		: turn + turnOrder.size();
 
-	for(int exchangeTurn = 0; exchangeTurn < simulationTurnsCount; exchangeTurn++)
+	for(int exchangeTurn = 0; exchangeTurn < settings.simulationTurns; exchangeTurn++)
 	{
 		bool isMovingTurm = exchangeTurn < turn;
 		int queueTurn = exchangeTurn >= exchangeUnits.units.size()
@@ -890,9 +942,9 @@ BattleScore BattleExchangeEvaluator::calculateExchange(
 
 	auto score = v.getScore();
 
-	if(simulationTurnsCount < totalTurnsCount)
+	if(settings.simulationTurns < totalTurnsCount)
 	{
-		float scalingRatio = simulationTurnsCount / static_cast<float>(totalTurnsCount);
+		float scalingRatio = settings.simulationTurns / static_cast<float>(totalTurnsCount);
 
 		score.enemyDamageReduce *= scalingRatio;
 		score.ourDamageReduce *= scalingRatio;
@@ -941,7 +993,7 @@ void ReachabilityMapCache::update(const std::vector<battle::Units> & turnOrder, 
 		}
 	}
 
-	hexReachabilityPerTurn.clear();
+	hexReachability.clear();
 }
 
 void BattleExchangeEvaluator::updateReachabilityMap(std::shared_ptr<HypotheticBattle> hb)
@@ -956,15 +1008,13 @@ void BattleExchangeEvaluator::updateReachabilityMap(std::shared_ptr<HypotheticBa
 
 const battle::Units & ReachabilityMapCache::getOneTurnReachableUnits(std::shared_ptr<CBattleInfoCallback> cb, std::shared_ptr<Environment> env, const std::vector<battle::Units> & turnOrder, uint8_t turn, const BattleHex & hex)
 {
-	auto & turnData = hexReachabilityPerTurn[turn];
+	const int key = turn * GameConstants::BFIELD_SIZE + hex.toInt();
+	auto iter = hexReachability.find(key);
 
-	if (!turnData.isValid[hex.toInt()])
-	{
-		turnData.hexes[hex.toInt()] = computeOneTurnReachableUnits(cb, env, turnOrder, turn, hex);
-		turnData.isValid.set(hex.toInt());
-	}
+	if(iter == hexReachability.end())
+		iter = hexReachability.emplace(key, computeOneTurnReachableUnits(cb, env, turnOrder, turn, hex)).first;
 
-	return turnData.hexes[hex.toInt()];
+	return iter->second;
 }
 
 battle::Units ReachabilityMapCache::computeOneTurnReachableUnits(std::shared_ptr<CBattleInfoCallback> cb, std::shared_ptr<Environment> env, const std::vector<battle::Units> & turnOrder, uint8_t turn, const BattleHex & hex)
@@ -991,10 +1041,8 @@ battle::Units ReachabilityMapCache::computeOneTurnReachableUnits(std::shared_ptr
 			auto unitSpeed = unit->getMovementRange(turn);
 			auto radius = unitSpeed * (turn + 1);
 
-			auto reachabilityIter = unitReachabilityMap.find(unit->unitId());
-			assert(reachabilityIter != unitReachabilityMap.end()); // missing updateReachabilityMap call?
-
-			ReachabilityInfo unitReachability = reachabilityIter != unitReachabilityMap.end() ? reachabilityIter->second : turnBattle.getReachability(unit);
+			// filled for every unit in turnOrder by update()
+			const ReachabilityInfo & unitReachability = unitReachabilityMap.at(unit->unitId());
 
 			bool reachable = unitReachability.distances.at(hex.toInt()) <= radius;
 
@@ -1039,7 +1087,9 @@ bool BattleExchangeEvaluator::checkPositionBlocksOurStacks(const HypotheticBattl
 
 	auto activeUnitDamage = activeUnit->getMinDamage(hb.battleCanShoot(activeUnit)) * activeUnit->getCount();
 
-	for(int turn = 0; turn < turnOrder.size(); turn++)
+	const int checkedTurns = std::min<int>(turnOrder.size(), settings.blockingCheckTurns);
+
+	for(int turn = 0; turn < checkedTurns; turn++)
 	{
 		auto & turnQueue = turnOrder[turn];
 		HypotheticBattle turnBattle(env.get(), cb);
@@ -1081,9 +1131,13 @@ bool BattleExchangeEvaluator::checkPositionBlocksOurStacks(const HypotheticBattl
 
 				if(!reachable)
 				{
-					auto reachableUnits = getOneTurnReachableUnits(0, hex);
+					const auto & reachableUnits = getOneTurnReachableUnits(0, hex);
 					if (std::count(reachableUnits.begin(), reachableUnits.end(), unit) > 1)
 						blockingScore += ratio * (enemyUnit ? BLOCKING_OWN_ATTACK_PENALTY : BLOCKING_OWN_MOVE_PENALTY);
+
+					// score only increases, so the result can not change
+					if(blockingScore > BLOCKING_THRESHOLD)
+						return true;
 				}
 			}
 		}

@@ -217,7 +217,7 @@ public:
 };
 
 /// Thrown when the live path no longer reaches the planned target, e.g. another hero of the same pass stands in the way.
-/// Failure is expected during a turn and handled like any other one, but is not reported as an error
+/// Expected during a turn, so it is not reported as an error. Target is planned again if the paths were outdated, otherwise rejected for the turn
 class unreachableTargetException : public cannotFulfillGoalException
 {
 public:

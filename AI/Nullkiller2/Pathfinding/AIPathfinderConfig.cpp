@@ -14,6 +14,7 @@
 #include "Rules/AIMovementAfterDestinationRule.h"
 #include "Rules/AIMovementToDestinationRule.h"
 #include "Rules/AIPreviousNodeRule.h"
+#include "Rules/HiddenGuardRule.h"
 
 #include "../../../lib/pathfinder/CPathfinder.h"
 
@@ -25,6 +26,7 @@ namespace AIPathfinding
 	makeRuleset(CPlayerSpecificInfoCallback * cpsic, Nullkiller * aiNk, std::shared_ptr<AINodeStorage> nodeStorage, bool allowBypassObjects)
 	{
 		std::vector<std::shared_ptr<IPathfindingRule>> rules = {
+			std::make_shared<HiddenGuardRule>(aiNk, nodeStorage),
 			std::make_shared<AILayerTransitionRule>(aiNk, nodeStorage),
 			std::make_shared<DestinationActionRule>(),
 			std::make_shared<AIMovementToDestinationRule>(nodeStorage, allowBypassObjects, *aiNk->cc),

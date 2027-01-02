@@ -284,7 +284,7 @@ void CMarketWindow::createAltarArtifacts(const IMarket * market, const CGHeroIns
 {
 	OBJECT_CONSTRUCTION;
 
-	background = createBg(ImagePath::builtin("ALTRART2.bmp"), PLAYER_COLORED);
+	background = createBg(ImagePath::builtin(ENGINE->isRoeData() ? "AltarArt.bmp" : "ALTRART2.bmp"), PLAYER_COLORED);
 	auto altarArtifactsStorage = std::make_shared<CAltarArtifacts>(market, hero);
 	marketWidget = altarArtifactsStorage;
 	artSets.clear();

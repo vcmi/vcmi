@@ -1,6 +1,6 @@
 -- Runtime layer stacked over a map's event-handler table (available here as the global Base).
 -- Decorates the raw AdventureServer proxy with the blocking actions (showQuestion /
--- showRewardsMessage / startBattle / grantCreatures) and drives handlers as coroutines so those
+-- showRewardsMessage / giveExperience / startBattle / grantCreatures) and drives handlers as coroutines so those
 -- actions can pause the script until the player replies. Returns a {run, resume} driver; other lookups (e.g. init)
 -- fall through to the handler table via __index.
 
@@ -11,7 +11,21 @@ local nextId = 0
 local function wrapServer(raw, player, host, town)
 	local server = {}
 	function server:showQuestion(opts)
-		-- A HotA SHOW_QUESTION is always a yes/no prompt (mode 1), regardless of its image/exit code.
+		-- A question between two images is answered by picking one of them, and can be cancelled if it has an exit option.
+		-- Images without a matching component are missing from the list, such question is shown as a yes/no one
+		if opts.selection and opts.components and #opts.components == 2 then
+			raw:spawnDialog(player, opts.text, opts.onCancel and 3 or 2, opts.components or {})
+			local answer = coroutine.yield()
+			if answer == 1 then
+				if opts.onYes then opts.onYes() end
+			elseif answer == 2 then
+				if opts.onNo then opts.onNo() end
+			else
+				if opts.onCancel then opts.onCancel() end
+			end
+			return
+		end
+
 		raw:spawnDialog(player, opts.text, 1, opts.components or {})
 		local answer = coroutine.yield()
 		if answer == 1 then
@@ -26,6 +40,14 @@ local function wrapServer(raw, player, host, town)
 		raw:spawnDialog(messagePlayer, text, 0, {})
 		coroutine.yield()
 		if reward then reward() end
+	end
+	function server:giveExperience(hero, amount)
+		raw:giveExperience(hero, amount)
+		-- A dialog or battle that follows must wait until the hero has chosen skills of the new levels.
+		-- Level-ups of a hero of another player do not pause this script, so nothing would resume it
+		if hero:getOwner() == player then
+			coroutine.yield()
+		end
 	end
 	function server:startBattle(hero, slots)
 		-- Reuses the visited event/pandora (an armed instance) as the opposing army: its garrison is

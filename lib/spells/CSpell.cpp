@@ -15,7 +15,6 @@
 #include "SpellSchoolHandler.h"
 #include "ISpellMechanics.h"
 
-#include "../CBonusTypeHandler.h"
 #include "../battle/Unit.h"
 #include "../bonuses/BonusSelector.h"
 #include "../GameLibrary.h"
@@ -443,34 +442,6 @@ void CSpell::setIsRising(const bool val)
 		positive = true;
 		negative = false;
 	}
-}
-
-JsonNode CSpell::convertTargetCondition(const BTVector & immunity, const BTVector & absImmunity, const BTVector & limit, const BTVector & absLimit) const
-{
-	static const std::string CONDITION_NORMAL = "normal";
-	static const std::string CONDITION_ABSOLUTE = "absolute";
-
-	JsonNode res;
-
-	auto convertVector = [&](const std::string & targetName, const BTVector & source, const std::string & value)
-	{
-		for(auto bonusType : source)
-		{
-			std::string bonusName = LIBRARY->bth->bonusToString(bonusType);
-			res[targetName][bonusName].String() = value;
-		}
-	};
-
-	auto convertSection = [&](const std::string & targetName, const BTVector & normal, const BTVector & absolute)
-	{
-		convertVector(targetName, normal, CONDITION_NORMAL);
-		convertVector(targetName, absolute, CONDITION_ABSOLUTE);
-	};
-
-	convertSection("allOf", limit, absLimit);
-	convertSection("noneOf", immunity, absImmunity);
-
-	return res;
 }
 
 void CSpell::setupMechanics(LibraryLoadContext & context)

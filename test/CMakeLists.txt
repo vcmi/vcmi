@@ -185,6 +185,7 @@ set(test_SRCS
 		server/ArmyManagementTest.cpp
 		server/NeutralTownEventsTest.cpp
 		server/TavernRumorsTest.cpp
+		server/TurnStartSaveTest.cpp
 
 		texts/TextOperationsTest.cpp
 
@@ -256,6 +257,7 @@ if(ENABLE_BATTLE_AI)
 
 	list(APPEND test_SRCS
 		${BATTLE_AI_TEST_SRCS}
+		battleAI/BattleAISettingsTest.cpp
 		battleAI/BattleEvaluatorTest.cpp
 		battleAI/SpellTargetsEvaluatorTest.cpp
 	)
@@ -267,9 +269,11 @@ if(ENABLE_NULLKILLER2_AI)
 		nullkiller2/AIGatewayMovementTest.cpp
 		nullkiller2/AIUtilityTest.cpp
 		nullkiller2/Analyzers/ArmyManagerTest.cpp
+		nullkiller2/Analyzers/BuildAnalyzerTest.cpp
 		nullkiller2/Analyzers/HeroManagerTest.cpp
 		nullkiller2/Analyzers/ObjectClusterizerTest.cpp
 		nullkiller2/Analyzers/TileOwnersTest.cpp
+		nullkiller2/Behaviors/DwellingRecruitmentTest.cpp
 		nullkiller2/Behaviors/DefenceBehaviorTest.cpp
 		nullkiller2/Behaviors/EscapeBehaviorTest.cpp
 		nullkiller2/Behaviors/GatherArmyBehaviorTest.cpp
@@ -291,6 +295,8 @@ if(ENABLE_NULLKILLER2_AI)
 		nullkiller2/Pathfinding/ArmyLossTest.cpp
 		nullkiller2/Pathfinding/DimensionDoorActionTest.cpp
 		nullkiller2/Pathfinding/GuardedObjectTest.cpp
+		nullkiller2/Pathfinding/HiddenGuardTest.cpp
+		nullkiller2/Pathfinding/SummonBoatTest.cpp
 		nullkiller2/Pathfinding/DimensionDoorPathsTest.cpp
 		nullkiller2/Pathfinding/TileReachTest.cpp
 		nullkiller2/Pathfinding/QuestActionTest.cpp

@@ -141,7 +141,8 @@ void BattleEffectsController::battleTriggerEffect(const BattleTriggerEffect & bt
 
 void BattleEffectsController::startAction(const BattleAction & action)
 {
-	owner.checkForAnimations();
+	// AI moves its units in tactics phase right away, while battle opening is still playing
+	owner.waitForAnimations();
 
 	const CStack *stack = owner.getBattle()->battleGetStackByID(action.stackNumber);
 

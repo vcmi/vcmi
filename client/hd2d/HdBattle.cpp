@@ -957,7 +957,7 @@ struct BattleGatherer
 		const auto paint = [&](const ImagePath & path, const Point & at, bool whole)
 		{
 			Frame f;
-			if(!readFrame(ImageLocator(path, whole ? EImageBlitMode::OPAQUE : EImageBlitMode::SIMPLE), f))
+			if(!readFrame(ImageLocator(path, whole ? EImageBlitMode::OPAQUE : EImageBlitMode::COLORKEY), f))
 			{
 				logOnce("Missing image " + path.getName());
 				return;

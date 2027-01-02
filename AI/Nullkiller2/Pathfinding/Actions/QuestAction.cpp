@@ -45,7 +45,8 @@ namespace AIPathfinding
 			return quest->checkQuest(hero);
 		}
 
-		auto notActivated = (!object || !object->wasVisited(aiNk->playerID))
+		// map script may handle the visit without marking the quest as known
+		auto notActivated = (!object || (!object->wasVisited(aiNk->playerID) && !aiNk->memory->wasVisited(object)))
 			&& !quest->isKnownTo(hero->getOwner());
 		
 		// condition of a scripted quest lives in the map script, its empty mission always passes
@@ -65,7 +66,7 @@ namespace AIPathfinding
 			throw cannotFulfillGoalException("Quest object is no longer available.");
 
 		if(aiGw->moveHeroToTile(object->visitablePos(), HeroPtr(hero, aiGw->cc.get())) == HeroMovementResult::BLOCKED)
-			throw cannotFulfillGoalException("Unable to reach quest target.");
+			throw unreachableTargetException("Unable to reach quest target.");
 	}
 
 	std::string QuestAction::toString() const

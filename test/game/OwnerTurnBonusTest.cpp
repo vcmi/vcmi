@@ -41,3 +41,33 @@ TEST_F(OwnerTurnBonusTest, bonusExpiresOnlyOnOwnersTurn)
 	gameEventCallback->sendAndApply(owner);
 	EXPECT_FALSE(hero->hasBonusOfType(BonusType::DISGUISED));
 }
+
+TEST_F(OwnerTurnBonusTest, moraleOfArmyIsUpdatedWhenTroopMixingExpires)
+{
+	startTestGame();
+
+	const auto * player = gameState->getPlayerState(PlayerColor(0));
+	ASSERT_FALSE(player->getHeroes().empty());
+	auto * hero = gameState->getHero(player->getHeroes().front()->id);
+
+	hero->clearSlots();
+	hero->setCreature(SlotID(0), CreatureID::ARCHER, 1); // good
+	hero->setCreature(SlotID(1), CreatureID::IMP, 1); // evil
+
+	const auto moraleFromArmy = [hero]()
+	{
+		return hero->valOfBonuses(Selector::type()(BonusType::MORALE).And(Selector::sourceType()(BonusSource::ARMY)));
+	};
+	EXPECT_EQ(moraleFromArmy(), 0);
+
+	for(auto alignment : {EAlignment::GOOD, EAlignment::EVIL})
+		hero->addNewBonus(std::make_shared<Bonus>(BonusDuration::ONE_DAY, BonusType::ALIGNMENT_MIX, BonusSource::OTHER, 0, BonusSourceID(), BonusCustomSubtype::alignment(alignment)));
+	hero->updateMoraleBonusFromArmy();
+	ASSERT_EQ(moraleFromArmy(), 1);
+
+	NewTurn newTurn;
+	newTurn.day = gameState->day + 1;
+	gameEventCallback->sendAndApply(newTurn);
+	EXPECT_FALSE(hero->hasTroopMixingBonus());
+	EXPECT_EQ(moraleFromArmy(), 0);
+}

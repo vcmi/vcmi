@@ -1232,9 +1232,10 @@ void GameStatePackVisitor::visitNewTurn(NewTurn & pack)
 	gs.day = pack.day;
 
 	// Troop-mixing bonuses (e.g. Temple of Loyalty) may expire now, so army morale of their owners must be recomputed afterwards
+	// hasBonusOfType() is not used, since it adds an entry to the bonus cache of every army on the map
 	std::vector<CArmedInstance *> troopMixingArmies;
 	for(auto * army : gs.getMap().getObjects<CArmedInstance>())
-		if(army->hasBonusOfType(BonusType::ALIGNMENT_MIX) || army->hasBonusOfType(BonusType::NONEVIL_ALIGNMENT_MIX))
+		if(army->hasTroopMixingBonus())
 			troopMixingArmies.push_back(army);
 
 	// Update bonuses before doing anything else so hero don't get more MP than needed

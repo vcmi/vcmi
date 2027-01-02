@@ -192,10 +192,68 @@ void ObjectBrowser::startDrag(Qt::DropActions supportedActions)
 	if(!mimeData)
 		return;
 		
+#ifdef EDITOR_INTERNAL_DRAG
+	draggedData.reset(mimeData);
+#else
 	auto *drag = new QDrag(this);
 	drag->setMimeData(mimeData);
 	drag->exec(supportedActions);
+#endif
 }
+
+#ifdef EDITOR_INTERNAL_DRAG
+//this widget receives all mouse events from press to release, even outside of it
+void ObjectBrowser::mouseMoveEvent(QMouseEvent * event)
+{
+	if(draggedData)
+		sendDragEvents(event);
+	else
+		QListView::mouseMoveEvent(event);
+}
+
+void ObjectBrowser::mouseReleaseEvent(QMouseEvent * event)
+{
+	QListView::mouseReleaseEvent(event);
+	if(!draggedData)
+		return;
+
+	sendDragEvents(event);
+	auto data = std::move(draggedData);
+	if(QPointer<QWidget> target = std::exchange(dragTarget, nullptr))
+	{
+		QDropEvent dropEvent(target->mapFromGlobal(event->globalPosition()), Qt::CopyAction, data.get(), event->buttons(), event->modifiers());
+		QApplication::sendEvent(target, &dropEvent);
+	}
+}
+
+void ObjectBrowser::sendDragEvents(const QMouseEvent * event)
+{
+	QWidget * widget = QApplication::widgetAt(event->globalPosition().toPoint());
+	if(widget && !widget->acceptDrops())
+		widget = nullptr;
+
+	if(widget != dragTarget)
+	{
+		if(dragTarget)
+		{
+			QDragLeaveEvent leaveEvent;
+			QApplication::sendEvent(dragTarget, &leaveEvent);
+		}
+		dragTarget = widget;
+		if(widget)
+		{
+			QDragEnterEvent enterEvent(widget->mapFromGlobal(event->globalPosition()), Qt::CopyAction, draggedData.get(), event->buttons(), event->modifiers());
+			QApplication::sendEvent(widget, &enterEvent);
+		}
+	}
+
+	if(widget)
+	{
+		QDragMoveEvent moveEvent(widget->mapFromGlobal(event->globalPosition()), Qt::CopyAction, draggedData.get(), event->buttons(), event->modifiers());
+		QApplication::sendEvent(widget, &moveEvent);
+	}
+}
+#endif
 
 ObjectCategoryList::ObjectCategoryList(QWidget * parent):
 	QListWidget(parent)

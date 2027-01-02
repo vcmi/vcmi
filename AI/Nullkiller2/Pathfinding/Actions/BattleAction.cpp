@@ -21,7 +21,7 @@ namespace AIPathfinding
 	void BattleAction::execute(AIGateway * aiGw, const CGHeroInstance * hero) const
 	{
 		if(aiGw->moveHeroToTile(targetTile, HeroPtr(hero, aiGw->cc.get())) == HeroMovementResult::BLOCKED)
-			throw cannotFulfillGoalException("Unable to reach battle target.");
+			throw unreachableTargetException("Unable to reach battle target.");
 	}
 
 	std::string BattleAction::toString() const

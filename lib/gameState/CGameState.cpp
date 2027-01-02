@@ -109,7 +109,8 @@ HeroTypeID CGameState::pickUnusedHeroTypeRandomly(vstd::RNG & randomGenerator, c
 	std::vector<HeroTypeID> otherHeroes;
 
 	const PlayerSettings &ps = scenarioOps->getIthPlayersSettings(owner);
-	for(const HeroTypeID & hid : getUnusedAllowedHeroes())
+	const auto unusedHeroes = getUnusedAllowedHeroes();
+	for(const HeroTypeID & hid : unusedHeroes)
 	{
 		if(hid.toHeroType()->getHeroClass()->faction == ps.castle && isHeroAllowedForPlayer(hid, owner))
 			factionHeroes.push_back(hid);
@@ -129,12 +130,13 @@ HeroTypeID CGameState::pickUnusedHeroTypeRandomly(vstd::RNG & randomGenerator, c
 		return *RandomGeneratorUtil::nextItem(otherHeroes, randomGenerator);
 	}
 
-	logGlobal->error("No free allowed heroes!");
-	auto notAllowedHeroesButStillBetterThanCrash = getUnusedAllowedHeroes(true);
-	if(!notAllowedHeroesButStillBetterThanCrash.empty())
-		return *notAllowedHeroesButStillBetterThanCrash.begin();
+	// some maps reserve all remaining heroes for other players, but still have a random hero of this player
+	if(!unusedHeroes.empty())
+	{
+		logGlobal->error("No free heroes available for player %s! Picking a hero reserved for other players", owner.toString());
+		return *unusedHeroes.begin();
+	}
 
-	logGlobal->error("No free heroes at all!");
 	throw std::runtime_error("Can not allocate hero. All heroes are already used.");
 }
 
@@ -760,6 +762,8 @@ void CGameState::initHeroes(IGameRandomizer & gameRandomizer)
 	for (auto heroID : map->getHeroesOnMap())
 	{
 		auto hero = getHero(heroID);
+		// campaign heroes have settings of their own, so the instance customized in map header would remain in the pool as a duplicate
+		map->tryTakeFromHeroPool(hero->getHeroTypeID());
 		if (hero->getOwner() == PlayerColor::UNFLAGGABLE)
 		{
 			logGlobal->warn("Hero with uninitialized owner!");
@@ -1832,7 +1836,7 @@ bool CGameState::giveHeroArtifact(CGHeroInstance * h, const ArtifactID & aid)
 	 }
 }
 
-std::set<HeroTypeID> CGameState::getUnusedAllowedHeroes(bool alsoIncludeNotAllowed) const
+std::set<HeroTypeID> CGameState::getUnusedAllowedHeroes() const
 {
 	std::set<HeroTypeID> ret = map->allowedHeroes;
 

@@ -88,7 +88,8 @@ void CGMine::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance *
 
 	if(relations == PlayerRelations::SAME_PLAYER) //we're visiting our mine
 	{
-		gameEvents.showGarrisonDialog(id, h->id, MetaString());
+		if(LIBRARY->getGameDataMode() != GameLibrary::GameDataMode::DEMO_ROE)
+			gameEvents.showGarrisonDialog(id, h->id, MetaString());
 		return;
 	}
 	else if (relations == PlayerRelations::ALLIES)//ally
@@ -756,7 +757,7 @@ bool CGWhirlpool::isProtected(const CGHeroInstance * h, const CCreatureSet & arm
 {
 	return h->hasBonusOfType(BonusType::WHIRLPOOL_PROTECTION)
 		|| (army.stacksCount() == 1 && army.Slots().begin()->second->getCount() == 1)
-		|| (army.stacksCount() == 0 && h->getCommander() && h->getCommander()->alive);
+		|| army.stacksCount() == 0;
 }
 
 const CArtifactInstance * CGArtifact::getArtifactInstance() const

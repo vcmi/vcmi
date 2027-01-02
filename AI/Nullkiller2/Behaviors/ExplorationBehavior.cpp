@@ -566,6 +566,11 @@ std::optional<AIPath> findEntranceGuardPath(
 			continue;
 		}
 
+		// moving onto such an object, e.g. a border guard, only triggers its visit, without a battle with the guard next to it
+		const auto * object = aiNk->cc->getTopObj(destination);
+		if(object && object->isBlockedVisitable())
+			continue;
+
 		auto paths = aiNk->pathfinder->getPathInfo(
 			destination,
 			aiNk->isObjectGraphAllowed());

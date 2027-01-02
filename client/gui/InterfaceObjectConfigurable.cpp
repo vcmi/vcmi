@@ -800,6 +800,12 @@ std::shared_ptr<CIntObject> InterfaceObjectConfigurable::buildWidget(JsonNode co
 	return nullptr;
 }
 
+bool InterfaceObjectConfigurable::isShortcutBlocked(EShortcut shortcut) const
+{
+	auto target = shortcuts.find(shortcut);
+	return target != shortcuts.end() && target->second.blocked;
+}
+
 void InterfaceObjectConfigurable::setShortcutBlocked(EShortcut shortcut, bool isBlocked)
 {
 	auto target = shortcuts.find(shortcut);

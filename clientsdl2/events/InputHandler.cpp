@@ -506,16 +506,17 @@ void InputHandler::dispatchMainThread(const std::function<void()> & functor)
 {
 	auto heapFunctor = std::make_unique<std::function<void()>>(functor);
 
+	// NOTE: approach with dispatchedTasks container is a bit excessive
+	// used mostly to prevent false-positives leaks in analyzers
+	// must precede the event: main thread may receive it before this thread continues, leaving the task without an event
+	dispatchedTasks.push(std::move(heapFunctor));
+
 	SDL_Event event;
 	event.user.type = SDL_USEREVENT;
 	event.user.code = 0;
 	event.user.data1 = nullptr;
 	event.user.data2 = nullptr;
 	SDL_PushEvent(&event);
-
-	// NOTE: approach with dispatchedTasks container is a bit excessive
-	// used mostly to prevent false-positives leaks in analyzers
-	dispatchedTasks.push(std::move(heapFunctor));
 }
 
 void InputHandler::handleUserEvent(const SDL_UserEvent & current)

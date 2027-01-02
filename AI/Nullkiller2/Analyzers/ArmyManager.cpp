@@ -190,6 +190,55 @@ bool ArmyManager::takesWholeSource(const CCreatureSet * source, const std::vecto
 	});
 }
 
+uint64_t ArmyManager::evaluateArmyStrength(const CCreatureSet & army) const
+{
+	const auto & badMoraleChance = cpsic->getSettings().getVector(EGameSettings::COMBAT_BAD_MORALE_CHANCE);
+	const auto & highMoraleChance = cpsic->getSettings().getVector(EGameSettings::COMBAT_GOOD_MORALE_CHANCE);
+	int moraleDiceSize = cpsic->getSettings().getInteger(EGameSettings::COMBAT_MORALE_DICE_SIZE);
+	uint64_t result = 0;
+
+	for(const auto & slot : army.Slots())
+	{
+		auto morale = slot.second->moraleVal();
+		auto multiplier = 1.0f;
+
+		if(morale < 0 && !badMoraleChance.empty())
+		{
+			size_t chanceIndex = std::min<size_t>(badMoraleChance.size(), -morale) - 1;
+			multiplier -= 1.0 / moraleDiceSize * badMoraleChance.at(chanceIndex);
+		}
+		else if(morale > 0 && !highMoraleChance.empty())
+		{
+			size_t chanceIndex = std::min<size_t>(highMoraleChance.size(), morale) - 1;
+			multiplier += 1.0 / moraleDiceSize * highMoraleChance.at(chanceIndex);
+		}
+
+		result += multiplier * slot.second->estimateCombatValue();
+	}
+
+	return result;
+}
+
+SlotID ArmyManager::findStackToReplace(const CCreatureSet & army, const CreatureID & recruit, int count) const
+{
+	const auto weakest = std::ranges::min_element(army.Slots(), {}, [](const auto & slot)
+	{
+		return slot.second->estimateCombatValue();
+	});
+
+	TemporaryArmy newArmy;
+	for(const auto & slot : army.Slots())
+		newArmy.setCreature(slot.first, slot.second->getCreatureID(), slot.second->getCount());
+
+	newArmy.updateMoraleBonusFromArmy();
+	const uint64_t currentStrength = evaluateArmyStrength(newArmy);
+
+	newArmy.setCreature(weakest->first, recruit, count);
+	newArmy.updateMoraleBonusFromArmy();
+
+	return evaluateArmyStrength(newArmy) > currentStrength ? weakest->first : SlotID();
+}
+
 std::vector<SlotInfo> ArmyManager::getBestArmy(const IBonusBearer * armyCarrier, const CCreatureSet * target, const CCreatureSet * source, const TerrainId & armyTerrain) const
 {
 	auto sortedSlots = getSortedSlots(target, source);
@@ -208,10 +257,6 @@ std::vector<SlotInfo> ArmyManager::getBestArmy(const IBonusBearer * armyCarrier,
 	uint64_t armyValue = 0;
 	TemporaryArmy newArmyInstance;
 
-	const auto & badMoraleChance = cpsic->getSettings().getVector(EGameSettings::COMBAT_BAD_MORALE_CHANCE);
-	const auto & highMoraleChance = cpsic->getSettings().getVector(EGameSettings::COMBAT_GOOD_MORALE_CHANCE);
-	int moraleDiceSize = cpsic->getSettings().getInteger(EGameSettings::COMBAT_MORALE_DICE_SIZE);
-
 	while(allowedFactions.size() < alignmentMap.size())
 	{
 		auto strongestAlignment = vstd::maxElementByFun(alignmentMap, [&](std::pair<FactionID, uint64_t> pair) -> uint64_t
@@ -222,7 +267,6 @@ std::vector<SlotInfo> ArmyManager::getBestArmy(const IBonusBearer * armyCarrier,
 		allowedFactions.insert(strongestAlignment->first);
 
 		std::vector<SlotInfo> newArmy;
-		uint64_t newValue = 0;
 		newArmyInstance.clearSlots();
 
 		for(auto & slot : sortedSlots)
@@ -241,24 +285,7 @@ std::vector<SlotInfo> ArmyManager::getBestArmy(const IBonusBearer * armyCarrier,
 
 		newArmyInstance.updateMoraleBonusFromArmy();
 
-		for(auto & slot : newArmyInstance.Slots())
-		{
-			auto morale = slot.second->moraleVal();
-			auto multiplier = 1.0f;
-
-			if(morale < 0 && !badMoraleChance.empty())
-			{
-				size_t chanceIndex = std::min<size_t>(badMoraleChance.size(), -morale) - 1;
-				multiplier -= 1.0 / moraleDiceSize * badMoraleChance.at(chanceIndex);
-			}
-			else if(morale > 0 && !highMoraleChance.empty())
-			{
-				size_t chanceIndex = std::min<size_t>(highMoraleChance.size(), morale) - 1;
-				multiplier += 1.0 / moraleDiceSize * highMoraleChance.at(chanceIndex);
-			}
-
-			newValue += multiplier * slot.second->estimateCombatValue();
-		}
+		const uint64_t newValue = evaluateArmyStrength(newArmyInstance);
 
 		if(armyValue >= newValue)
 		{

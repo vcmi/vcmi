@@ -170,7 +170,7 @@ bool isSafeToVisit(const CGHeroInstance * h, uint64_t dangerStrength, float safe
 	return isSafeToVisit(h, h, dangerStrength, safeAttackRatio);
 }
 
-bool isObjectRemovable(const CGObjectInstance * obj)
+bool isObjectRemovable(const Nullkiller * aiNk, const CGObjectInstance * obj)
 {
 	//FIXME: move logic to object property!
 	switch (obj->ID)
@@ -182,12 +182,14 @@ bool isObjectRemovable(const CGObjectInstance * obj)
 	case Obj::ARTIFACT:
 	case Obj::BORDERGUARD:
 	case Obj::FLOTSAM:
-	case Obj::PANDORAS_BOX:
 	case Obj::OCEAN_BOTTLE:
 	case Obj::SEA_CHEST:
 	case Obj::SHIPWRECK_SURVIVOR:
 	case Obj::SPELL_SCROLL:
 		return true;
+	case Obj::PANDORAS_BOX:
+		// map script may keep the box after a visit, e.g. if it is meant for human players only
+		return obj->getVisitScriptHandler().empty() || !aiNk->memory->wasVisited(obj);
 	default:
 		return false;
 	}
@@ -722,15 +724,21 @@ bool shouldVisit(const Nullkiller * aiNk, const CGHeroInstance * hero, const CGO
 
 		for(auto level : d->creatures)
 		{
-			for(auto c : level.second)
-			{
-				if(level.first
-					&& (hero->getSlotFor(CreatureID(c)) != SlotID() || duplicatingSlotsCount > 0)
-					&& aiNk->cc->getResourceAmount().canAfford(c.toCreature()->getFullRecruitCost()))
-				{
-					return true;
-				}
-			}
+			if(level.second.empty())
+				continue;
+
+			// only the last creature of a level is recruited
+			const CreatureID recruit = level.second.back();
+			const int affordable = std::min<int>(level.first, aiNk->cc->getResourceAmount().affordableCount(recruit.toCreature()->getFullRecruitCost()));
+			if(affordable <= 0)
+				continue;
+
+			if(hero->getSlotFor(recruit).validSlot() || duplicatingSlotsCount > 0)
+				return true;
+
+			// level 1 creatures are added without a recruitment window, and only into a free slot
+			if(recruit.toCreature()->getLevel() != 1 && aiNk->armyManager->findStackToReplace(*hero, recruit, affordable).validSlot())
+				return true;
 		}
 
 		return false;

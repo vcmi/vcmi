@@ -82,21 +82,30 @@ CPathfinder::CPathfinder(const IGameInfoCallback & gameInfo, std::shared_ptr<Pat
 
 void CPathfinder::push(CGPathNode * node)
 {
-	if(node && !node->inPQ())
-	{
-		node->pq = &this->pq;
-		auto handle = pq.push(node);
-		node->pqHandle = handle;
-	}
+	if(!node || (node->queued && !node->costChanged))
+		return;
+
+	pq.push(QueueEntry{node->getCost(), node});
+	node->queued = true;
+	node->costChanged = false;
 }
 
 CGPathNode * CPathfinder::topAndPop()
 {
-	auto * node = pq.top();
+	while(!pq.empty())
+	{
+		const QueueEntry entry = pq.top();
+		pq.pop();
 
-	pq.pop();
-	node->pq = nullptr;
-	return node;
+		// stale entry: the node was queued again with another cost, or was already taken from the queue
+		if(!entry.node->queued || entry.cost != entry.node->getCost())
+			continue;
+
+		entry.node->queued = false;
+		return entry.node;
+	}
+
+	return nullptr;
 }
 
 void CPathfinder::calculatePaths()
@@ -120,15 +129,14 @@ void CPathfinder::calculatePaths()
 		if(hlp->isHeroPatrolLocked())
 			continue;
 
-		pq.push(initialNode);
+		push(initialNode);
 	}
 
 	std::vector<CGPathNode *> neighbourNodes;
 
-	while(!pq.empty())
+	while(auto * node = topAndPop())
 	{
 		counter++;
-		auto * node = topAndPop();
 
 		source.setNode(gameInfo, node);
 		source.node->locked = true;
@@ -194,8 +202,13 @@ void CPathfinder::calculatePaths()
 						break;
 				}
 
-				if(!destination.blocked)
+				// a rule may lower the cost of a queued node before another one blocks it
+				if(!destination.blocked || destination.node->queued)
 					push(destination.node);
+
+				// destination.node can be replaced after the neighbour was committed, e.g. by a node for fighting the guards
+				if(neighbour != destination.node && neighbour->queued)
+					push(neighbour);
 
 			} //neighbours loop
 		}
@@ -231,7 +244,7 @@ void CPathfinder::calculatePaths()
 				destination.action = getTeleportDestAction();
 				config->nodeStorage->commit(destination, source);
 
-				if(destination.node->action == EPathNodeAction::TELEPORT_NORMAL)
+				if(destination.node->action == EPathNodeAction::TELEPORT_NORMAL || destination.node->queued)
 					push(destination.node);
 			}
 		}

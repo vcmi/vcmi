@@ -16,6 +16,7 @@ set(Nullkiller2_SRCS
 		Pathfinding/Rules/AIMovementAfterDestinationRule.cpp
 		Pathfinding/Rules/AIMovementToDestinationRule.cpp
 		Pathfinding/Rules/AIPreviousNodeRule.cpp
+		Pathfinding/Rules/HiddenGuardRule.cpp
 		Pathfinding/ObjectGraph.cpp
 		Pathfinding/GraphPaths.cpp
 		Pathfinding/ObjectGraphCalculator.cpp
@@ -50,6 +51,7 @@ set(Nullkiller2_SRCS
 		Markers/ExplorationPoint.cpp
 		Markers/OneWayPortalProbe.cpp
 		Engine/Nullkiller.cpp
+		Engine/NullkillerSharedState.cpp
 		Engine/DeepDecomposer.cpp
 		Engine/PriorityEvaluator.cpp
 		Engine/ResourceTrader.cpp
@@ -92,6 +94,7 @@ set(Nullkiller2_HEADERS
 		Pathfinding/Rules/AIMovementAfterDestinationRule.h
 		Pathfinding/Rules/AIMovementToDestinationRule.h
 		Pathfinding/Rules/AIPreviousNodeRule.h
+		Pathfinding/Rules/HiddenGuardRule.h
 		Pathfinding/ObjectGraph.h
 		Pathfinding/GraphPaths.h
 		Pathfinding/ObjectGraphCalculator.h
@@ -100,6 +103,7 @@ set(Nullkiller2_HEADERS
 		Analyzers/ArmyManager.h
 		Analyzers/HeroManager.h
 		Engine/Settings.h
+		Engine/NullkillerSharedState.h
 		Engine/FuzzyHelper.h
 		Engine/AIMemory.h
 		Goals/AbstractGoal.h

@@ -14,6 +14,7 @@
 class JsonNode;
 
 class ModStateModel;
+class ZipArchive;
 
 class ModStateController : public QObject, public boost::noncopyable
 {
@@ -46,10 +47,19 @@ public:
 	/// Derives the mod ID from the archive filename, optionally removing GitHub zip suffixes.
 	static QString modIdFromArchivePath(const QString & archivePath, bool removeGithubSuffix = false);
 
-	/// mod management functions. Return true if operation was successful
+	struct ArchiveMod
+	{
+		QString id;
+		QString directory;
+		std::vector<std::string> files;
+	};
 
-	/// installs mod from zip archive located at archivePath, replacing installed version of the mod, if any. On failure, installed version remains unchanged
-	bool installMod(QString mod, QString archivePath);
+	/// Submods are installed with their parent, not as separate mods.
+	static std::vector<ArchiveMod> detectMods(const std::vector<std::string> & files, const QString & archiveId);
+	/// Returns the IDs successfully installed from this archive.
+	QStringList installMods(ZipArchive & archive, const std::vector<ArchiveMod> & mods);
+
+	/// mod management functions. Return true if operation was successful
 	bool uninstallMod(QString mod);
 	bool enableMods(QStringList mod);
 	bool disableMod(QString mod);
@@ -59,8 +69,12 @@ public:
 	bool isModManageable(QString mod);
 	bool canEnableMod(QString mod);
 	bool canDisableMod(QString mod);
-	
+
+private:
+	bool installMod(ZipArchive & archive, const ArchiveMod & mod);
+
 signals:
+	void modInstallationStarted(const QString & modName, int current, int total);
 	void extractionProgress(qint64 currentAmount, qint64 maxAmount);
 	void contentExtractionProgress(QString modName, qint64 currentAmount, qint64 maxAmount);
 };

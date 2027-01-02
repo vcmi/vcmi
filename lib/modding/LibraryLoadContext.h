@@ -58,5 +58,8 @@ public:
 	/// Mods that list a file that does not exist in their filesystem
 	std::set<std::string> modsWithMissingFiles;
 
+	/// Loaded objects that will not be used, e.g. invalid ones. Kept alive since their identifier requests are only resolved at the end of the load
+	std::vector<std::shared_ptr<const void>> discardedObjects;
+
 	explicit LibraryLoadContext(GameLibrary & lib);
 };

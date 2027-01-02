@@ -64,8 +64,8 @@ void PlayerMessageProcessor::playerMessage(PlayerColor player, const std::string
 			broadcastSystemMessage(txt);
 		}
 
-		if(!player.isSpectator())
-			gameHandler->checkVictoryLossConditionsForPlayer(player); //Player enter win code or got required art\creature
+		// cheat may target another player, e.g. "vcmilose purple"
+		gameHandler->checkVictoryLossConditionsForAll();
 
 		return;
 	}
@@ -543,6 +543,14 @@ void PlayerMessageProcessor::cheatAiSolo(PlayerColor player, const std::vector<s
 			return;
 		}
 		mode = requested->second;
+	}
+
+	// Nullkiller players of one process share their working memory and must not make their turns at the same time.
+	// The option is checked instead of the current day since a vote can start simultaneous turns again on any day
+	if(gameHandler->gameInfo().getStartInfo()->simturnsInfo.allowHumanWithAI)
+	{
+		broadcastSystemMessage(MetaString::createFromTextID("vcmi.broadcast.aiSolo.simturnsWithAI"));
+		return;
 	}
 
 	int humanPlayers = 0;

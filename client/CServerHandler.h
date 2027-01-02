@@ -134,6 +134,10 @@ class CServerHandler final : public IServerAPI, public LobbyInfo, public INetwor
 	/// File of the selection that caused the last reload, to select in the list of the new lobby screen
 	std::string fileToSelectAfterReload;
 
+	/// Number of active runBattleAIUnlocked calls, guarded by interface mutex
+	int battleAIsDeciding = 0;
+	std::condition_variable_any battleAIFinished;
+
 	std::atomic<EClientState> state;
 	bool lobbyPreviewMode = false;
 	std::function<void()> onLobbyPreviewJoin;
@@ -207,6 +211,9 @@ public:
 	GameChatHandler & getGameChat();
 	GlobalLobbyClient & getGlobalLobby();
 	INetworkHandler & getNetworkHandler();
+
+	/// Runs battle AI with interface unlocked. Gameplay can not be stopped until it returns
+	void runBattleAIUnlocked(const std::function<void()> & decide);
 
 	// Helpers for lobby state access
 	std::set<PlayerColor> getHumanColors();

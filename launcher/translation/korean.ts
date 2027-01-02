@@ -100,7 +100,7 @@
     <message>
         <location filename="../aboutProject/dataexporter.cpp" line="311"/>
         <source>Zip archives (*.zip)</source>
-        <translation type="unfinished">ZIP 아카이브 (*.zip)</translation>
+        <translation>Zip 아카이브 (*.zip)</translation>
     </message>
     <message>
         <location filename="../aboutProject/dataexporter.cpp" line="284"/>
@@ -2001,8 +2001,8 @@ Select the folder containing Heroes III Complete or Shadow of Death.</source>
         <location filename="../innoextract.cpp" line="42"/>
         <source>Stream error while extracting files!
 error reason: </source>
-        <translation type="unfinished">파일을 추출하는 동안 스트림 오류!
-오류 원인:</translation>
+        <translation>파일 추출 중 스트림 오류가 발생했습니다!
+오류 원인: </translation>
     </message>
     <message>
         <location filename="../innoextract.cpp" line="55"/>

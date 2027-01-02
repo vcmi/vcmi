@@ -825,13 +825,14 @@ void BattleInterface::startAutofighting()
 		auto ai = curInt->autofightingAI;
 
 		// keep UI responsive while AI is thinking, same as in CPlayerInterface::activeStack
-		interfaceLock.unlock();
-
-		if(auto tacticsDist = battle->battleGetTacticDist())
-			ai->yourTacticPhase(battleID, tacticsDist);
-		else if(const auto * unit = battle->battleActiveUnit(); unit && battle->battleGetOwner(unit) == curInt->playerID)
-			ai->activeStack(battleID, battle->battleGetStackByID(unit->unitId()));
-		// otherwise enemy is acting, AI will be activated via CPlayerInterface::activeStack
+		GAME->server().runBattleAIUnlocked([&]()
+		{
+			if(auto tacticsDist = battle->battleGetTacticDist())
+				ai->yourTacticPhase(battleID, tacticsDist);
+			else if(const auto * unit = battle->battleActiveUnit(); unit && battle->battleGetOwner(unit) == curInt->playerID)
+				ai->activeStack(battleID, battle->battleGetStackByID(unit->unitId()));
+			// otherwise enemy is acting, AI will be activated via CPlayerInterface::activeStack
+		});
 	};
 
 	GAME->server().getNetworkHandler().post(task);

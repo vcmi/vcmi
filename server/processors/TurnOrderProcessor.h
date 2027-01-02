@@ -41,6 +41,9 @@ class TurnOrderProcessor : boost::noncopyable
 	std::set<PlayerColor> actingPlayers;
 	std::set<PlayerColor> actedPlayers;
 
+	/// Acting players whose turn-start events have not run yet, e.g. while they did not accept their turn
+	std::set<PlayerColor> turnStartPending;
+
 	std::optional<int> simturnsMinDurationDays;
 	std::optional<int> simturnsMaxDurationDays;
 
@@ -104,6 +107,9 @@ public:
 	/// Start game (or resume from save) and send PlayerStartsTurn pack to player(s)
 	void onGameStarted();
 
+	/// Called once the turn-start events of the player are about to run
+	void onTurnStartEventsStarted(PlayerColor which);
+
 	/// Permanently override duration of contactless simultaneous turns
 	void setMinSimturnsDuration(int days);
 
@@ -117,6 +123,8 @@ public:
 		h & awaitingPlayers;
 		h & actingPlayers;
 		h & actedPlayers;
+		if(h.version >= Handler::Version::TURN_START_PENDING)
+			h & turnStartPending;
 		h & simturnsMinDurationDays;
 		h & simturnsMaxDurationDays;
 	}

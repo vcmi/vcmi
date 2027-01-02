@@ -380,10 +380,6 @@ void AdventureMapInterface::keyPressed(EShortcut key)
 		}
 	}
 
-	if (key == EShortcut::GLOBAL_CANCEL && spellBeingCasted)
-		hotkeyAbortCastingMode();
-	if (key == EShortcut::GLOBAL_CANCEL && getState() == EAdventureState::DISEMBARKING)
-		exitDisembarkMode();
 	//fake mouse use to trigger onTileHovered()
 	ENGINE->fakeMouseMove();
 }
@@ -432,6 +428,8 @@ void AdventureMapInterface::onSelectionChanged(const CArmedInstance *sel)
 	{
 		auto hero = dynamic_cast<const CGHeroInstance*>(sel);
 
+		// in hotseat, list may still contain heroes of previous player, and selecting one would replace selection of this player
+		widget->getHeroList()->updateWidget();
 		widget->getHeroList()->select(hero);
 		widget->getTownList()->select(nullptr);
 
@@ -911,8 +909,8 @@ void AdventureMapInterface::onTileHovered(const int3 &targetPosition)
 		case EPathNodeAction::EMBARK:
 			{
 				const CGBoat * boat = dynamic_cast<const CGBoat*>(objAtTile);
-				assert(boat);
-				ENGINE->cursor().set(boat->layer == EPathfindingLayer::AVIATE ? cursorAviate[turns] : cursorSail[turns]);
+				// older saves may have another hero on top of the boat
+				ENGINE->cursor().set(boat && boat->layer == EPathfindingLayer::AVIATE ? cursorAviate[turns] : cursorSail[turns]);
 			}
 			break;
 

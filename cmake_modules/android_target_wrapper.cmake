@@ -8,5 +8,6 @@ execute_process(
 if(buildResult EQUAL 20)
 	message("${QT_ANDROID_TARGET} built fine, ignoring CannotCopyApk error")
 elseif(NOT buildResult EQUAL 0)
-	message(FATAL_ERROR "androiddeployqt failed with code ${buildResult}")
+	message(SEND_ERROR "androiddeployqt failed with code ${buildResult}")
+	cmake_language(EXIT ${buildResult})
 endif()

@@ -137,6 +137,36 @@ TEST(Nullkiller2_Engine_TaskFailure, stopsWhenNoProgressOrAlternativeExists)
 		NK2AI::TaskFailureAction::STOP_TURN);
 }
 
+TEST_F(FailedEscapeRouteTest, missingPathOfOutdatedPlanDoesNotRejectDestination)
+{
+	startGame();
+	revealMap(PLAYER);
+	const int3 destination(20, 5, 0);
+	map()->getTile(destination).terrainType = ETerrainId::ROCK;
+	const auto * hero = findHeroByOwner(PLAYER);
+	ASSERT_NE(hero, nullptr);
+
+	auto gateway = makeGateway(PLAYER);
+	auto & ai = *gateway->nullkiller;
+
+	NK2AI::AIPath path;
+	path.targetHero = hero;
+	path.heroArmy = hero;
+	path.chainMask = 1;
+	path.nodes.push_back(pathNode(*hero, destination));
+	path.nodes.back().turns = 2;
+	const auto task = NK2AI::Goals::taskptr(NK2AI::Goals::ExecuteHeroChain(path));
+
+	NK2AI::NullkillerTestAccess::prepareState(ai);
+	ai.invalidatePathfinderData(); // as an earlier task of the same pass does
+	EXPECT_FALSE(NK2AI::NullkillerTestAccess::executeTask(ai, task));
+	EXPECT_FALSE(ai.isDestinationKnownToFail(hero->id, destination)) << "fresh paths may lead to the destination again";
+
+	NK2AI::NullkillerTestAccess::prepareState(ai);
+	EXPECT_FALSE(NK2AI::NullkillerTestAccess::executeTask(ai, task));
+	EXPECT_TRUE(ai.isDestinationKnownToFail(hero->id, destination)) << "the same plan would be selected on every pass";
+}
+
 TEST_F(FailedEscapeRouteTest, replanningAvoidsFailedMultiNodeEscapeRoute)
 {
 	tbb::global_control singleThread(tbb::global_control::max_allowed_parallelism, 1);

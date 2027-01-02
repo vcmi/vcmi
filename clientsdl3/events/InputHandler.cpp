@@ -23,6 +23,8 @@
 #include "gui/CursorHandler.h"
 #include "gui/EventDispatcher.h"
 #include "gui/MouseButton.h"
+#include "gui/WindowHandler.h"
+#include "render/IScreenHandler.h"
 #include "../media/IMusicPlayer.h"
 #include "../media/ISoundPlayer.h"
 #include "CMT.h"
@@ -315,6 +317,17 @@ void InputHandler::preprocessEvent(const SDL_Event & ev)
 #endif
 		return;
 	}
+	else if(ev.type == SDL_EVENT_RENDER_DEVICE_RESET || ev.type == SDL_EVENT_RENDER_TARGETS_RESET)
+	{
+		// targets reset loses only contents of render targets, other textures stay valid
+		const bool texturesLost = ev.type == SDL_EVENT_RENDER_DEVICE_RESET;
+		std::scoped_lock interfaceLock(ENGINE->interfaceMutex);
+		logGlobal->warn(texturesLost ? "Graphics device was reset, recreating textures" : "Render targets were reset, recreating screen buffers");
+		ENGINE->screenHandler().onRenderDeviceReset(texturesLost);
+		ENGINE->cursor().onScreenResize();
+		ENGINE->windows().totalRedraw();
+		return;
+	}
 	else if(ev.type == SDL_EVENT_WILL_ENTER_BACKGROUND)
 	{
 		std::scoped_lock interfaceLock(ENGINE->interfaceMutex);
@@ -464,8 +477,8 @@ void InputHandler::fetchEvents()
 
 	while(SDL_PollEvent(&ev))
 	{
-		// touch events stay normalized and are left alone
 		InputSourceMouse::convertToRenderCoordinates(ev);
+		InputSourceTouch::convertToInterfaceCoordinates(ev);
 
 		preprocessEvent(ev);
 	}
@@ -539,16 +552,17 @@ void InputHandler::dispatchMainThread(const std::function<void()> & functor)
 {
 	auto heapFunctor = std::make_unique<std::function<void()>>(functor);
 
+	// NOTE: approach with dispatchedTasks container is a bit excessive
+	// used mostly to prevent false-positives leaks in analyzers
+	// must precede the event: main thread may receive it before this thread continues, leaving the task without an event
+	dispatchedTasks.push(std::move(heapFunctor));
+
 	SDL_Event event;
 	event.user.type = SDL_EVENT_USER;
 	event.user.code = 0;
 	event.user.data1 = nullptr;
 	event.user.data2 = nullptr;
 	SDL_PushEvent(&event);
-
-	// NOTE: approach with dispatchedTasks container is a bit excessive
-	// used mostly to prevent false-positives leaks in analyzers
-	dispatchedTasks.push(std::move(heapFunctor));
 }
 
 void InputHandler::handleUserEvent(const SDL_UserEvent & current)

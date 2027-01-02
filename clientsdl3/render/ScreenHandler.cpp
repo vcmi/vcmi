@@ -519,16 +519,14 @@ EUpscalingFilter ScreenHandler::loadUpscalingFilter() const
 	if (filter != EUpscalingFilter::AUTO)
 		return filter;
 
+#ifdef VCMI_IOS
+	// memory usage of xbrz2 may exceed the limit for iOS apps, so it must be selected explicitly
+	return EUpscalingFilter::NONE;
+#else
 	// else - autoselect
-	Point outputResolution = getRenderResolution();
-	Point logicalResolution = getPreferredLogicalResolution();
-
-	float scaleX = static_cast<float>(outputResolution.x) / logicalResolution.x;
-	float scaleY = static_cast<float>(outputResolution.x) / logicalResolution.x;
-	float scaling = std::min(scaleX, scaleY);
 	int systemMemoryMb = SDL_GetSystemRAM();
 
-	if (scaling <= 1.001f)
+	if (getInterfaceScalingPercentage() <= 100)
 		return EUpscalingFilter::NONE; // running at original resolution or even lower than that - no need for xbrz
 
 	if (systemMemoryMb <= 4096)
@@ -537,6 +535,7 @@ EUpscalingFilter ScreenHandler::loadUpscalingFilter() const
 	// Only using xbrz2 for autoselection.
 	// Higher options may have high system requirements and should be only selected explicitly by player
 	return EUpscalingFilter::XBRZ_2;
+#endif
 }
 
 void ScreenHandler::selectUpscalingFilter()
@@ -556,9 +555,12 @@ void ScreenHandler::selectDownscalingFilter()
 	};
 
 	auto filterName = settings["video"]["downscalingFilter"].String();
-	auto scaleMode = scaleModes.count(filterName) ? scaleModes.at(filterName) : SDL_SCALEMODE_LINEAR;
+	[[maybe_unused]] auto scaleMode = scaleModes.count(filterName) ? scaleModes.at(filterName) : SDL_SCALEMODE_LINEAR;
 
+	// older versions always use linear
+#if SDL_VERSION_ATLEAST(3, 4, 0)
 	SDL_SetDefaultTextureScaleMode(GpuResources::get().renderer(), scaleMode);
+#endif
 	logGlobal->debug("Selected downscaling filter %s", filterName);
 }
 
@@ -798,6 +800,15 @@ std::string ScreenHandler::getPreferredRenderingDriver() const
 			logGlobal->info("\t(error)");
 	}
 	return result;
+}
+
+void ScreenHandler::onRenderDeviceReset(bool texturesLost)
+{
+	if(texturesLost)
+		GpuResources::get().invalidateTextures();
+	++canvasGeneration;
+	destroyScreenBuffers();
+	initializeScreenBuffers();
 }
 
 void ScreenHandler::destroyScreenBuffers()
@@ -1310,8 +1321,10 @@ void ScreenHandler::composeFrame() const
 		// This draw carries the same downscale the layer would have been composited with, so it
 		// needs that filter too - nearest drops rows of the map, shifting as the view scrolls.
 		SDL_ScaleMode presentedScaleMode = SDL_SCALEMODE_LINEAR;
+#if SDL_VERSION_ATLEAST(3, 4, 0)
 		if(!presented.regions.empty())
 			SDL_GetDefaultTextureScaleMode(renderer, &presentedScaleMode);
+#endif
 
 		for(const PresentedRegion & region : presented.regions)
 		{

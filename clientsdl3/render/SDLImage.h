@@ -16,8 +16,9 @@
 
 class JsonNode;
 
-class CDefFile;
+struct DefFrame;
 
+struct SDL_Color;
 struct SDL_Surface;
 struct SDL_Palette;
 struct SDL_Texture;
@@ -28,10 +29,9 @@ struct SDL_Renderer;
  */
 class SDLImageShared final : public ISharedImage, public std::enable_shared_from_this<SDLImageShared>, boost::noncopyable
 {
-	//Surface without empty borders
-	SDL_Surface * surf = nullptr;
+	//Surface without empty borders. Freed by getTexture() once uploaded, if allowPixelRelease() was called
+	mutable SDL_Surface * surf = nullptr;
 
-	SDL_Palette * originalPalette = nullptr;
 	//size of left and top borders
 	Point margins;
 	//total size including borders
@@ -45,20 +45,43 @@ class SDLImageShared final : public ISharedImage, public std::enable_shared_from
 	/// onto a transparent surface leaves it - such a texture must not be multiplied a second time
 	bool premultipliedAlpha = false;
 
-	/// GPU copy of surf, built on first use by getTexture()
-	mutable SDL_Texture * texture = nullptr;
-	/// Palette the texture was built with, and the renderer generation it belongs to. The
-	/// palette is mutated in place (recoloring, overlay pulses, ...), so its own pointer never
-	/// changes - SDL_Palette::version is what actually tells a stale build from a current one.
-	mutable SDL_Palette * texturePalette = nullptr;
-	mutable uint32_t texturePaletteVersion = 0;
-	mutable uint32_t textureGeneration = 0;
+	/// Set for an image that uses CDefFile::getShadowPalette()
+	bool shadowMask = false;
 
-	/// Frees the cached texture unless the renderer that owned it is already gone
-	void dropTexture() const;
+	/// GPU copy of surf drawn with one palette. The palette is changed in place (recoloring, overlay pulses, ...),
+	/// so its pointer stays the same - a stale build is detected by SDL_Palette::version instead
+	struct PaletteTexture
+	{
+		SDL_Texture * texture;
+		SDL_Palette * palette; ///< null for an image without palette
+		uint32_t paletteVersion;
+		uint32_t generation; ///< generation of the renderer the texture belongs to
+		size_t bytes;
+	};
 
-	// Keep the original palette, in order to do color switching operation
-	void savePalette();
+	/// Images shared by several layers are drawn with a palette for each of them
+	static constexpr size_t MAX_TEXTURES = 4;
+
+	/// Built on first use by getTexture(), least recently used first. Guarded by pixelMutex
+	mutable std::vector<PaletteTexture> textures;
+
+	mutable std::atomic_bool pixelReleaseAllowed = false;
+	/// Set once the pixels were freed, after which the texture is the only copy of the image
+	mutable std::atomic_bool pixelsReleased = false;
+	/// Guards textures and freeing of the surface against bytesUsed() and releaseTexture(), which run on other threads
+	mutable std::mutex pixelMutex;
+
+	/// True if colors of the image come from the palette passed to a draw
+	bool usesPaletteOfDraw() const;
+
+	using SurfaceView = std::unique_ptr<SDL_Surface, void(*)(SDL_Surface *)>;
+
+	/// Surface over the pixels of this image, with the given palette or the original one if null. Nothing is copied. Null for an empty image
+	/// The image is used through it instead of changing its own surface, which other threads may read at the same time
+	SurfaceView createView(SDL_Palette * palette) const;
+
+	/// Frees the texture, unless its renderer was already destroyed
+	static void destroyTexture(const PaletteTexture & entry);
 
 	void optimizeSurface();
 
@@ -66,20 +89,15 @@ class SDLImageShared final : public ISharedImage, public std::enable_shared_from
 	std::shared_ptr<SDLImageShared> generateCropped(const std::function<SDL_Surface *(SDL_Surface *)> & generate, int border, double shearX) const;
 
 public:
-	//Load image from def file
-	SDLImageShared(const CDefFile * data, const AnimationPath & filename, size_t frame, size_t group = 0);
+	/// Creates indexed image from a layer of the frame, without its transparent borders
+	SDLImageShared(const DefFrame & frame, const std::vector<uint8_t> & layer, const SDL_Color * palette, const std::string & name);
 	//Load from bitmap file
 	SDLImageShared(const ImagePath & filename, bool optimizeImage=true);
 	//Create using existing surface, extraRef will increase refcount on SDL_Surface
 	SDLImageShared(SDL_Surface * from, bool premultipliedAlpha = false);
 	~SDLImageShared();
 
-	/// Creates image at specified scaling factor from source image
-	static std::shared_ptr<SDLImageShared> createScaled(const SDLImageShared * from, int integerScaleFactor, EScalingAlgorithm algorithm);
-
 	void scaledDraw(SDL_Surface * where, SDL_Palette * palette, const Point & scaling, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode) const override;
-	void draw(SDL_Surface * where, SDL_Palette * palette, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode) const override;
-	bool drawTexture(SDL_Renderer * renderer, SDL_Palette * palette, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode, const ImageFlip & flip) const override;
 	bool scaledDrawTexture(SDL_Renderer * renderer, SDL_Palette * palette, const Point & scaleTo, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode, const ImageFlip & flip) const override;
 
 	/// Returns a GPU texture holding this image, or nullptr if one cannot be created.
@@ -94,13 +112,16 @@ public:
 	bool isLoading() const override;
 	size_t bytesUsed() const override;
 	void setAsyncUpscale(bool on) override;
-	bool getAsyncUpscale() const override;
+	void allowPixelRelease() const override;
+	void releaseTexture(const SDL_Palette * palette) const override;
 
 	const SDL_Palette * getPalette() const override;
+	/// Returns copy of the image as body of a frame, which is empty if image is not indexed
+	DefFrame getIndexedPixels() const;
 
 	[[nodiscard]] std::shared_ptr<const ISharedImage> horizontalFlip() const override;
 	[[nodiscard]] std::shared_ptr<const ISharedImage> verticalFlip() const override;
-	[[nodiscard]] std::shared_ptr<const ISharedImage> scaleInteger(int factor, SDL_Palette * palette, EImageBlitMode blitMode) const override;
+	[[nodiscard]] std::shared_ptr<const ISharedImage> scaleInteger(int factor, SDL_Palette * palette, EImageBlitMode blitMode, bool async) const override;
 	[[nodiscard]] std::shared_ptr<const ISharedImage> scaleTo(const Point & size, SDL_Palette * palette) const override;
 
 	std::shared_ptr<SDLImageShared> drawShadow(bool doSheer) const;
@@ -108,6 +129,4 @@ public:
 
 	void setMargins(const Point & newMargins);
 	void setFullSize(const Point & newSize);
-
-	friend class SDLImageLoader;
 };

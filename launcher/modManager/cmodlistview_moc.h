@@ -64,7 +64,7 @@ class CModListView : public QWidget
 	bool askOverwriteDialog(const QString & windowTitle, const QString & message, int conflictCount, bool & applyToAll, bool & overwriteAll);
 
 	void installDownloadedFiles(QStringList files);
-	void installMods(QStringList archives, bool removeGithubSuffix);
+	void finishModInstallation(const QStringList & modNames);
 	void installMaps(QStringList maps);
 	void installSaves(QStringList saves);
 

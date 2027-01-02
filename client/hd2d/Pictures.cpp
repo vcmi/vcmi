@@ -18,7 +18,6 @@
 #include "../render/CAnimation.h"
 #include "../render/CBitmapHandler.h"
 #include "../render/CDefFile.h"
-#include "../render/IImageLoader.h"
 #include "../render/IRenderHandler.h"
 #include "render/SDL_Extensions.h"
 
@@ -43,42 +42,23 @@ void logOnce(const std::string & text)
 
 static constexpr int maxSide = 2048;
 
-struct FrameLoader final : IImageLoader
+/// Colors with a special meaning at the start of H3 palettes, BGR: transparency, shadows, flag
+static constexpr std::array<uint32_t, 8> special = {0xffff00, 0xff96ff, 0xff64ff, 0xff32ff, 0xff00ff, 0x00ffff, 0xff00b4, 0x00ff00};
+
+static void loadFrame(const CDefFile & file, const ImageLocator & locator, Frame & f)
 {
-	Frame & f;
-	size_t at = 0;
-	size_t line = 0;
-
-	explicit FrameLoader(Frame & f) : f(f) {}
-
-	void init(Point size, Point margins, Point full, SDL_Color * pal) override
-	{
-		if(size.x < 0 || size.y < 0 || size.x > maxSide || size.y > maxSide || full.x < 1 || full.y < 1 || full.x > maxSide || full.y > maxSide)
-			throw std::runtime_error("unexpected size");
-		f.full = full;
-		f.rect = Rect(margins, size);
-		f.index.assign(static_cast<size_t>(size.x) * size.y, 0);
-		for(int i = 0; i < 256; i++)
-			f.palette[i] = pal[i].r | pal[i].g << 8 | pal[i].b << 16 | 0xff000000u;
-	}
-	void load(size_t size, const ui8 * data) override
-	{
-		if(at < f.index.size())
-			std::copy_n(data, std::min(size, f.index.size() - at), f.index.begin() + at);
-		at += size;
-	}
-	void load(size_t size, ui8 color) override
-	{
-		if(at < f.index.size())
-			std::fill_n(f.index.begin() + at, std::min(size, f.index.size() - at), color);
-		at += size;
-	}
-	void endLine() override
-	{
-		line += f.rect.w;
-		at = line;
-	}
-};
+	DefFrame frame = file.loadFrame(locator.defFrame, locator.defGroup, false);
+	const Point size = frame.size;
+	const Point full = frame.fullSize;
+	if(size.x < 0 || size.y < 0 || size.x > maxSide || size.y > maxSide || full.x < 1 || full.y < 1 || full.x > maxSide || full.y > maxSide)
+		throw std::runtime_error("unexpected size");
+	f.full = full;
+	f.rect = Rect(frame.margins, size);
+	f.index = std::move(frame.body);
+	const SDL_Color * palette = file.getPalette();
+	for(int i = 0; i < 256; i++) // CDefFile makes the special colors transparent black, but here they tell shadows from the body
+		f.palette[i] = 0xff000000u | (palette[i].a == SDL_ALPHA_OPAQUE ? palette[i].r | palette[i].g << 8 | palette[i].b << 16 : special[i]);
+}
 
 static std::shared_ptr<CDefFile> defFile(AnimationPath path)
 {
@@ -149,8 +129,7 @@ bool readFrame(const ImageLocator & locator, Frame & out)
 			const auto file = defFile(*locator.defFile);
 			if(!file || locator.defFrame < 0 || locator.defGroup < 0 || !file->hasFrame(locator.defFrame, locator.defGroup))
 				return false;
-			FrameLoader loader(out);
-			file->loadFrame(locator.defFrame, locator.defGroup, loader);
+			loadFrame(*file, locator, out);
 			out.color.resize(out.index.size());
 			for(size_t i = 0; i < out.index.size(); i++)
 				out.color[i] = out.palette[out.index[i]];
@@ -233,7 +212,6 @@ uint32_t softPixel(const Frame & f, size_t i)
 	if(!f.index.empty() && f.index[i] < 8)
 	{
 		// Palette indices 0..7 have special meanings if they have these colors (same as ScalableImage)
-		static constexpr std::array<uint32_t, 8> special = {0xffff00, 0xff96ff, 0xff64ff, 0xff32ff, 0xff00ff, 0x00ffff, 0xff00b4, 0x00ff00}; // BGR
 		static constexpr std::array<uint32_t, 8> means = {0, 64u << 24, 64u << 24, 128u << 24, 128u << 24, 0, 128u << 24, 64u << 24};
 		const int p = f.index[i];
 		bool similar = p == 0;

@@ -1,6 +1,7 @@
 set(battleAI_SRCS
 		AttackPossibility.cpp
 		BattleAI.cpp
+		BattleAISettings.cpp
 		BattleEvaluator.cpp
 		PossibleSpellcast.cpp
 		PotentialTargets.cpp
@@ -16,6 +17,7 @@ set(battleAI_HEADERS
 
 		AttackPossibility.h
 		BattleAI.h
+		BattleAISettings.h
 		BattleEvaluator.h
 		PotentialTargets.h
 		PossibleSpellcast.h

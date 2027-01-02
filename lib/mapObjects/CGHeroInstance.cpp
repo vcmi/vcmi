@@ -747,10 +747,13 @@ void CGHeroInstance::pickRandomObject(IGameRandomizer & gameRandomizer)
 
 	if (ID == Obj::RANDOM_HERO)
 	{
-		auto selectedHero = cb->gameState().pickNextHeroType(gameRandomizer.getDefault(), getOwner());
+		auto & gameState = cb->gameState();
+		auto selectedHero = gameState.pickNextHeroType(gameRandomizer.getDefault(), getOwner());
 
 		ID = Obj::HERO;
 		subID = selectedHero;
+		if(const auto predefined = gameState.getMap().tryTakeFromHeroPool(selectedHero))
+			adoptPredefinedSettings(gameState.getMap(), *predefined);
 		randomizeArmy(getHeroClass()->faction);
 	}
 
@@ -763,6 +766,51 @@ void CGHeroInstance::pickRandomObject(IGameRandomizer & gameRandomizer)
 		setType(ID, getHeroClass()->getIndex());
 
 	this->subID = oldSubID;
+}
+
+void CGHeroInstance::adoptPredefinedSettings(CMap & map, CGHeroInstance & predefined)
+{
+	if(exp == UNINITIALIZED_EXPERIENCE)
+		exp = predefined.exp;
+	if(!mapLevel)
+		mapLevel = predefined.mapLevel;
+	if(gender == EHeroGender::DEFAULT)
+		gender = predefined.gender;
+	if(biographyCustomTextId.empty())
+		biographyCustomTextId = predefined.biographyCustomTextId;
+	if(secSkills.size() == 1 && secSkills.front().first == SecondarySkill::NONE)
+		secSkills = predefined.secSkills;
+
+	if(!hasBonusFrom(BonusSource::HERO_BASE_SKILL) && predefined.hasBonusFrom(BonusSource::HERO_BASE_SKILL))
+	{
+		for(const auto & skill : PrimarySkill::ALL_SKILLS())
+			pushPrimSkill(skill, predefined.getBasePrimarySkillValue(skill));
+	}
+
+	const bool hasOwnArtifacts = vstd::contains(spells, SpellID::SPELLBOOK_PRESET) || !artifactsWorn.empty() || !artifactsInBackpack.empty();
+	const bool hasOwnSpells = vstd::contains(spells, SpellID::PRESET);
+
+	if(!hasOwnArtifacts)
+	{
+		std::vector<ArtifactPosition> wornSlots;
+		for(const auto & [slot, info] : predefined.artifactsWorn)
+		{
+			if(!info.locked)
+				wornSlots.push_back(slot);
+		}
+
+		for(const auto & slot : wornSlots)
+			map.moveArtifactInstance(predefined, slot, *this, slot);
+
+		while(!predefined.artifactsInBackpack.empty())
+			map.moveArtifactInstance(predefined, ArtifactPosition::BACKPACK_START, *this, ArtifactPosition::BACKPACK_START + artifactsInBackpack.size());
+	}
+
+	for(const auto & spell : predefined.spells)
+	{
+		if(spell == SpellID::SPELLBOOK_PRESET ? !hasOwnArtifacts : !hasOwnSpells)
+			spells.insert(spell);
+	}
 }
 
 void CGHeroInstance::recreateSecondarySkillsBonuses()

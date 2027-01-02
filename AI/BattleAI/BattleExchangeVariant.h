@@ -9,9 +9,12 @@
  */
 #pragma once
 
+#include <tbb/concurrent_unordered_map.h>
+
 #include "../../lib/battle/ReachabilityInfo.h"
 #include "PotentialTargets.h"
 #include "StackWithBonuses.h"
+#include "BattleAISettings.h"
 
 struct BattleScore
 {
@@ -99,14 +102,14 @@ public:
 	float trackAttack(
 		const AttackPossibility & ap,
 		std::shared_ptr<HypotheticBattle> hb,
-		DamageCache & damageCache);
+		const DamageCache & damageCache);
 
 	float trackAttack(
 		std::shared_ptr<StackWithBonuses> attacker,
 		std::shared_ptr<StackWithBonuses> defender,
 		bool shooting,
 		bool isOurAttack,
-		DamageCache & damageCache,
+		const DamageCache & damageCache,
 		std::shared_ptr<HypotheticBattle> hb,
 		AttackMode mode);
 
@@ -132,13 +135,8 @@ struct ReachabilityData
 
 class ReachabilityMapCache
 {
-	struct PerTurnData{
-		std::bitset<GameConstants::BFIELD_SIZE> isValid;
-		std::array<battle::Units, GameConstants::BFIELD_SIZE> hexes;
-	};
-
 	std::map<uint32_t, ReachabilityInfo> unitReachabilityMap; // unit ID -> reachability
-	std::map<uint32_t, PerTurnData> hexReachabilityPerTurn;
+	tbb::concurrent_unordered_map<int, battle::Units> hexReachability; // turn * BFIELD_SIZE + hex -> units, filled on first use
 
 	battle::Units computeOneTurnReachableUnits(std::shared_ptr<CBattleInfoCallback> cb, std::shared_ptr<Environment> env, const std::vector<battle::Units> & turnOrder, uint8_t turn, const BattleHex & hex);
 public:
@@ -154,7 +152,7 @@ private:
 	mutable ReachabilityMapCache reachabilityMap;
 	std::vector<battle::Units> turnOrder;
 	float negativeEffectMultiplier;
-	int simulationTurnsCount;
+	BattleAISettings settings;
 
 	float scoreValue(const BattleScore & score) const;
 
@@ -162,7 +160,7 @@ private:
 		const AttackPossibility & ap,
 		uint8_t turn,
 		PotentialTargets & targets,
-		DamageCache & damageCache,
+		const DamageCache & damageCache,
 		std::shared_ptr<HypotheticBattle> hb,
 		const battle::Units & additionalUnits = {}) const;
 
@@ -173,14 +171,14 @@ public:
 		std::shared_ptr<CBattleInfoCallback> cb,
 		std::shared_ptr<Environment> env,
 		float strengthRatio,
-		int simulationTurnsCount): cb(cb), env(env), simulationTurnsCount(simulationTurnsCount){
+		const BattleAISettings & settings): cb(cb), env(env), settings(settings){
 		negativeEffectMultiplier = strengthRatio >= 1 ? 1 : strengthRatio * strengthRatio;
 	}
 
 	EvaluationResult findBestTarget(
 		const battle::Unit * activeStack,
 		PotentialTargets & targets,
-		DamageCache & damageCache,
+		const DamageCache & damageCache,
 		std::shared_ptr<HypotheticBattle> hb,
 		bool siegeDefense = false);
 
@@ -188,7 +186,7 @@ public:
 		const AttackPossibility & ap,
 		uint8_t turn,
 		PotentialTargets & targets,
-		DamageCache & damageCache,
+		const DamageCache & damageCache,
 		std::shared_ptr<HypotheticBattle> hb) const;
 
 	const battle::Units & getOneTurnReachableUnits(uint8_t turn, const BattleHex & hex) const;
@@ -206,7 +204,7 @@ public:
 	MoveTarget findMoveTowardsUnreachable(
 		const battle::Unit * activeStack,
 		PotentialTargets & targets,
-		DamageCache & damageCache,
+		const DamageCache & damageCache,
 		std::shared_ptr<HypotheticBattle> hb);
 
 	battle::Units getAdjacentUnits(const battle::Unit * unit) const;

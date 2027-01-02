@@ -51,7 +51,10 @@ bool RemoveObjectEffect::canBeCastAtImpl(spells::Problem & problem, const IGameI
 	if(!t || t->visitableObjects.empty())
 		return false;
 
+	// getObj returns nullptr for objects that are not visible to the player
 	const CGObjectInstance * topObject = cb->getObj(t->visitableObjects.back());
+	if(!topObject)
+		return false;
 
 	return vstd::contains(removedObjects, topObject->ID);
 }

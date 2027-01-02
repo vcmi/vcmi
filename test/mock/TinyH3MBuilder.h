@@ -161,6 +161,9 @@ public:
 	/// Place a random hero owned by `owner`. Type is resolved at game start.
 	TinyH3MBuilder & randomHero(const int3 & pos, PlayerColor owner);
 
+	/// Customize hero of given type in map header. SoD format only.
+	TinyH3MBuilder & predefinedHero(HeroTypeID type, uint32_t experience, std::vector<std::pair<ArtifactPosition, ArtifactID>> equipped, std::vector<ArtifactID> backpack);
+
 	// ---- hero customisation (apply to the most recently added hero) -----
 	// Each setter asserts the last object is a HERO / RANDOM_HERO.
 
@@ -422,6 +425,15 @@ private:
 	std::string    mapName = "TinyH3M test map";
 	std::string    mapDescription;
 	std::string    mapScript;
+
+	struct PredefinedHeroSettings
+	{
+		HeroTypeID type;
+		uint32_t experience;
+		std::vector<std::pair<ArtifactPosition, ArtifactID>> equipped;
+		std::vector<ArtifactID> backpack;
+	};
+	std::optional<PredefinedHeroSettings> predefinedHeroSettings;
 	EMapDifficulty mapDifficulty = EMapDifficulty::NORMAL;
 	uint8_t        mapAllowedDifficulties = 31;
 	uint8_t        mapHeroLevelLimit = 0;

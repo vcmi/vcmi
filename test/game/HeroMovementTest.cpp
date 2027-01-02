@@ -152,6 +152,101 @@ TEST_F(HeroMovementTest, noVisitFromWaterToHeroStandingOnObject)
 	EXPECT_FALSE(paths.getNode(island, EPathfindingLayer::LAND)->reachable());
 }
 
+/// The boat is left behind on the tile from which the hero went ashore, so walking on water over that tile would board it again
+TEST_F(HeroMovementTest, waterWalkingHeroAvoidsTileOfTheBoatHeLeft)
+{
+	const PlayerColor player(0);
+	const int3 boatTile(11, 15, 0); // the only water tile next to both the landing place and the tent
+	const int3 shore(10, 16, 0);
+	const int3 tentTile(10, 14, 0);
+
+	TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
+	builder
+		.size(36, false)
+		.playerActive(player)
+		.hero(shore + int3(1, 0, 0), HeroTypeID(0), player)
+		.keymaster(tentTile, 0);
+	startWithMap(std::move(builder));
+	revealMap(player);
+
+	auto * hero = findHeroByOwner(player);
+	ASSERT_NE(hero, nullptr);
+	ASSERT_EQ(hero->visitablePos(), shore);
+
+	for(int x = boatTile.x; x < 36; ++x)
+		for(int y = 0; y < 36; ++y)
+			map()->getTile(int3(x, y, 0)).terrainType = ETerrainId::WATER;
+	for(const auto & rock : {int3(9, 13, 0), int3(10, 13, 0), int3(9, 14, 0), int3(9, 15, 0), int3(10, 15, 0)})
+		map()->getTile(rock).terrainType = ETerrainId::ROCK;
+
+	hero->addNewBonus(std::make_shared<Bonus>(BonusDuration::PERMANENT, BonusType::WATER_WALKING, BonusSource::OTHER, 0, BonusSourceID()));
+	hero->addNewBonus(std::make_shared<Bonus>(BonusDuration::PERMANENT, BonusType::FREE_SHIP_BOARDING, BonusSource::OTHER, 0, BonusSourceID()));
+
+	GameHandlerTestServer server(gameState(), player);
+	CGameHandler gameHandler(server, gameState());
+	auto moveHero = [&](const int3 & destination, EPathfindingLayer layer)
+	{
+		return gameHandler.moveHero(hero->id, hero->convertFromVisitablePos(destination), EMovementMode::STANDARD, false, player, layer);
+	};
+
+	// sail away: tile of the boat is free when the path is calculated
+	gameHandler.createBoat(boatTile, BoatId::CASTLE, player);
+	for(int x = boatTile.x; x <= boatTile.x + 2; ++x)
+	{
+		gameHandler.setMovePoints(hero->id, 3000);
+		ASSERT_TRUE(moveHero(int3(x, boatTile.y, 0), EPathfindingLayer::SAIL));
+	}
+	for(const auto & rock : {int3(11, 13, 0), int3(11, 14, 0), int3(11, 16, 0), int3(11, 17, 0), int3(11, 18, 0)})
+		map()->getTile(rock).terrainType = ETerrainId::ROCK;
+	gameHandler.setMovePoints(hero->id, 3000);
+
+	CPathsInfo paths(gameState()->getMapSize(), hero);
+	CPathfinder(*gameState(), std::make_shared<SingleHeroPathfinderConfig>(paths, *gameState(), hero)).calculatePaths();
+	CGPath path;
+	ASSERT_TRUE(paths.getPath(path, tentTile)) << "the hero can land elsewhere and walk to the tent";
+
+	for(auto node = path.nodes.rbegin() + 1; node != path.nodes.rend(); ++node)
+		ASSERT_TRUE(moveHero(node->coord, node->layer)) << "server rejected step to " << node->coord.toString();
+	EXPECT_EQ(hero->visitablePos(), tentTile);
+}
+
+TEST_F(HeroMovementTest, boatIsNotSummonedOntoTileOfAnotherHero)
+{
+	const PlayerColor player(0);
+	const int3 casterTile(10, 5, 0);
+	const int3 sailorTile(11, 4, 0); // checked by the spell before other tiles of the sea
+
+	TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
+	builder
+		.size(36, false)
+		.playerActive(player)
+		.hero(casterTile + int3(1, 0, 0), HeroTypeID(0), player)
+		.hero(int3(11, 4, 0), HeroTypeID(1), player);
+	startWithMap(std::move(builder));
+	revealMap(player);
+
+	const auto * caster = findHeroAt(casterTile + int3(1, 0, 0));
+	const auto * sailor = findHeroAt(int3(11, 4, 0));
+	ASSERT_NE(caster, nullptr);
+	ASSERT_NE(sailor, nullptr);
+
+	for(int x = sailorTile.x; x < 36; ++x)
+		for(int y = 0; y < 36; ++y)
+			map()->getTile(int3(x, y, 0)).terrainType = ETerrainId::WATER;
+	ASSERT_EQ(caster->bestLocation(), sailorTile);
+
+	GameHandlerTestServer server(gameState(), player);
+	CGameHandler gameHandler(server, gameState());
+	gameHandler.createBoat(sailorTile, BoatId::CASTLE, player);
+	EXPECT_NE(caster->bestLocation(), sailorTile) << "there is a boat already";
+
+	gameHandler.setMovePoints(sailor->id, 3000);
+	ASSERT_TRUE(gameHandler.moveHero(sailor->id, sailor->convertFromVisitablePos(sailorTile), EMovementMode::STANDARD, false, player, EPathfindingLayer::SAIL));
+	ASSERT_TRUE(sailor->inBoat());
+	EXPECT_NE(caster->bestLocation(), sailorTile) << "there is a hero in a boat";
+	EXPECT_TRUE(caster->bestLocation().isValid());
+}
+
 TEST_F(HeroMovementTest, cursedGroundBlocksHighLevelAdventureSpells)
 {
 	const PlayerColor player(0);
