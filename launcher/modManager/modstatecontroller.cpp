@@ -11,6 +11,7 @@
 #include "modstatecontroller.h"
 
 #include "modstatemodel.h"
+#include "../helper.h"
 
 #include "../../lib/VCMIDirs.h"
 #include "../../lib/CConfigHandler.h"
@@ -30,16 +31,6 @@
 
 namespace
 {
-bool isSafeArchivePath(const std::string & path)
-{
-	// ZIP paths use forward slashes on every platform.
-	if(path.empty() || path.front() == '/' || path.find_first_of("\\:") != std::string::npos)
-		return false;
-
-	return path != ".." && !path.starts_with("../") && !path.ends_with("/..")
-		&& path.find("/../") == std::string::npos;
-}
-
 void findContentArchives(const QDir & currentDir, QVector<QString> & archives)
 {
 	const QFileInfoList entries = currentDir.entryInfoList(QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot);
@@ -82,7 +73,7 @@ bool extractContentArchives(ModStateController * controller, const QString & mod
 			ZipArchive archive(qstringToPath(archivePath));
 			for(const auto & file : archive.listFiles())
 			{
-				if(!isSafeArchivePath(file) || !archive.extract(qstringToPath(contentDirPath), file))
+				if(!Helper::isSafeArchivePath(file) || !archive.extract(qstringToPath(contentDirPath), file))
 				{
 					logGlobal->error("Failed to extract '%s' from '%s'", file, archivePath.toStdString().c_str());
 					return false;
@@ -392,7 +383,7 @@ bool ModStateController::installMod(ZipArchive & archive, const ArchiveMod & mod
 		const auto destDirFsPath = qstringToPath(stagingPath);
 		for(const auto & file : filesToExtract)
 		{
-			if(!isSafeArchivePath(file) || !archive.extract(destDirFsPath, file))
+			if(!Helper::isSafeArchivePath(file) || !archive.extract(destDirFsPath, file))
 				return false;
 			++filesCounter;
 		}

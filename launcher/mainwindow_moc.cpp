@@ -27,7 +27,7 @@
 #include "helper.h"
 #include "languages.h"
 #include "scrollindicatorcontroller.h"
-#include "modManager/modstatecontroller.h"
+#include "modManager/cmodlistview_moc.h"
 #ifndef VCMI_MOBILE
 #include "gamepadHandler.h"
 #endif
@@ -440,50 +440,12 @@ void MainWindow::dropEvent(QDropEvent* event)
 
 	if(mimeData->hasUrls())
 	{
-		const QList<QUrl> urlList = mimeData->urls();
-		for (const auto & url : urlList)
-			manualInstallFile(url.toLocalFile());
+		QStringList files;
+		const auto urls = mimeData->urls();
+		for(const auto & url : urls)
+			files.push_back(url.toLocalFile());
+		getModView()->installFiles(files);
 	}
-}
-
-void MainWindow::manualInstallFile(QString filePath)
-{
-	QString realFilePath = Helper::getRealPath(filePath);
-
-	if(realFilePath.endsWith(".zip", Qt::CaseInsensitive) || realFilePath.endsWith(".exe", Qt::CaseInsensitive))
-		switchToModsTab();
-
-	QString fileName = QFileInfo{realFilePath}.fileName();
-	if(realFilePath.endsWith(".zip", Qt::CaseInsensitive))
-	{
-		if(filePath.startsWith("content://", Qt::CaseInsensitive) || !QFileInfo(filePath).isFile())
-		{
-			// URI sources need a local copy before minizip can open them.
-			const QString archiveName = ModStateController::modIdFromArchivePath(realFilePath, true) + ".zip";
-			getModView()->downloadFile(archiveName, QUrl::fromLocalFile(filePath), tr("mod archive"));
-		}
-		else
-			getModView()->installFiles(QStringList{filePath}, true);
-	}
-	else if(realFilePath.endsWith(".json", Qt::CaseInsensitive))
-	{
-		QDir configDir(pathToQString(VCMIDirs::get().userConfigPath()));
-		QStringList configFile = configDir.entryList({fileName}, QDir::Filter::Files); // case insensitive check
-		if(!configFile.empty())
-		{
-			auto dialogResult = EnhancedMessageBox::warning(this, tr("Replace config file?"), tr("Do you want to replace %1?").arg(configFile[0]), QDialogButtonBox::Yes | QDialogButtonBox::No, QDialogButtonBox::No);
-			if(dialogResult == QDialogButtonBox::Yes)
-			{
-				const auto configFilePath = configDir.filePath(configFile[0]);
-				QFile::remove(configFilePath);
-				Helper::performNativeCopy(filePath, configFilePath);
-
-				Helper::reLoadSettings();
-			}
-		}
-	}
-	else
-		getModView()->installFiles(QStringList{filePath});
 }
 
 ETranslationStatus MainWindow::getTranslationStatus()
