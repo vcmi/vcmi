@@ -104,6 +104,8 @@ class BattleStacksController
 
 	std::shared_ptr<IImage> getStackAmountBox(const CStack * stack);
 
+	/// Applies color filters of spells that already affect units, if battle is resumed from a saved game
+	void restoreColorFilters();
 	void removeExpiredColorFilters();
 
 	void initializeBattleAnimations();

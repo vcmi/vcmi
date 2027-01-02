@@ -22,6 +22,7 @@
 #include "../texts/CGeneralTextHandler.h"
 #include "../texts/TextOperations.h"
 #include "../CPlayerState.h"
+#include "../CStack.h"
 #include "../CStopWatch.h"
 #include "../IGameSettings.h"
 #include "../StartInfo.h"
@@ -34,6 +35,7 @@
 #include "../bonuses/Propagators.h"
 #include "../bonuses/Updaters.h"
 #include "../battle/BattleInfo.h"
+#include "../battle/CObstacleInstance.h"
 #include "../callback/IGameInfoCallback.h"
 #include "../callback/IGameRandomizer.h"
 #include "../campaign/CampaignState.h"
@@ -1799,6 +1801,9 @@ void CGameState::restoreBonusSystemTree()
 	for(auto & heroID : map->getHeroesInPool())
 		map->tryGetFromHeroPool(heroID)->artDeserializationFix(*this, map->tryGetFromHeroPool(heroID));
 
+	for(const auto & battle : currentBattles)
+		battle->restoreBonusSystem();
+
 	if (campaign)
 		campaign->setGamestate(this);
 
@@ -1939,7 +1944,7 @@ void CGameState::setCampaign(std::shared_ptr<const Campaign> campaign)
 
 void CGameState::loadFromMemory(std::vector<std::byte> data, std::shared_ptr<const Campaign> campaign)
 {
-	// battles are not part of serialize(), so leftovers of the discarded state have to go explicitly
+	// battles are attached to bonus system of the discarded state, so they must be destroyed before it
 	currentBattles.clear();
 
 	CMemorySerializer serializer(std::move(data));

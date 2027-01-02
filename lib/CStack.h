@@ -12,6 +12,7 @@
 #include "bonuses/Bonus.h"
 #include "bonuses/CBonusSystemNode.h"
 #include "CCreatureHandler.h" //todo: remove
+#include "json/JsonNode.h"
 #include "battle/BattleHex.h"
 #include "mapObjects/CGHeroInstance.h" // for commander serialization
 
@@ -50,6 +51,10 @@ public:
 	std::string nodeName() const override;
 
 	void localInit(BattleInfo * battleInfo);
+	/// Attaches unit from a loaded game to its battle, without changing state of the unit
+	void restoreBonusSystem(BattleInfo * battleInfo);
+	/// Starts tracking of max health changes. Requires fully restored bonus system
+	void trackMaxHealth();
 	std::string getName() const; //plural or singular
 
 	bool isOnNativeTerrain() const;
@@ -91,9 +96,7 @@ public:
 
 	template <typename Handler> void serialize(Handler & h)
 	{
-		//this assumes that stack objects is newly created
-		//stackState is not serialized here
-		assert(isIndependentNode());
+		assert(h.saving || isIndependentNode());
 		h & static_cast<CBonusSystemNode&>(*this);
 		h & typeID;
 		h & ID;
@@ -102,11 +105,25 @@ public:
 		h & slot;
 		h & side;
 		h & initialPosition;
+
+		if(h.hasFeature(Handler::Version::BATTLE_SAVES))
+		{
+			JsonNode state;
+			if(h.saving)
+				state = save();
+
+			h & state;
+
+			if(!h.saving)
+				load(state);
+		}
 	}
 
 private:
 	const BattleInfo * battle; //do not serialize
-	int32_t previousMaxHealth = 0;
+	int32_t previousMaxHealth = 0; ///< zero while max health changes are not tracked
+
+	void attachToBattle(BattleInfo * battleInfo);
 
 	void invalidateChildrenNodes(int32_t changeCounter) override;
 };

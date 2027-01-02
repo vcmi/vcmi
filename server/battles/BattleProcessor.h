@@ -103,8 +103,8 @@ public:
 	/// Applies results of a battle once player agrees to them
 	void endBattleConfirm(const BattleID & battleID);
 
-	template <typename Handler> void serialize(Handler &h)
-	{
-
-	}
+	/// Enables battle timers and sends UPCOMING_BATTLE to AI players. Must precede PlayerStartsTurn, on which AI starts its turn
+	void onBeforeTurnsResumed();
+	/// Continues battles of a loaded game. Called after turns are resumed, since start of a turn closes all windows of a human player
+	void resumeLoadedBattles();
 };

@@ -91,6 +91,9 @@ class ReplayPackFilter final : public ICPackVisitor
 	void visitBattleTacticsEnded(BattleTacticsEnded & pack) override { markBattle(); }
 	void visitCatapultAttack(CatapultAttack & pack) override { markBattle(); }
 
+	// battle interface was already opened by BattleStart, which is always recorded before this pack
+	void visitBattleResumed(BattleResumed & pack) override { markInteractive(); }
+
 public:
 	EReplayPackKind kind() const
 	{

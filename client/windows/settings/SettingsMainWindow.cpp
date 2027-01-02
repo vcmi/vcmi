@@ -63,7 +63,7 @@ SettingsMainWindow::SettingsMainWindow(BattleInterface * parentBattleUi) : Inter
 	assert(restartButton);
 
 	loadButton->block(GAME->server().isGuest());
-	saveButton->block(GAME->server().isGuest() || parentBattleUi);
+	saveButton->block(GAME->server().isGuest());
 	restartButton->block(GAME->server().isGuest());
 
 	int defaultTabIndex = 0;

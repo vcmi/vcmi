@@ -143,6 +143,10 @@ public:
 	/// called when this activity is being removed and must report its result to currently visited object
 	virtual void notifyObjectAboutRemoval(const IObjectInterface * visitedObject, const CGHeroInstance * visitingHero, const JsonNode & visitState) const;
 
+	/// called after the activity was loaded from a saved game, before turns of players are resumed.
+	/// Sends packs about its start again, since they are not part of a saved game
+	virtual void onLoaded();
+
 	virtual void setReply(std::optional<int32_t> reply);
 	virtual std::string toString() const;
 
@@ -165,6 +169,14 @@ public:
 	void expectAnswerTo(QuestionID reserved);
 
 	virtual ~Activity();
+
+	/// Question and answer are not stored, since dialog activities are never part of a saved game
+	template <typename Handler> void serialize(Handler & h)
+	{
+		h & players;
+		h & finished;
+	}
+
 protected:
 	explicit Activity(CGameHandler * gh, ActivityType type);
 

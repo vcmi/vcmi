@@ -49,8 +49,19 @@ public:
 	void onChildCompleted(const ActivityPtr & child) override;
 
 	HeroMovementActivity(CGameHandler * owner, const TryMoveHero & Tmh, const CGHeroInstance * Hero, bool VisitDestAfterVictory = false);
+	/// For deserialization only
+	explicit HeroMovementActivity(CGameHandler * owner);
+
 	void onAdded() override;
 	void onRemoval() override;
+
+	template <typename Handler> void serialize(Handler & h)
+	{
+		h & static_cast<Activity &>(*this);
+		h & tmh;
+		h & visitDestAfterVictory;
+		h & hero;
+	}
 };
 
 /// Garrison or hero exchange window. An exchange with an ally may also show it to the ally, who

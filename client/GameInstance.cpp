@@ -283,12 +283,6 @@ void GameInstance::pauseAutoSave()
 		return;
 	}
 
-	if(!GAME->interface()->cb->getActiveBattles().empty())
-	{
-		logGlobal->info("... but player is in battle, skipping autosave!");
-		return;
-	}
-
 	const std::string autosavePath = SavegamePath::getPath(
 		*GAME->interface()->cb->getStartInfo(),
 		*GAME->interface()->cb->getMapHeader(),

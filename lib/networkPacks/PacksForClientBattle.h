@@ -43,6 +43,20 @@ struct DLL_LINKAGE BattleStart : public CPackForClient
 	}
 };
 
+/// Continues a battle that was part of a loaded game
+struct DLL_LINKAGE BattleResumed : public CPackForClient
+{
+	BattleID battleID = BattleID::NONE;
+
+	void visitTyped(ICPackVisitor & visitor) override;
+
+	template <typename Handler> void serialize(Handler & h)
+	{
+		h & battleID;
+		assert(battleID != BattleID::NONE);
+	}
+};
+
 struct DLL_LINKAGE BattleNextRound : public CPackForClient
 {
 	BattleID battleID = BattleID::NONE;

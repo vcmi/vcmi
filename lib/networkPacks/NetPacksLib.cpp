@@ -546,6 +546,11 @@ void BattleUpdateGateState::visitTyped(ICPackVisitor & visitor)
 	visitor.visitBattleUpdateGateState(*this);
 }
 
+void BattleResumed::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitBattleResumed(*this);
+}
+
 void BattleTacticsEnded::visitTyped(ICPackVisitor & visitor)
 {
 	visitor.visitBattleTacticsEnded(*this);

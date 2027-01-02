@@ -13,6 +13,8 @@
 #include "constants/EntityIdentifiers.h"
 #include "activities/Activity.h"
 
+class BinaryDeserializer;
+class BinarySerializer;
 class CGameHandler;
 class Activity;
 class MapObjectVisitActivity;
@@ -107,6 +109,11 @@ private:
 	/// Settles unless called from within another mutation, which settles once it is done
 	void settleIfOutermost();
 
+	/// Writes activity stacks of all players that are in a battle. Activities of other players are not saved.
+	/// Throws if a battle can not be resumed from its current state, e.g. if it was started by a map script
+	void save(BinarySerializer & h) const;
+	void load(BinaryDeserializer & h);
+
 public:
 	void addActivity(ActivityPtr activity);
 	/// Adds a single-player activity once nothing else is on that player's stack
@@ -137,6 +144,17 @@ public:
 	MapObjectVisitActivity * findVisit(ObjectInstanceID object) const;
 	void registerVisit(MapObjectVisitActivity * visit);
 	void unregisterVisit(MapObjectVisitActivity * visit);
+
+	/// Calls onLoaded() of all activities that were loaded from a saved game
+	void notifyLoaded() const;
+
+	template <typename Handler> void serialize(Handler & h)
+	{
+		if constexpr(Handler::saving)
+			save(h);
+		else
+			load(h);
+	}
 
 	/// On how many players' stacks this activity sits.
 	int countActivity(const Activity * activity) const;

@@ -281,13 +281,15 @@ public:
 	{
 		h & questionCounter;
 		h & *randomizer;
-		h & *battles;
 		h & *heroPool;
 		h & *playerMessages;
 		h & *turnOrder;
 		h & *turnTimerHandler;
 
 		h & *statistics;
+
+		if(h.hasFeature(Handler::Version::BATTLE_SAVES))
+			h & *activities;
 	}
 
 	/// applies replay recording options of this game to the log kept inside the gamestate

@@ -1397,18 +1397,6 @@ void GameStatePackVisitor::visitBattleStart(BattleStart & pack)
 	pack.info->battleID = gs.nextBattleID;
 	pack.info->localInit();
 
-	if (pack.info->getDefendedTown() && pack.info->getSide(BattleSide::DEFENDER).heroID.hasValue())
-	{
-		CGTownInstance * town = gs.getTown(pack.info->townID);
-		CGHeroInstance * hero = gs.getHero(pack.info->getSideHero(BattleSide::DEFENDER)->id);
-
-		if (hero)
-		{
-			hero->detachFrom(town->townAndVis);
-			hero->attachTo(*town);
-		}
-	}
-
 	for(auto i : {BattleSide::ATTACKER, BattleSide::DEFENDER})
 	{
 		if (pack.info->getSide(i).heroID.hasValue())
@@ -1571,24 +1559,14 @@ void GameStatePackVisitor::restorePreBattleState(BattleID battleID)
 		return battle->battleID == battleID;
 	});
 
-	const auto & currentBattle = **battleIter;
+	auto & currentBattle = **battleIter;
 
 	for(auto side : {BattleSide::ATTACKER, BattleSide::DEFENDER})
 		if(currentBattle.getSide(side).heroID.hasValue())
 			if(CGHeroInstance * hero = gs.getHero(currentBattle.getSide(side).heroID))
 				hero->updateSpecialTerrain(gs);
 
-	if (currentBattle.getDefendedTown() && currentBattle.getSideHero(BattleSide::DEFENDER))
-	{
-		CGTownInstance * town = gs.getTown(currentBattle.townID);
-		CGHeroInstance * hero = gs.getHero(currentBattle.getSideHero(BattleSide::DEFENDER)->id);
-
-		if (hero)
-		{
-			hero->detachFrom(*town);
-			hero->attachTo(town->townAndVis);
-		}
-	}
+	currentBattle.detachDefenderFromTown();
 }
 
 void GameStatePackVisitor::visitBattleCancelled(BattleCancelled & pack)

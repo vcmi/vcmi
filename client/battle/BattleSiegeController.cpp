@@ -205,6 +205,11 @@ BattleSiegeController::BattleSiegeController(BattleInterface & owner, const CGTo
 		wallPieceImages[g] = ENGINE->renderHandler().loadImage(getWallPieceImageName(EWallVisual::EWallVisual(g), fullState), EImageBlitMode::COLORKEY);
 	}
 
+	// walls may be already damaged if battle is resumed from a saved game
+	for(int part = 0; part < static_cast<int>(EWallPart::GATE); ++part)
+		updateWallPiece(static_cast<EWallPart>(part));
+	applyGateState(owner.getBattle()->battleGetGateState());
+
 	// optional: not every town ships the drawbridge front overlay
 	auto gateFrontPath = ImagePath::builtinTODO(getSiegePrefix() + "DRWC.BMP");
 	if (town->fortificationsLevel().wallsHealth > 0 && CResourceHandler::get()->existsResource(gateFrontPath))
@@ -414,25 +419,26 @@ std::string BattleSiegeController::getTowersInfoText() const
 	return result;
 }
 
+void BattleSiegeController::updateWallPiece(EWallPart part)
+{
+	int wallId = static_cast<int>(part) + EWallVisual::DESTRUCTIBLE_FIRST;
+	auto wallState = owner.getBattle()->battleGetWallState(part);
+	if (wallState == EWallState::NONE)
+		return; // tower that is not built
+	// the gate's open/close transitions are driven by BattleUpdateGateState; sync only its destroyed sprite
+	// here so a broken gate updates on the breaking shot instead of after the whole catapult sequence
+	if (wallId == EWallVisual::GATE && wallState != EWallState::DESTROYED)
+		return;
+	wallPieceImages[wallId] = ENGINE->renderHandler().loadImage(getWallPieceImageName(EWallVisual::EWallVisual(wallId), wallState), EImageBlitMode::COLORKEY);
+}
+
 void BattleSiegeController::stackIsCatapulting(const CatapultAttack & ca)
 {
-	// swaps a wall piece to its current (damaged) sprite
-	auto updateWallPiece = [this](EWallPart attackedPart)
-	{
-		int wallId = static_cast<int>(attackedPart) + EWallVisual::DESTRUCTIBLE_FIRST;
-		auto wallState = EWallState(owner.getBattle()->battleGetWallState(attackedPart));
-		// the gate's open/close transitions are driven by BattleUpdateGateState; sync only its destroyed sprite
-		// here so a broken gate updates on the breaking shot instead of after the whole catapult sequence
-		if (wallId == EWallVisual::GATE && wallState != EWallState::DESTROYED)
-			return;
-		wallPieceImages[wallId] = ENGINE->renderHandler().loadImage(getWallPieceImageName(EWallVisual::EWallVisual(wallId), wallState), EImageBlitMode::COLORKEY);
-	};
-
 	if (ca.attacker != -1)
 	{
 		const CStack *stack = owner.getBattle()->battleGetStackByID(ca.attacker);
 		auto catapult = new CatapultAnimation(owner, stack, ca.destinationTile, nullptr, ca.damageDealt);
-		catapult->onExplosion = [this, updateWallPiece, ca]()
+		catapult->onExplosion = [this, ca]()
 		{
 			updateWallPiece(ca.attackedPart);
 			if (ca.killedTowerShooter != -1)
@@ -453,7 +459,7 @@ void BattleSiegeController::stackIsCatapulting(const CatapultAttack & ca)
 		// deferred into the caster's HIT stage does not wait for animations on the main thread
 		auto attackedPart = ca.attackedPart;
 		auto effect = new EffectAnimation(owner, AnimationPath::builtin("SGEXPL.DEF"), positions);
-		effect->onMidpoint = [updateWallPiece, attackedPart](){ updateWallPiece(attackedPart); };
+		effect->onMidpoint = [this, attackedPart](){ updateWallPiece(attackedPart); };
 		owner.stacksController->addNewAnim(effect);
 		owner.fieldController->startShakeAnimation();
 	}

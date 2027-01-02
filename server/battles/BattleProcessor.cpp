@@ -21,6 +21,7 @@
 
 #include "../../lib/CStack.h"
 #include "../../lib/CPlayerState.h"
+#include "../../lib/StartInfo.h"
 #include "../../lib/TerrainHandler.h"
 #include "../../lib/battle/CBattleInfoCallback.h"
 #include "../../lib/battle/CObstacleInstance.h"
@@ -96,9 +97,6 @@ void BattleProcessor::restartBattle(const BattleID & battleID, const CArmedInsta
 	}
 
 	lastBattleActivity.result = std::nullopt;
-
-	assert(lastBattleActivity.belligerents[BattleSide::ATTACKER] == battle->getSideArmy(BattleSide::ATTACKER));
-	assert(lastBattleActivity.belligerents[BattleSide::DEFENDER] == battle->getSideArmy(BattleSide::DEFENDER));
 
 	resultProcessor->battleCancelled(battleID);
 
@@ -361,6 +359,47 @@ bool BattleProcessor::makePlayerBattleAction(const BattleID & battleID, PlayerCo
 	else
 		flowProcessor->onActionMade(*battle, ba, result);
 	return result;
+}
+
+void BattleProcessor::onBeforeTurnsResumed()
+{
+	const bool battleTimerEnabled = gameHandler->gameInfo().getStartInfo()->turnTimerInfo.isBattleEnabled();
+
+	for(const auto & battle : gameHandler->gameState().currentBattles)
+	{
+		for(const auto side : {BattleSide::ATTACKER, BattleSide::DEFENDER})
+		{
+			const auto * player = gameHandler->gameInfo().tryGetPlayerState(battle->getSidePlayer(side));
+			if(!player)
+				continue;
+
+			// TimerPauseActivity disables the timer while the save window is open, and is not restored on load
+			if(battleTimerEnabled)
+				gameHandler->turnTimerHandler->setTimerEnabled(player->color, true);
+
+			if(!player->isHuman())
+				engageIntoBattle(player->color);
+		}
+	}
+}
+
+void BattleProcessor::resumeLoadedBattles()
+{
+	for(const auto & battle : gameHandler->gameState().currentBattles)
+	{
+		for(const auto side : {BattleSide::ATTACKER, BattleSide::DEFENDER})
+		{
+			const auto * player = gameHandler->gameInfo().tryGetPlayerState(battle->getSidePlayer(side));
+			if(player && player->isHuman())
+				engageIntoBattle(player->color);
+		}
+
+		BattleResumed resumed;
+		resumed.battleID = battle->getBattleID();
+		gameHandler->sendAndApply(resumed);
+
+		flowProcessor->onBattleResumed(*battle);
+	}
 }
 
 void BattleProcessor::cheatBattleVictory(PlayerColor player)

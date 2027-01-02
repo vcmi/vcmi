@@ -381,6 +381,11 @@ HeroMovementActivity::HeroMovementActivity(CGameHandler * owner, const TryMoveHe
 	addPlayer(Hero->tempOwner);
 }
 
+HeroMovementActivity::HeroMovementActivity(CGameHandler * owner):
+	Activity(owner, TYPE), visitDestAfterVictory(false)
+{
+}
+
 void HeroMovementActivity::onChildCompleted(const ActivityPtr & child)
 {
 	const auto * movingHero = gh->gameInfo().getHero(hero);

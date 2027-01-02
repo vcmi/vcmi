@@ -10,7 +10,6 @@
 #include "StdInc.h"
 #include "BattleInfo.h"
 
-#include "BattleLayout.h"
 #include "CObstacleInstance.h"
 #include "bonuses/Limiters.h"
 #include "bonuses/Updaters.h"
@@ -79,7 +78,7 @@ void BattleInfo::checkInitialPositions() const
 	}
 }
 
-void BattleInfo::localInit()
+void BattleInfo::attachArmies()
 {
 	for(BattleSide i : { BattleSide::ATTACKER, BattleSide::DEFENDER})
 	{
@@ -87,11 +86,55 @@ void BattleInfo::localInit()
 		armyObj->battle = this;
 		armyObj->attachTo(*this);
 	}
+}
+
+void BattleInfo::localInit()
+{
+	attachArmies();
 
 	for(auto & s : stacks)
 		s->localInit(this);
 
 	exportBonuses();
+	attachDefenderToTown();
+}
+
+void BattleInfo::restoreBonusSystem()
+{
+	attachArmies();
+
+	for(auto & s : stacks)
+		s->restoreBonusSystem(this);
+
+	attachDefenderToTown();
+
+	// attaching any of the nodes above may change max health of a unit
+	for(auto & s : stacks)
+		s->trackMaxHealth();
+}
+
+void BattleInfo::attachDefenderToTown()
+{
+	auto * town = const_cast<CGTownInstance *>(getDefendedTown());
+	auto * hero = battleGetFightingHero(BattleSide::DEFENDER);
+
+	if(!town || !hero)
+		return;
+
+	hero->detachFrom(town->townAndVis);
+	hero->attachTo(*town);
+}
+
+void BattleInfo::detachDefenderFromTown()
+{
+	auto * town = const_cast<CGTownInstance *>(getDefendedTown());
+	auto * hero = battleGetFightingHero(BattleSide::DEFENDER);
+
+	if(!town || !hero)
+		return;
+
+	hero->detachFrom(*town);
+	hero->attachTo(town->townAndVis);
 }
 
 
@@ -497,14 +540,13 @@ CStack * BattleInfo::getStack(int stackID, bool onlyAlive)
 BattleInfo::BattleInfo(IGameInfoCallback *cb, const BattleLayout & layout):
 	BattleInfo(cb)
 {
-	*this->layout = layout;
+	this->layout = layout;
 }
 
 BattleInfo::BattleInfo(IGameInfoCallback *cb)
 	:CBonusSystemNode(BonusNodeType::BATTLE_WIDE),
 	GameCallbackHolder(cb),
 	sides({SideInBattle(cb), SideInBattle(cb)}),
-	layout(std::make_unique<BattleLayout>()),
 	round(-1),
 	activeStack(-1),
 	tile(-1,-1,-1),
@@ -516,7 +558,7 @@ BattleInfo::BattleInfo(IGameInfoCallback *cb)
 
 BattleLayout BattleInfo::getLayout() const
 {
-	return *layout;
+	return layout;
 }
 
 BattleID BattleInfo::getBattleID() const
@@ -714,7 +756,7 @@ void BattleInfo::nextTurn(uint32_t unitId, BattleUnitTurnReason reason)
 
 	CStack * st = getStack(activeStack);
 
-	if (reason != BattleUnitTurnReason::UNIT_SPELLCAST)
+	if (reason != BattleUnitTurnReason::UNIT_SPELLCAST && reason != BattleUnitTurnReason::GAME_LOADED)
 	{
 		//remove bonuses that last until when stack gets new turn
 		st->removeBonusesRecursive(Bonus::UntilGetsTurn);

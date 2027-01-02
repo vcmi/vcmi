@@ -251,10 +251,13 @@ public:
 		h & currentRumor;
 		h & campaign;
 
+		if(h.hasFeature(Handler::Version::BATTLE_SAVES))
+			h & currentBattles;
+
 		if(h.hasFeature(Handler::Version::GAME_REPLAY_RECORDING))
 		{
-			// battles never survive a day boundary, but the counter must - a recorded
-			// BattleStart carries the ID the server had handed out when it was recorded
+			// snapshots are never made during a battle, but recorded BattleStart packs
+			// require matching nextBattleID
 			h & nextBattleID;
 			h & replayLog;
 		}

@@ -12,9 +12,31 @@
 
 #include "../CGameHandler.h"
 #include "Activity.h"
+#include "BattleActivities.h"
+#include "MapActivities.h"
 #include "VisitActivities.h"
 
+#include "../../lib/battle/BattleInfo.h"
 #include "../../lib/callback/IGameInfoCallback.h"
+#include "../../lib/gameState/CGameState.h"
+#include "../../lib/serializer/BinaryDeserializer.h"
+#include "../../lib/serializer/BinarySerializer.h"
+
+/// Calls action with class of the activity as template argument. Returns false if activities of this type can not be saved
+template<typename Action>
+static bool visitSaveableActivity(ActivityType type, Action && action)
+{
+	switch(type)
+	{
+		case ActivityType::HeroMovement:      action.template operator()<HeroMovementActivity>(); return true;
+		case ActivityType::MapObjectVisit:    action.template operator()<MapObjectVisitActivity>(); return true;
+		case ActivityType::TownBuildingVisit: action.template operator()<TownBuildingVisitActivity>(); return true;
+		case ActivityType::TownVisit:         action.template operator()<TownVisitActivity>(); return true;
+		case ActivityType::TurnStart:         action.template operator()<TurnStartRoutine>(); return true;
+		case ActivityType::Battle:            action.template operator()<BattleActivity>(); return true;
+		default:                              return false;
+	}
+}
 
 ActivityProcessor::ActivityProcessor(CGameHandler & gameHandler)
 	: gameHandler(gameHandler)
@@ -391,6 +413,87 @@ ReplyOutcome ActivityProcessor::submitReply(QuestionID questionID, PlayerColor p
 	// each of their stacks
 	settleIfOutermost();
 	return ReplyOutcome::Accepted;
+}
+
+void ActivityProcessor::save(BinarySerializer & h) const
+{
+	std::vector<const Activity *> saved;
+	ActivitiesPerPlayer stacks;
+
+	for(const auto & battle : gameHandler.gameState().currentBattles)
+		for(const auto side : {BattleSide::ATTACKER, BattleSide::DEFENDER})
+			if(const auto player = battle->getSidePlayer(side); player.isValidPlayer())
+				stacks.at(player.getNum()) = activities.at(player.getNum());
+
+	for(auto & stack : stacks)
+	{
+		// player may pause the game at any point. Pause is not resumed on load
+		vstd::erase_if(stack, [](const ActivityPtr & activity){ return activity->getType() == ActivityType::TimerPause; });
+
+		h & static_cast<uint32_t>(stack.size());
+		for(const auto & activity : stack)
+		{
+			// activity of several players is written once and referenced by index afterwards
+			const auto index = static_cast<uint32_t>(std::ranges::find(saved, activity.get()) - saved.begin());
+			h & index;
+			if(index != saved.size())
+				continue;
+
+			h & activity->getType();
+			const bool saveable = visitSaveableActivity(activity->getType(), [&]<typename T>()
+			{
+				h & static_cast<T &>(*activity);
+			});
+
+			if(!saveable)
+				throw std::runtime_error("Game can not be saved during " + activity->toString());
+
+			saved.push_back(activity.get());
+		}
+	}
+}
+
+void ActivityProcessor::load(BinaryDeserializer & h)
+{
+	std::vector<ActivityPtr> loaded;
+
+	for(auto & stack : activities)
+	{
+		uint32_t size = 0;
+		h & size;
+
+		for(uint32_t i = 0; i < size; ++i)
+		{
+			uint32_t index = 0;
+			h & index;
+
+			if(index == loaded.size())
+			{
+				ActivityType type = ActivityType::Unknown;
+				h & type;
+
+				const bool saveable = visitSaveableActivity(type, [&]<typename T>()
+				{
+					auto activity = std::make_shared<T>(&gameHandler);
+					h & *activity;
+					loaded.push_back(activity);
+				});
+
+				if(!saveable)
+					throw std::runtime_error("Saved game contains activity of unknown type " + std::to_string(static_cast<int>(type)));
+			}
+
+			stack.push_back(loaded.at(index));
+		}
+	}
+}
+
+void ActivityProcessor::notifyLoaded() const
+{
+	for(size_t idx = 0; idx < activities.size(); ++idx)
+		for(const auto & activity : activities.at(idx))
+			if(activity->players.front() == PlayerColor(static_cast<int32_t>(idx))) // once per activity of several players
+				activity->onLoaded();
 }
 
 std::string ActivityProcessor::describeStacks() const

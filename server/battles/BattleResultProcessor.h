@@ -49,15 +49,6 @@ struct FinishingBattleHelper
 	PlayerColor victor;
 	PlayerColor loser;
 	BattleSide winnerSide;
-
-	template <typename Handler> void serialize(Handler &h)
-	{
-		h & winnerId;
-		h & loserId;
-		h & victor;
-		h & loser;
-		h & winnerSide;
-	}
 };
 
 class BattleResultProcessor : boost::noncopyable
