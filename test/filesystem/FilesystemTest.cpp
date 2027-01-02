@@ -11,6 +11,7 @@
 #include "StdInc.h"
 
 #include "../../lib/filesystem/CFilesystemLoader.h"
+#include "../../lib/filesystem/CMemoryStream.h"
 #include "../../lib/filesystem/ResourcePath.h"
 
 namespace test
@@ -75,6 +76,20 @@ TEST_F(FilesystemTest, FindsFileWithRepeatedExtensionByItsName)
 
 	const ResourcePath storedName(ResourcePath("Test/example.h3m.h3m").getOriginalName(), EResType::MAP);
 	EXPECT_TRUE(loader.existsResource(storedName));
+}
+
+TEST(MemoryStreamTest, SeekReturnsAbsolutePosition)
+{
+	const ui8 data[128] = {};
+	CMemoryStream stream(data, sizeof(data));
+
+	ASSERT_EQ(41, stream.seek(41));
+	EXPECT_EQ(93, stream.seek(93));
+	EXPECT_EQ(93, stream.tell());
+	EXPECT_EQ(41, stream.seek(41));
+	EXPECT_EQ(41, stream.seek(41));
+	EXPECT_EQ(128, stream.seek(160));
+	EXPECT_EQ(128, stream.tell());
 }
 
 TEST(ResourcePathTest, KeepsExtensionOfDifferentType)
