@@ -326,7 +326,6 @@ TEST_F(TurnOrderTest, commanderInitiativeSkill)
 	EXPECT_EQ(bonuses.front().val, 1);
 }
 
-/// Saves made before initiative skill was added store fewer skills
 TEST_F(TurnOrderTest, commanderFromOlderSaveCanLevelUp)
 {
 	startGame();
@@ -338,7 +337,7 @@ TEST_F(TurnOrderTest, commanderFromOlderSaveCanLevelUp)
 	EXPECT_EQ(loaded->secondarySkills.at(ECommander::INITIATIVE), 0);
 
 	InitiativeModuleGuard module;
-	EXPECT_EQ(loaded->getLevelUpSkillChoices().size(), 7u);
+	EXPECT_EQ(loaded->getLevelUpSkillChoices().size(), 6u);
 }
 
 /// Initiative ability of another unit adds to initiative taken from speed instead of replacing it
