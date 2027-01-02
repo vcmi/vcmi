@@ -76,7 +76,8 @@
 #endif
 #endif
 
-#if __MINGW32__
+// SDL3 requires the main macro to redirect main to SDL_main.
+#if defined(__MINGW32__) && !defined(VCMI_SDL3)
 #undef main
 #endif
 
