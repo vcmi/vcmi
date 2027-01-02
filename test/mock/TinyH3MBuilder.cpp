@@ -1328,6 +1328,7 @@ void TinyH3MBuilder::writeObjects(TinyH3MWriter & w) const
 			case Obj::MONOLITH_ONE_WAY_ENTRANCE:
 			case Obj::MONOLITH_ONE_WAY_EXIT:
 			case Obj::WHIRLPOOL:
+			case Obj::LEARNING_STONE:
 			case Obj::PYRAMID:
 				// readGeneric — no body bytes. Object-specific data lives in the template.
 				break;
