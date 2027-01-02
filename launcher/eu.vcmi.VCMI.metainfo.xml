@@ -56,6 +56,7 @@
 	</screenshots>
 	<launchable type="desktop-id">vcmilauncher.desktop</launchable>
 	<releases>
+		<release version="1.8.2" date="2027-01-15" type="stable"/>
 		<release version="1.8.1" date="2026-12-31" type="stable"/>
 		<release version="1.8.0" date="2026-12-24" type="stable"/>
 		<release version="1.7.5" date="2026-08-14" type="stable"/>
