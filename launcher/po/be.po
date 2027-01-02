@@ -7,8 +7,9 @@ msgstr ""
 "Project-Id-Version: VCMI 1.0\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-03-14 20:10+0200\n"
-"PO-Revision-Date: 2026-08-17 20:44+0000\n"
-"Last-Translator: Anonymous <noreply@weblate.org>\n"
+"PO-Revision-Date: 2026-12-31 14:10+0000\n"
+"Last-Translator: Andrey <andrey.p.panasyuk@users.noreply.hosted.weblate.org>"
+"\n"
 "Language-Team: Belarusian <https://hosted.weblate.org/projects/vcmi/linux/"
 "be/>\n"
 "Language: be\n"
@@ -17,19 +18,19 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
-"X-Generator: Weblate 2026.9.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #: eu.vcmi.VCMI.metainfo.xml:4 vcmilauncher.desktop:4
 msgid "VCMI"
-msgstr ""
+msgstr "VCMI"
 
 #: eu.vcmi.VCMI.metainfo.xml:5
 msgid "Open-source game engine for Heroes of Might and Magic III"
-msgstr ""
+msgstr "Адкрыты гульнявы рухавік для Heroes of Might and Magic III"
 
 #: eu.vcmi.VCMI.metainfo.xml:7
 msgid "VCMI Team"
-msgstr ""
+msgstr "Каманда VCMI"
 
 #: eu.vcmi.VCMI.metainfo.xml:12
 msgid ""
@@ -37,65 +38,73 @@ msgid ""
 "possibilities. Years of intensive work resulted in an impressive amount of "
 "features. Among the current features are:"
 msgstr ""
+"VCMI — адкрыты рухавік для Heroes of Might and Magic III з новымі "
+"магчымасцямі. Гады інтэнсіўнай працы далі ўражлівы набор функцый. Сярод іх:"
 
 #: eu.vcmi.VCMI.metainfo.xml:14
 msgid "Complete gameplay mechanics"
-msgstr ""
+msgstr "Поўная гульнявая механіка"
 
 #: eu.vcmi.VCMI.metainfo.xml:15
 msgid "Almost all objects, abilities, spells and other content"
-msgstr ""
+msgstr "Амаль усе аб’екты, здольнасці, заклёны і іншы змест"
 
 #: eu.vcmi.VCMI.metainfo.xml:16
 msgid "Basic battle AI and adventure AI"
-msgstr ""
+msgstr "Базавы ШІ бітваў і карты прыгод"
 
 #: eu.vcmi.VCMI.metainfo.xml:17
 msgid "Many GUI improvements: high resolutions, stack queue, creature window"
-msgstr ""
+msgstr "Паляпшэнні інтэрфейсу: высокія разрозненні, чарга ходу, акно істоты"
 
 #: eu.vcmi.VCMI.metainfo.xml:18
 msgid ""
 "Advanced and easy mod support - add new towns, creatures, heroes, artifacts "
 "and spells without limits or conflicts"
 msgstr ""
+"Зручная падтрымка модаў — дадавайце гарады, істот, герояў, артэфакты і "
+"заклёны без абмежаванняў і канфліктаў"
 
 #: eu.vcmi.VCMI.metainfo.xml:19
 msgid ""
 "Launcher for easy configuration - download mods from our server and install "
 "them immediately!"
 msgstr ""
+"Лаўнчар для зручнай наладкі — спампоўвайце і адразу ўсталёўвайце моды з "
+"нашага сервера!"
 
 #: eu.vcmi.VCMI.metainfo.xml:20
 msgid "Random map generator that supports objects added by mods"
-msgstr ""
+msgstr "Генератар выпадковых карт з падтрымкай аб’ектаў з модаў"
 
 #: eu.vcmi.VCMI.metainfo.xml:22
 msgid ""
 "Note: In order to play the game using VCMI you need to own data files for "
 "Heroes of Might and Magic III: The Shadow of Death."
 msgstr ""
+"Заўвага: для гульні праз VCMI патрэбныя арыгінальныя файлы Heroes of Might "
+"and Magic III: The Shadow of Death."
 
 #: eu.vcmi.VCMI.metainfo.xml:23
 msgid "If you want help, please check our forum, bug tracker or GitHub page."
-msgstr ""
+msgstr "Па дапамогу звяртайцеся на наш форум, баг-трэкер ці GitHub."
 
 #: eu.vcmi.VCMI.metainfo.xml:127
 msgid "heroes3"
-msgstr ""
+msgstr "heroes3"
 
 #: eu.vcmi.VCMI.metainfo.xml:128
 msgid "homm3"
-msgstr ""
+msgstr "homm3"
 
 #: vcmilauncher.desktop:5
 msgid "Strategy Game"
-msgstr ""
+msgstr "Стратэгічная гульня"
 
 #: vcmilauncher.desktop:6
 msgid "Open-source recreation of Heroes of Might & Magic III"
-msgstr ""
+msgstr "Адкрытая рэалізацыя Heroes of Might & Magic III"
 
 #: vcmilauncher.desktop:11
 msgid "heroes of might and magic;heroes;homm;homm3;strategy;"
-msgstr ""
+msgstr "heroes of might and magic;heroes;homm;homm3;strategy;героі;стратэгія;"

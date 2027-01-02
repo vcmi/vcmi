@@ -1,3 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    </resources>
+    <string name="server_name">Сервер VCMI</string>
+    <string name="notification_channel_running">Працуе ў фоне</string>
+    <string name="notification_channel_game">Падзеі гульні</string>
+    <string name="notification_running_title">VCMI працуе</string>
+    <string name="notification_running_text">Гульня застаецца актыўнай у фоне</string>
+    <string name="notification_game_title">VCMI</string>
+    <string name="notification_quit">Выйсці</string>
+    <string name="quit_title">Выйсці з VCMI</string>
+    <string name="notification_permission_title">Апавяшчэнні адключаны</string>
+    <string name="notification_permission_denied">VCMI патрэбны дазвол на апавяшчэнні, каб паведамляць пра пачатак ходу або паведамленні чата, калі гульня ў фоне. Без яго гульня будзе працаваць, але без апавяшчэнняў.</string>
+    <string name="notification_permission_settings">Налады</string>
+    <string name="quit_message">Сапраўды завяршыць бягучую гульню? Незахаваны прагрэс будзе страчаны.</string>
+    <string name="data_folder_name">Даныя VCMI</string>
+    <string name="shortcut_play">Гуляць у VCMI</string>
+    <string name="shortcut_editor">Адкрыць рэдактар VCMI</string>
+</resources>
