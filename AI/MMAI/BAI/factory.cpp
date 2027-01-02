@@ -38,6 +38,7 @@ namespace
 		 */
 		auto opts = Ort::SessionOptions();
 		opts.DisableMemPattern();
+		opts.DisableCpuMemArena();
 		opts.SetGraphOptimizationLevel(GraphOptimizationLevel::ORT_DISABLE_ALL);
 		opts.SetExecutionMode(ORT_SEQUENTIAL); // ORT_SEQUENTIAL = no inter-op parallelism
 		opts.SetInterOpNumThreads(1); // Inter-op threads matter in ORT_PARALLEL
