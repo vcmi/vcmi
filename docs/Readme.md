@@ -4,6 +4,7 @@
 [![Github Downloads](https://img.shields.io/github/downloads/vcmi/vcmi/1.8.0/total)](https://github.com/vcmi/vcmi/releases/tag/1.8.0)
 [![Github Downloads](https://img.shields.io/github/downloads/vcmi/vcmi/1.8.1/total)](https://github.com/vcmi/vcmi/releases/tag/1.8.1)
 [![Github Downloads](https://img.shields.io/github/downloads/vcmi/vcmi/total)](https://github.com/vcmi/vcmi/releases)
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/vcmi/vcmi)
 
 VCMI is an open-source recreation of Heroes of Might & Magic III engine, giving it new and extended possibilities.
 
@@ -96,6 +97,13 @@ Engine documentation: (NOTE: may be outdated)
 - [Logging API](developers/Logging_API.md)
 - [Lua Scripting System](developers/Lua_Scripting_System.md)
 - [Serialization](developers/Serialization.md)
+
+AI-assisted code exploration (third-party tools, not maintained by VCMI):
+
+- [DeepWiki](https://deepwiki.com/vcmi/vcmi)
+- [Google Code Wiki](https://codewiki.google/)
+- [GitDiagram](https://gitdiagram.com/)
+- [Zread](https://zread.ai/)
 
 ## Documentation and guidelines for maintainers
 
