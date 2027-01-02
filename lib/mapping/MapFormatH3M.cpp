@@ -361,12 +361,14 @@ void CMapLoaderH3M::readVictoryLossConditions()
 
 		bool allowNormalVictory = reader->readBool();
 		bool appliesToAI = reader->readBool();
+		const bool singlePlayer = std::ranges::count_if(mapHeader->players, &PlayerInfo::canAnyonePlay) == 1;
 
 		switch(vicCondition)
 		{
 			case EVictoryConditionType::ARTIFACT:
 			{
-				checkFixedFlag(allowNormalVictory, true, "allowNormalVictory");
+				if(!singlePlayer)
+					checkFixedFlag(allowNormalVictory, true, "allowNormalVictory");
 				EventCondition cond(EventCondition::HAVE_ARTIFACT);
 				cond.objectType = reader->readArtifact();
 
@@ -423,7 +425,8 @@ void CMapLoaderH3M::readVictoryLossConditions()
 			}
 			case EVictoryConditionType::BUILDGRAIL:
 			{
-				checkFixedFlag(allowNormalVictory, true, "allowNormalVictory");
+				if(!singlePlayer)
+					checkFixedFlag(allowNormalVictory, true, "allowNormalVictory");
 				checkFixedFlag(appliesToAI, true, "appliesToAI");
 				EventCondition cond(EventCondition::HAVE_BUILDING);
 				cond.objectType = BuildingID(BuildingID::GRAIL);
@@ -509,7 +512,8 @@ void CMapLoaderH3M::readVictoryLossConditions()
 			}
 			case EVictoryConditionType::TRANSPORTITEM:
 			{
-				checkFixedFlag(allowNormalVictory, true, "allowNormalVictory");
+				if(!singlePlayer)
+					checkFixedFlag(allowNormalVictory, true, "allowNormalVictory");
 				EventCondition cond(EventCondition::TRANSPORT);
 				cond.objectType = reader->readArtifact8();
 				cond.position = reader->readInt3();
@@ -553,21 +557,10 @@ void CMapLoaderH3M::readVictoryLossConditions()
 				assert(0);
 		}
 
-		if(allowNormalVictory)
+		if(allowNormalVictory && singlePlayer)
 		{
-			size_t playersOnMap = std::ranges::count_if(
-				mapHeader->players,
-				[](const PlayerInfo & info)
-				{
-					return info.canAnyonePlay();
-				}
-			);
-
-			if(playersOnMap == 1)
-			{
-				logGlobal->warn("Map '%s': Only one player exists, but normal victory allowed!", mapName);
-				allowNormalVictory = false; // makes sense? Not much. Works as H3? Yes!
-			}
+			logGlobal->warn("Map '%s': Only one player exists, but normal victory allowed!", mapName);
+			allowNormalVictory = false; // makes sense? Not much. Works as H3? Yes!
 		}
 
 		// if condition is human-only turn it into following construction: AllOf(human, condition)
