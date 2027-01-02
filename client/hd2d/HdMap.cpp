@@ -149,7 +149,121 @@ public:
 		}
 		return it->second ? it->second | (mirror & 3) << 14 : 0;
 	}
+
+	/// Draws a part of a river mouth on the image of a tile: pixels of the mouth, 0: transparent
+	uint16_t cover(uint16_t image, const std::array<uint32_t, 1024> & pixels)
+	{
+		if(map.n >= 0x3ffe)
+			return image;
+		std::array<uint32_t, 1024> out = pixels;
+		for(int i = 0; i < 1024; i++)
+			if(!out[i] && image)
+			{
+				const int x = image & 0x4000 ? 31 - i % 32 : i % 32;
+				const int y = image & 0x8000 ? 31 - i / 32 : i / 32;
+				out[i] = map.px[static_cast<size_t>((image & 0x3fff) - 1) * 1024 + y * 32 + x];
+			}
+		map.px.insert(map.px.end(), out.begin(), out.end());
+		return static_cast<uint16_t>(++map.n);
+	}
 };
+
+/// The mouth of a river is an object on the map. To have the water of the river it is drawn as part of the ground
+struct Mouth
+{
+	Point size; ///< In tiles
+	std::vector<uint32_t> px; ///< Like MapData::px. Empty: unknown, drawn like other objects
+};
+
+static int mouthLiquid(const std::string & name)
+{
+	static const std::map<std::string, int> liquids = {
+		{"waterRiver", hd::LIQ_WATER},
+		{"iceRiver",   hd::LIQ_WATER},
+		{"mudRiver",   hd::LIQ_MUD  },
+		{"lavaRiver",  hd::LIQ_LAVA }
+	};
+	for(const auto & river : LIBRARY->riverTypeHandler->getObjects())
+		if(!river->deltaName.empty() && boost::algorithm::istarts_with(name, river->deltaName))
+		{
+			const std::string key = river->getJsonKey();
+			const auto it = liquids.find(key.substr(key.find(':') + 1));
+			if(it != liquids.end())
+				return it->second;
+		}
+	return hd::LIQ_NONE;
+}
+
+static const Mouth & mouthOf(const AnimationPath & path)
+{
+	static std::map<AnimationPath, Mouth> known;
+	const auto [it, fresh] = known.try_emplace(path);
+	Mouth & mouth = it->second;
+	if(!fresh)
+		return mouth;
+
+	const std::string name = path.getName();
+	const int liquid = mouthLiquid(name.substr(name.find_last_of('/') + 1));
+	const Animation & a = animation(path);
+	if(liquid == hd::LIQ_NONE || a.size(0) < 2)
+		return mouth;
+	std::vector<uint32_t> px;
+	for(size_t n = 0; n < a.size(0); n++)
+	{
+		Frame f;
+		if(!readFrame(a.layout->getImageLocator(n, 0), f))
+			return mouth;
+		if(n == 0)
+		{
+			mouth.size = f.full / 32;
+			px.resize(static_cast<size_t>(mouth.size.x) * mouth.size.y * 1024);
+		}
+		if(f.full != mouth.size * 32 || Rect(Point(), f.full).intersect(f.rect).dimensions() != f.rect.dimensions())
+			return mouth;
+		for(int y = 0; y < f.rect.h; y++)
+			for(int x = 0; x < f.rect.w; x++)
+			{
+				const size_t from = static_cast<size_t>(y) * f.rect.w + x;
+				const uint32_t c = f.color[from] & 0xffffff;
+				uint32_t & to = px[static_cast<size_t>(f.rect.y + y) * f.full.x + f.rect.x + x];
+				if(n == 0 && (f.index.empty() ? f.color[from] >> 24 > 127 : f.index[from] > 7))
+					to = c | static_cast<uint32_t>(hd::LIQ_NONE) << 24;
+				else if(n > 0 && to && c != (to & 0xffffff)) // Liquid is what differs between the frames
+					to = (to & 0xffffff) | static_cast<uint32_t>(liquid) << 24;
+			}
+	}
+	mouth.px = std::move(px);
+	return mouth;
+}
+
+static bool isMouth(const CGObjectInstance & o)
+{
+	return o.ID == Obj::RIVER_DELTA && o.appearance && !mouthOf(o.appearance->animationFile).px.empty();
+}
+
+static void addMouths(const CMap & map, int level, hd::MapData & to, Ground & ground)
+{
+	for(const auto & o : map.objects)
+	{
+		if(!o || !isMouth(*o) || o->anchorPos().z != level)
+			continue;
+		const Mouth & mouth = mouthOf(o->appearance->animationFile);
+		const Point first(o->anchorPos().x - mouth.size.x + 1, o->anchorPos().y - mouth.size.y + 1); // The position of an object is its lower right tile
+		for(int i = 0; i < mouth.size.x * mouth.size.y; i++)
+		{
+			const Point part(i % mouth.size.x, i / mouth.size.x);
+			const Point tile = first + part;
+			if(tile.x < 0 || tile.y < 0 || tile.x >= to.w || tile.y >= to.h)
+				continue;
+			std::array<uint32_t, 1024> px;
+			for(int y = 0; y < 32; y++)
+				std::copy_n(&mouth.px[(static_cast<size_t>(part.y) * 32 + y) * mouth.size.x * 32 + part.x * 32], 32, &px[y * 32]);
+			uint16_t & river = to.cell[(static_cast<size_t>(tile.y) * to.w + tile.x) * 4 + 1];
+			if(std::any_of(px.begin(), px.end(), [](uint32_t c) { return c != 0; }))
+				river = ground.cover(river, px);
+		}
+	}
+}
 
 static bool within(int v, std::initializer_list<std::pair<int, int>> ranges)
 {
@@ -281,6 +395,7 @@ static std::shared_ptr<const hd::MapData> makeGround(const CMap & map, int level
 					}
 				);
 		}
+	addMouths(map, level, *result, ground);
 	hd::make_land(*result, 0);
 	logGlobal->info(
 		"3D graphics: level %d of the map: %dx%d, %d ground pictures, %d ms",
@@ -326,6 +441,9 @@ static std::shared_ptr<const hd::MapData> groundOf(const CMap & map, int level)
 					 static_cast<uint64_t>(t.terView) << 24 | t.riverDir << 16 | t.roadDir << 8 | (t.extTileFlags & 63)})
 					hash = (hash ^ v) * 1099511628211ULL;
 			}
+		for(const auto & o : map.objects)
+			if(o && isMouth(*o))
+				hash = (hash ^ (static_cast<uint64_t>(o->id.getNum()) << 32 | o->anchorPos().x << 16 | o->anchorPos().y << 8 | o->anchorPos().z)) * 1099511628211ULL;
 		if(!l.data || hash != l.hash)
 		{
 			l.data = makeGround(map, level);
@@ -477,7 +595,7 @@ struct Gatherer
 
 	void object(const CGObjectInstance & o)
 	{
-		if(o.ID == Obj::EVENT || !o.appearance || o.appearance->animationFile.empty())
+		if(o.ID == Obj::EVENT || !o.appearance || o.appearance->animationFile.empty() || isMouth(o))
 			return;
 		const int3 anchor = o.anchorPos();
 		const auto seen = static_cast<float>(std::clamp(context.objectTransparency(o.id, anchor), 0.0, 1.0)); // Fades while being removed or appearing
@@ -558,7 +676,7 @@ struct Gatherer
 							== hd::T_WATER
 						 ? FLAG_SEA
 						 : FLAG_NONE;
-			else if(type == 143 || type == 126 || (type >= 109 && type <= 111)) // mouth, lake, water wheel, watering hole, whirlpool
+			else if(type == 143 || type == 126 || (type >= 109 && type <= 111)) // unknown mouth, lake, water wheel, watering hole, whirlpool
 				flag = FLAG_RIVER;
 		}
 

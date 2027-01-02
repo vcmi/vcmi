@@ -45,6 +45,98 @@ TEST(Hd2dTest, LandOfPond)
 	EXPECT_GT(land_height(land, 30, 30), -12);
 }
 
+/// 12 x 12 tiles of grass with a brook in column 5, 4 px wide
+static MapData brook()
+{
+	MapData map;
+	map.w = map.h = 12;
+	map.n = 3; // Grass, brook, road
+	map.px.resize(3 * 32 * 32, 0xff207020);
+	for(int i = 0; i < 32 * 32; i++)
+		map.px[32 * 32 + i] = i % 32 >= 13 && i % 32 < 17 ? static_cast<uint32_t>(LIQ_WATER) << 24 | 0x803010u : 0;
+	map.cell.resize(12 * 12 * 4);
+	for(int i = 0; i < 12 * 12; i++)
+	{
+		map.cell[i * 4] = 1;
+		map.cell[i * 4 + 1] = i % 12 == 5 ? 2 : 0;
+		map.cell[i * 4 + 3] = T_GRASS;
+	}
+	return map;
+}
+
+/// Distance to the shore in the middle of the brook
+static float depthOfBrook(const Land & land, int y)
+{
+	return std::max(land.shore[(y / 4) * land.sw + 43], land.shore[(y / 4) * land.sw + 44]);
+}
+
+/// -127: the brook runs north, 127: south
+static int flowOfBrook(const Land & land, int y)
+{
+	return land.flow[((y / 4) * land.sw + 43) * 2 + 1] - 128;
+}
+
+TEST(Hd2dTest, NarrowBrookIsFilledWithWater)
+{
+	MapData map = brook();
+	make_land(map, 0);
+	const Land & land = map.land[0];
+	for(int y = 40; y < 340; y += 7)
+	{
+		EXPECT_GE(depthOfBrook(land, y), 1);
+		EXPECT_LE(land_height(land, 175, static_cast<float>(y)), -4.5f);
+		EXPECT_LE(land.shore[(y / 4) * land.sw + 46], -1);
+	}
+}
+
+TEST(Hd2dTest, RiversRunToTheSea)
+{
+	MapData map = brook();
+	make_land(map, 0);
+	EXPECT_GT(flowOfBrook(map.land[0], 200), 100); // No sea: south
+
+	for(int x = 0; x < 12; x++) // Sea in the north
+	{
+		map.cell[x * 4 + 1] = 0;
+		map.cell[x * 4 + 3] = T_WATER;
+	}
+	map.land[0] = {};
+	make_land(map, 0);
+	for(int y = 40; y < 370; y += 7)
+		EXPECT_LT(flowOfBrook(map.land[0], y), -100);
+
+	for(int x = 4; x < 7; x++) // A delta there has no end
+	{
+		map.cell[(12 + x) * 4 + 3] = T_WATER;
+		map.cell[(12 + x) * 4 + 1] = map.cell[(24 + x) * 4 + 1] = 2;
+	}
+	map.land[0] = {};
+	make_land(map, 0);
+	EXPECT_LT(flowOfBrook(map.land[0], 300), -100);
+}
+
+TEST(Hd2dTest, RoadCrossesRiver)
+{
+	MapData map = brook();
+	map.cell[(5 * 12 + 5) * 4 + 2] = 3;
+	make_land(map, 0);
+	const Land & land = map.land[0];
+	EXPECT_LT(land.shore[(190 / 4) * land.sw + 43], -1); // Roads are half a tile lower
+	EXPECT_GE(depthOfBrook(land, 164), 1);
+	EXPECT_GT(flowOfBrook(land, 100), 100); // Still runs south
+}
+
+TEST(Hd2dTest, LavaHasNoWater)
+{
+	MapData map = brook();
+	for(int i = 32 * 32; i < 2 * 32 * 32; i++)
+		if(map.px[i])
+			map.px[i] = static_cast<uint32_t>(LIQ_LAVA) << 24 | 0x1040ffu;
+	make_land(map, 0);
+	EXPECT_LT(depthOfBrook(map.land[0], 200), 0);
+	EXPECT_GT(flowOfBrook(map.land[0], 200), 100);
+}
+
 TEST(Hd2dTest, CameraPicksProjectedPoint)
 {
 	Land flat;

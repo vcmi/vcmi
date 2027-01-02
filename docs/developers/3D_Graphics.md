@@ -48,6 +48,7 @@ iOS only provides OpenGL ES 3.0, so it always needs Metal. The renderer has a si
 - one declaration per line, outside of functions
 - `#ifdef` and `#ifndef` are the only conditions
 - constructors don't change the type and join values in one step: `ivec3(ivec2(v), i)` instead of `ivec3(v, i)`
+- vectors are compared with `lessThan`, `equal` etc., not with `==` and `!=`
 
 Differences between OpenGL and Metal are handled in these places:
 
@@ -79,6 +80,8 @@ An image that can't be loaded is reported once in the log and is not drawn.
 On the adventure map the camera looks at the centre of the view of the client. Beside the edges of the map it stays behind, so that less of the screen is empty (`camera_edges` in `client/lib/hd2d/camera.cpp`). The selected hero or town is an exception and stays in the middle of the screen (`camera_held`).
 
 The ground is composed from the terrain images first, one texel per original pixel, and again when the camera has moved by two tiles. A height is derived from the brightness of this picture, and stones, ripples or cracks are added by terrain (`client/lib/hd2d/relief.h`). The height texture wraps around, so scrolling only draws the part that comes into view. The shader of the ground follows the view ray through this height for the parallax and a second ray toward the sun for the shadows of the bumps. The map and battlefields have separate settings for it.
+
+Rivers get a bed in the height of the ground and a direction (`RiverFlow` in `client/lib/hd2d/terrain.cpp`): maps do not contain one, so each river runs to its delta, or else to the end that is nearest to the sea. A delta is an object on the map. To have the same water as the river, `client/hd2d/HdMap.cpp` draws it on the images of the tiles below it.
 
 `client/lib/hd2d/poses.cpp` can draw poses between two images of a creature animation (setting "Smoother creatures", off by default): the motion between the images is estimated per block of 8 x 8 pixels, and both images are moved along it and blended.
 

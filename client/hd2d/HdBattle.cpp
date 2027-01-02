@@ -657,7 +657,10 @@ static void makePlants(hd::MapData & m, int seed)
 	const auto torches = [&](const auto & places)
 	{
 		for(const auto & t : places)
-			lamp(t[0], t[1], land_height(land, m.ox + t[0], m.oy + t[1]) - 1, M_TORCH);
+		{
+			const float y = m.back.empty() ? t[1] : std::max<float>(t[1], 62); // In front of the wall in the image of a mod
+			lamp(t[0], y, land_height(land, m.ox + t[0], m.oy + y) - 1, M_TORCH);
+		}
 	};
 	const auto lamps = [&](const auto & places)
 	{
@@ -1455,9 +1458,10 @@ struct BattleGatherer
 		const CStack * stack = field.getHoveredStack();
 		if(!stack && hovered == BattleHex::INVALID)
 			return;
+		const bool enemy = stack && battle.getBattle()->battleGetOwner(stack) != battle.curInt->playerID;
 		for(const BattleHex & hex : field.getMovementRangeForHoveredStack())
 			if(hex.isValid())
-				to.hex[hex.toInt()] |= 4;
+				to.hex[hex.toInt()] |= enemy ? 12 : 4;
 		const BattleHexArray target = field.getHighlightedHexesForMovementTarget();
 		for(const BattleHex & hex : target)
 			if(hex.isValid())
@@ -1656,8 +1660,9 @@ std::optional<Point> battlePlace(const Point & onField)
 	return Point(std::lround(u * w->rw), std::lround(v * w->rh));
 }
 
-/// Returns a point on the hex of the creature under the cursor, or nothing. With the low camera a body covers three rows of hexes,
-/// so the body counts as the creature, and its left, right, top and bottom map to the same side of the hex (attack direction)
+/// Returns a point on the click area of the hero under the cursor, or nothing. With the setting battle_aim also a point on the hex of
+/// the creature under the cursor: with the low camera a body covers three rows of hexes, so the body counts as the creature, and its
+/// left, right, top and bottom map to the same side of the hex (attack direction)
 static std::optional<Point>
 bodyAt(const hd::World & w, const hd::Camera & camera, float u, float v, const Point & ground, const BattleInterface & battle, bool active)
 {
@@ -1669,7 +1674,8 @@ bodyAt(const hd::World & w, const hd::Camera & camera, float u, float v, const P
 								 ? battle.getBattle()->battleGetStackByID((s.uid - creatureUid) / 8, true)
 								 : nullptr;
 		if(s.type != 1
-		   && (!stack
+		   && (!hd::cfg.battle_aim
+			   || !stack
 			   || !stack->getPosition().isValid()
 			   // The active stack is skipped: it would cover the hexes it can move to
 			   || (!active && stack == battle.stacksController->getActiveStack())))
