@@ -14,6 +14,7 @@
 #include "GlobalLobbyProcessor.h"
 #include "IServerLibraryReloader.h"
 #include "LobbyNetPackVisitors.h"
+#include "battles/ServerBattleAI.h"
 #include "lobby/LastScenarios.h"
 #include "processors/PlayerMessageProcessor.h"
 
@@ -262,6 +263,7 @@ void CVCMIServer::prepareToRestart()
 	for(auto activeConnection : activeConnections)
 		activeConnection->enterLobbyConnectionMode();
 
+	battleAI = nullptr;
 	gh = nullptr;
 }
 
@@ -378,6 +380,10 @@ bool CVCMIServer::prepareToStartGame()
 	}
 
 	gh = std::move(newGH);
+	battleAI = std::make_shared<ServerBattleAI>(gh, [this](std::function<void()> task)
+	{
+		networkHandler->post(std::move(task));
+	});
 
 	if(lobbyProcessor)
 		lobbyProcessor->sendGameStarted();
@@ -1363,7 +1369,9 @@ void CVCMIServer::applyPackAfter(CPackForClient & pack, const std::function<void
 	for (const auto & c : activeConnections)
 		c->sendPack(pack);
 	taskBeforeApply();
+	battleAI->beforePackApplied(pack);
 	gh->gs->apply(pack);
+	battleAI->afterPackApplied(pack);
 	logNetwork->trace("\tApplied on gameState(): %s", typeid(pack).name());
 }
 

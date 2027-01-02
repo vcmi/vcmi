@@ -193,13 +193,13 @@ void CClient::initPlayerEnvironments()
 	{
 		// getAllClientPlayers is derived from lobby StartInfo, which still lists players
 		// pruned during random map generation; skip those absent from the actual game
-		if(color.isValidPlayer() && !gameState().players.count(color))
+		if(!gameState().players.count(color))
 			continue;
 
 		logNetwork->info("Preparing environment for player %s", color.toString());
 		playerEnvironments[color] = std::make_shared<CPlayerEnvironment>(color, this, std::make_shared<CCallback>(gamestate, color, this));
 
-		if(color.isValidPlayer() && !hasHumanPlayer && gameState().players.at(color).isHuman())
+		if(gameState().players.at(color).isHuman())
 			hasHumanPlayer = true;
 	}
 
@@ -238,7 +238,7 @@ void CClient::initPlayerInterfaces()
 					if (gameState().getPlayerTeam(allyInfo.first) == gameState().getPlayerTeam(playerInfo.first) && allyInfo.second.isControlledByHuman())
 						alliedToHuman = true;
 
-				auto AiToGive = aiNameForPlayer(playerInfo.second, false, alliedToHuman);
+				auto AiToGive = aiNameForPlayer(playerInfo.second, alliedToHuman);
 				logNetwork->info("Player %s will be lead by %s", color.toString(), AiToGive);
 				installNewPlayerInterface(AIFactory::createAdventureAI(AiToGive), color);
 			}
@@ -255,9 +255,6 @@ void CClient::initPlayerInterfaces()
 		const PlayerColor spectatorInterfacePlayer = findPlayerColorForSpectatorInterface().value_or(PlayerColor(0));
 		installNewPlayerInterface(std::make_shared<CPlayerInterface>(spectatorInterfacePlayer), PlayerColor::SPECTATOR, true);
 	}
-
-	if(GAME->server().getAllClientPlayers(GAME->server().logicConnection->connectionID).count(PlayerColor::NEUTRAL))
-		installNewBattleInterface(AIFactory::createBattleAI(settings["ai"]["combatNeutralAI"].String()), PlayerColor::NEUTRAL);
 
 	logNetwork->trace("Initialized player interfaces %d ms", GAME->server().th->getDiff());
 }
@@ -280,27 +277,18 @@ std::optional<PlayerColor> CClient::findPlayerColorForSpectatorInterface() const
 	return std::nullopt;
 }
 
-std::string CClient::aiNameForPlayer(const PlayerSettings & ps, bool battleAI, bool alliedToHuman) const
+std::string CClient::aiNameForPlayer(const PlayerSettings & ps, bool alliedToHuman) const
 {
 	if(ps.name.size() && AIFactory::isAvailableAdventureAI(ps.name))
 		return ps.name;
 
-	return aiNameForPlayer(battleAI, alliedToHuman);
-}
-
-std::string CClient::aiNameForPlayer(bool battleAI, bool alliedToHuman) const
-{
 	const int sensibleAILimit = settings["session"]["oneGoodAI"].Bool() ? 1 : PlayerColor::PLAYER_LIMIT_I;
-	std::string goodAdventureAI = alliedToHuman ? settings["ai"]["adventureAlliedAI"].String() : settings["ai"]["adventureEnemyAI"].String();
-	std::string goodBattleAI = settings["ai"]["combatNeutralAI"].String();
-	std::string goodAI = battleAI ? goodBattleAI : goodAdventureAI;
-	std::string badAI = battleAI ? "StupidAI" : "EmptyAI";
 
 	//TODO what about human players
 	if(battleints.size() >= sensibleAILimit)
-		return badAI;
+		return "EmptyAI";
 
-	return goodAI;
+	return alliedToHuman ? settings["ai"]["adventureAlliedAI"].String() : settings["ai"]["adventureEnemyAI"].String();
 }
 
 void CClient::installNewPlayerInterface(std::shared_ptr<CGameInterface> gameInterface, PlayerColor color, bool battlecb)
@@ -316,19 +304,14 @@ void CClient::installNewPlayerInterface(std::shared_ptr<CGameInterface> gameInte
 	battleCallbacks[color] = cb;
 	gameInterface->initGameInterface(playerEnvironments.at(color), cb);
 
-	installNewBattleInterface(gameInterface, color, battlecb);
-}
+	battleints[color] = gameInterface;
 
-void CClient::installNewBattleInterface(std::shared_ptr<CBattleGameInterface> battleInterface, PlayerColor color, bool needCallback)
-{
-	battleints[color] = battleInterface;
-
-	if(needCallback)
+	if(battlecb)
 	{
 		logGlobal->trace("\tInitializing the battle interface for player %s", color.toString());
 		auto cbc = std::make_shared<CBattleCallback>(color, this);
 		battleCallbacks[color] = cbc;
-		battleInterface->initBattleInterface(playerEnvironments.at(color), cbc);
+		gameInterface->initBattleInterface(playerEnvironments.at(color), cbc);
 	}
 }
 
@@ -411,7 +394,7 @@ void CClient::toggleAiSolo(EAiSoloMode mode, bool ownVision)
 
 	std::vector<PlayerColor> humanPlayers;
 	for(const auto & color : GAME->server().getAllClientPlayers(GAME->server().logicConnection->connectionID))
-		if(color.isValidPlayer() && playerInfos.count(color) && playerInfos.at(color).isControlledByHuman())
+		if(playerInfos.count(color) && playerInfos.at(color).isControlledByHuman())
 			humanPlayers.push_back(color);
 
 	if(humanPlayers.empty())
@@ -473,7 +456,7 @@ void CClient::toggleAiSolo(EAiSoloMode mode, bool ownVision)
 	std::map<PlayerColor, std::string> aiForPlayer;
 	for(const auto & color : humanPlayers)
 	{
-		aiForPlayer[color] = aiNameForPlayer(*gameInfo().getPlayerSettings(color), false, false);
+		aiForPlayer[color] = aiNameForPlayer(*gameInfo().getPlayerSettings(color), false);
 		logGlobal->info("Player %s will be lead by %s", color.toString(), aiForPlayer[color]);
 	}
 
@@ -541,6 +524,26 @@ int CClient::sendRequest(const CPackForServer & request, PlayerColor player, boo
 	return requestID;
 }
 
+void CClient::forEachBattleInterface(const BattleInfo & battle, const std::function<void(IBattlePacksReceiver &)> & functor)
+{
+	const auto notifyPlayer = [&](const PlayerColor & player)
+	{
+		if(vstd::contains(battleints, player))
+			functor(*battleints[player]);
+
+		if(additionalBattleInts.count(player))
+		{
+			for(auto bInt : additionalBattleInts[player])
+				functor(*bInt);
+		}
+	};
+
+	notifyPlayer(battle.getSide(BattleSide::ATTACKER).color);
+	notifyPlayer(battle.getSide(BattleSide::DEFENDER).color);
+	if(settings["session"]["spectate"].Bool() && !settings["session"]["spectate-skip-battle"].Bool() && GAME->interface()->battleInt)
+		notifyPlayer(PlayerColor::SPECTATOR);
+}
+
 void CClient::battleStarted(const BattleID & battleID)
 {
 	const BattleInfo * info = gameState().getBattle(battleID);
@@ -565,7 +568,6 @@ void CClient::battleStarted(const BattleID & battleID)
 	
 	callBattleStart(leftSide.color, BattleSide::LEFT_SIDE);
 	callBattleStart(rightSide.color, BattleSide::RIGHT_SIDE);
-	callBattleStart(PlayerColor::UNFLAGGABLE, BattleSide::RIGHT_SIDE);
 	if(settings["session"]["spectate"].Bool() && !settings["session"]["spectate-skip-battle"].Bool())
 		callBattleStart(PlayerColor::SPECTATOR, BattleSide::RIGHT_SIDE);
 	
@@ -668,6 +670,17 @@ void CClient::startPlayerBattleAction(const BattleID & battleID, PlayerColor col
 		GAME->server().runBattleAIUnlocked(activateStack); // UI must not freeze while AI is making turn
 	else
 		activateStack();
+}
+
+void CClient::battleSideControlledByAI(const BattleID & battleID, BattleSide side, const AutocombatPreferences & preferences)
+{
+	const auto interface = playerint.find(gameState().getBattle(battleID)->getSidePlayer(side));
+	if(interface == playerint.end())
+		return;
+
+	// human player may also be controlled by client-side AI, its further actions are ignored by the server
+	if(auto humanInterface = std::dynamic_pointer_cast<CPlayerInterface>(interface->second))
+		humanInterface->onBattleControlledByServerAI();
 }
 
 void CClient::removeGUI() const

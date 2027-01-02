@@ -992,12 +992,9 @@ void BattleWindow::endWithAutocombat()
 		LIBRARY->generaltexth->translate("vcmi.battleWindow.endWithAutocombat"),
 		[this]()
 		{
-			owner.curInt->isAutoFightEndBattle = true;
-			owner.startAutofighting();
-
-			close();
-
-			owner.curInt->battleInt.reset();
+			// battle window is closed on BattleSideControlledByAI
+			owner.stacksController->setActiveStack(nullptr);
+			owner.curInt->cb->battleFinishWithAI(owner.getBattleID(), owner.curInt->getAutocombatPreferences());
 		},
 		nullptr
 	);

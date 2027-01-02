@@ -551,6 +551,11 @@ void BattleTacticsEnded::visitTyped(ICPackVisitor & visitor)
 	visitor.visitBattleTacticsEnded(*this);
 }
 
+void BattleSideControlledByAI::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitBattleSideControlledByAI(*this);
+}
+
 void AdvmapSpellCast::visitTyped(ICPackVisitor & visitor)
 {
 	visitor.visitAdvmapSpellCast(*this);
@@ -729,6 +734,11 @@ void QuestionAnswer::visitTyped(ICPackVisitor & visitor)
 void MakeAction::visitTyped(ICPackVisitor & visitor)
 {
 	visitor.visitMakeAction(*this);
+}
+
+void FinishBattleWithAI::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitFinishBattleWithAI(*this);
 }
 
 void DigWithHero::visitTyped(ICPackVisitor & visitor)

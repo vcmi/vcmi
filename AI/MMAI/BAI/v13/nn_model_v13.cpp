@@ -456,6 +456,7 @@ int NNModel::getAction(const MMAI::Schema::IState * s)
 	const auto hex1_mask = toVec2D<int>("hex1_mask", outputs[4], {4, 165});
 	const auto hex2_mask = toVec2D<int>("hex2_mask", outputs[5], {165, 165});
 
+	const std::lock_guard lock(rngMutex);
 	const auto [act0_sample, act0_greedy] = categorical(act0_probs, temperature, rng);
 	const auto [hex1_sample, hex1_greedy] = categorical(hex1_probs.at(act0_sample.index), temperature, rng);
 	const auto [hex2_sample, hex2_greedy] = categorical(hex2_probs.at(hex1_sample.index), temperature, rng);

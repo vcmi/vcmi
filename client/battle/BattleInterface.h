@@ -160,6 +160,8 @@ public:
 	void activateStack(); //sets activeStack to stackToActivate etc. //FIXME: No, it's not clear at all
 	/// Creates autocombat AI and lets it act for the player
 	void startAutofighting();
+	/// Closes battle window with all windows opened over it. Destroys this object
+	void close();
 
 
 	void sendCommand(BattleAction command, const CStack * actor = nullptr);

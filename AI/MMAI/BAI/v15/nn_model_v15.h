@@ -66,6 +66,7 @@ private:
 	float temperature;
 	double shootActionWeight;
 	Schema::Side side;
+	std::mutex rngMutex; // model is shared by AIs of client and server threads
 	std::mt19937 rng;
 
 	const int version = 15;

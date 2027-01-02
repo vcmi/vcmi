@@ -41,6 +41,14 @@ void CBattleCallback::battleMakeTacticAction(const BattleID & battleID, const Ba
 	sendRequest(ma);
 }
 
+void CBattleCallback::battleFinishWithAI(const BattleID & battleID, const AutocombatPreferences & preferences)
+{
+	FinishBattleWithAI request;
+	request.battleID = battleID;
+	request.preferences = preferences;
+	sendRequest(request);
+}
+
 std::optional<BattleAction> CBattleCallback::makeSurrenderRetreatDecision(const BattleID & battleID, const BattleStateInfoForRetreat & battleState)
 {
 	return cl->makeSurrenderRetreatDecision(getPlayerID().value(), battleID, battleState);

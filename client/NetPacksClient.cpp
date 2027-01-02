@@ -69,51 +69,12 @@ bool callInterfaceIfPresent(CClient & cl, PlayerColor player, void (T::*ptr)(Arg
 	return called;
 }
 
-template<typename T, typename ... Args, typename ... Args2>
-void callOnlyThatBattleInterface(CClient & cl, PlayerColor player, void (T::*ptr)(Args...), Args2 && ...args)
-{
-	if(vstd::contains(cl.battleints,player))
-		((*cl.battleints[player]).*ptr)(std::forward<Args2>(args)...);
-
-	if(cl.additionalBattleInts.count(player))
-	{
-		for(auto bInt : cl.additionalBattleInts[player])
-			((*bInt).*ptr)(std::forward<Args2>(args)...);
-	}
-}
-
-template<typename T, typename ... Args, typename ... Args2>
-void callBattleInterfaceIfPresent(CClient & cl, PlayerColor player, void (T::*ptr)(Args...), Args2 && ...args)
-{
-	callOnlyThatInterface(cl, player, ptr, std::forward<Args2>(args)...);
-}
-
 //calls all normal interfaces and privileged ones, playerints may be updated when iterating over it, so we need a copy
 template<typename T, typename ... Args, typename ... Args2>
 void callAllInterfaces(CClient & cl, void (T::*ptr)(Args...), Args2 && ...args)
 {
 	for(auto pInt : cl.playerint)
 		((*pInt.second).*ptr)(std::forward<Args2>(args)...);
-}
-
-//calls all normal interfaces and privileged ones, playerints may be updated when iterating over it, so we need a copy
-template<typename T, typename ... Args, typename ... Args2>
-void callBattleInterfaceIfPresentForBothSides(CClient & cl, const BattleID & battleID, void (T::*ptr)(Args...), Args2 && ...args)
-{
-	assert(cl.gameState().getBattle(battleID));
-
-	if(!cl.gameState().getBattle(battleID))
-	{
-		logGlobal->error("Attempt to call battle interface without ongoing battle!");
-		return;
-	}
-
-	callOnlyThatBattleInterface(cl, cl.gameState().getBattle(battleID)->getSide(BattleSide::ATTACKER).color, ptr, std::forward<Args2>(args)...);
-	callOnlyThatBattleInterface(cl, cl.gameState().getBattle(battleID)->getSide(BattleSide::DEFENDER).color, ptr, std::forward<Args2>(args)...);
-	if(settings["session"]["spectate"].Bool() && !settings["session"]["spectate-skip-battle"].Bool() && GAME->interface()->battleInt)
-	{
-		callOnlyThatBattleInterface(cl, PlayerColor::SPECTATOR, ptr, std::forward<Args2>(args)...);
-	}
 }
 
 /// as in H3, the AI keeps playing if the prompt after its turn is left unanswered
@@ -160,6 +121,18 @@ static void showEagleEyeLearnedSpellsDialog(CClient & cl, ObjectInstanceID heroI
 	assert(hero);
 	// spells learned at the start of a battle arrive with the battle window already open, which hides the info bar
 	callInterfaceIfPresent(cl, player, &CGameInterface::showInfoDialog, EInfoWindowMode::MODAL, UIHelper::getEagleEyeInfoWindowText(*hero, spells), UIHelper::getSpellsComponents(spells), soundBase::soundID(0));
+}
+
+ApplyClientNetPackVisitor::ApplyClientNetPackVisitor(CClient & cl, const CGameState & gs)
+	: BattlePackAfterApplyVisitor(cl, gs)
+	, cl(cl)
+{
+}
+
+ApplyFirstClientNetPackVisitor::ApplyFirstClientNetPackVisitor(CClient & cl, const CGameState & gs)
+	: BattlePackBeforeApplyVisitor(cl, gs)
+	, cl(cl)
+{
 }
 
 void ApplyClientNetPackVisitor::visitSetResources(SetResources & pack)
@@ -804,111 +777,13 @@ void ApplyClientNetPackVisitor::visitMapObjectSelectDialog(MapObjectSelectDialog
 
 void ApplyFirstClientNetPackVisitor::visitBattleStart(BattleStart & pack)
 {
-	// Cannot use the usual code because curB is not set yet
-	callOnlyThatBattleInterface(cl, pack.info->getSide(BattleSide::ATTACKER).color, &IBattlePacksReceiver::battleStartBefore, pack.battleID, pack.info->getSideArmy(BattleSide::ATTACKER), pack.info->getSideArmy(BattleSide::DEFENDER),
-		pack.info->tile, pack.info->getSideHero(BattleSide::ATTACKER), pack.info->getSideHero(BattleSide::DEFENDER));
-	callOnlyThatBattleInterface(cl, pack.info->getSide(BattleSide::DEFENDER).color, &IBattlePacksReceiver::battleStartBefore, pack.battleID, pack.info->getSideArmy(BattleSide::ATTACKER), pack.info->getSideArmy(BattleSide::DEFENDER),
-		pack.info->tile, pack.info->getSideHero(BattleSide::ATTACKER), pack.info->getSideHero(BattleSide::DEFENDER));
-	callOnlyThatBattleInterface(cl, PlayerColor::SPECTATOR, &IBattlePacksReceiver::battleStartBefore, pack.battleID, pack.info->getSideArmy(BattleSide::ATTACKER), pack.info->getSideArmy(BattleSide::DEFENDER),
-		pack.info->tile, pack.info->getSideHero(BattleSide::ATTACKER), pack.info->getSideHero(BattleSide::DEFENDER));
-}
+	BattlePackBeforeApplyVisitor::visitBattleStart(pack);
 
-void ApplyClientNetPackVisitor::visitBattleStart(BattleStart & pack)
-{
-	cl.battleStarted(pack.battleID);
-}
-
-void ApplyFirstClientNetPackVisitor::visitBattleNextRound(BattleNextRound & pack)
-{
-	callBattleInterfaceIfPresentForBothSides(cl, pack.battleID, &IBattlePacksReceiver::battleNewRoundFirst, pack.battleID);
-}
-
-void ApplyClientNetPackVisitor::visitBattleNextRound(BattleNextRound & pack)
-{
-	callBattleInterfaceIfPresentForBothSides(cl, pack.battleID, &IBattlePacksReceiver::battleNewRound, pack.battleID);
-}
-
-void ApplyClientNetPackVisitor::visitBattleTacticsEnded(BattleTacticsEnded & pack)
-{
-	callBattleInterfaceIfPresentForBothSides(cl, pack.battleID, &IBattlePacksReceiver::battleTacticsEnded, pack.battleID);
-}
-
-void ApplyClientNetPackVisitor::visitBattleSetActiveStack(BattleSetActiveStack & pack)
-{
-	if(pack.reason == BattleUnitTurnReason::AUTOMATIC_ACTION)
-		return;
-
-	const auto * battle = gs.getBattle(pack.battleID);
-	const CStack * activated = battle->battleGetStackByID(pack.stack);
-
-	cl.startPlayerBattleAction(pack.battleID, battle->battleGetOwner(activated));
-}
-
-void ApplyClientNetPackVisitor::visitBattleLogMessage(BattleLogMessage & pack)
-{
-	callBattleInterfaceIfPresentForBothSides(cl, pack.battleID, &IBattlePacksReceiver::battleLogMessage, pack.battleID, pack.lines);
-}
-
-void ApplyClientNetPackVisitor::visitBattleAnimationPlayed(BattleAnimationPlayed & pack)
-{
-	callBattleInterfaceIfPresentForBothSides(cl, pack.battleID, &IBattlePacksReceiver::battleAnimationPlayed, pack.battleID, pack);
-}
-
-void ApplyClientNetPackVisitor::visitBattleTriggerEffect(BattleTriggerEffect & pack)
-{
-	callBattleInterfaceIfPresentForBothSides(cl, pack.battleID, &IBattlePacksReceiver::battleTriggerEffect, pack.battleID, pack);
-}
-
-void ApplyFirstClientNetPackVisitor::visitBattleUpdateGateState(BattleUpdateGateState & pack)
-{
-	callBattleInterfaceIfPresentForBothSides(cl, pack.battleID, &IBattlePacksReceiver::battleGateStateChanged, pack.battleID, pack.state);
-}
-
-void ApplyFirstClientNetPackVisitor::visitBattleResult(BattleResult & pack)
-{
-	callBattleInterfaceIfPresentForBothSides(cl, pack.battleID, &IBattlePacksReceiver::battleEnd, pack.battleID, &pack, pack.questionID);
-	cl.battleFinished(pack.battleID);
-}
-
-void ApplyFirstClientNetPackVisitor::visitBattleStackMoved(BattleStackMoved & pack)
-{
-	const CStack * movedStack = gs.getBattle(pack.battleID)->battleGetStackByID(pack.stack);
-	callBattleInterfaceIfPresentForBothSides(cl, pack.battleID, &IBattlePacksReceiver::battleStackMoved, pack.battleID, movedStack, pack.tilesToMove, pack.distance, pack.teleporting);
-}
-
-void ApplyFirstClientNetPackVisitor::visitBattleAttack(BattleAttack & pack)
-{
-	callBattleInterfaceIfPresentForBothSides(cl, pack.battleID, &IBattlePacksReceiver::battleAttack, pack.battleID, &pack);
-
-	// battleStacksAttacked should be executed before BattleAttack.applyGs() to play animation before damaging unit
-	// so this has to be here instead of ApplyClientNetPackVisitor::visitBattleAttack()
-	callBattleInterfaceIfPresentForBothSides(cl, pack.battleID, &IBattlePacksReceiver::battleStacksAttacked, pack.battleID, pack.bsa, pack.shot());
-}
-
-void ApplyClientNetPackVisitor::visitBattleAttack(BattleAttack & pack)
-{
-}
-
-void ApplyFirstClientNetPackVisitor::visitStartAction(StartAction & pack)
-{
-	cl.currentBattleAction = std::make_unique<BattleAction>(pack.ba);
-	callBattleInterfaceIfPresentForBothSides(cl, pack.battleID, &IBattlePacksReceiver::actionStarted, pack.battleID, pack.ba);
-}
-
-void ApplyClientNetPackVisitor::visitBattleSpellCast(BattleSpellCast & pack)
-{
-	callBattleInterfaceIfPresentForBothSides(cl, pack.battleID, &IBattlePacksReceiver::battleSpellCast, pack.battleID, &pack);
-}
-
-void ApplyClientNetPackVisitor::visitSetStackEffect(SetStackEffect & pack)
-{
-	//informing about effects
-	callBattleInterfaceIfPresentForBothSides(cl, pack.battleID, &IBattlePacksReceiver::battleStacksEffectsSet, pack.battleID, pack);
-}
-
-void ApplyFirstClientNetPackVisitor::visitStacksInjured(StacksInjured & pack)
-{
-	callBattleInterfaceIfPresentForBothSides(cl, pack.battleID, &IBattlePacksReceiver::battleStacksAttacked, pack.battleID, pack.stacks, false);
+	// not covered by forEachBattleInterface, since there is no battle window yet
+	const auto spectator = cl.battleints.find(PlayerColor::SPECTATOR);
+	if(spectator != cl.battleints.end())
+		spectator->second->battleStartBefore(pack.battleID, pack.info->getSideArmy(BattleSide::ATTACKER), pack.info->getSideArmy(BattleSide::DEFENDER),
+			pack.info->tile, pack.info->getSideHero(BattleSide::ATTACKER), pack.info->getSideHero(BattleSide::DEFENDER));
 }
 
 void ApplyClientNetPackVisitor::visitBattleResultsApplied(BattleResultsApplied & pack)
@@ -947,29 +822,6 @@ void ApplyClientNetPackVisitor::visitBattleEnded(BattleEnded & pack)
 	callInterfaceIfPresent(cl, pack.victor, &IGameEventsReceiver::battleEnded);
 	callInterfaceIfPresent(cl, pack.loser, &IGameEventsReceiver::battleEnded);
 	callInterfaceIfPresent(cl, PlayerColor::SPECTATOR, &IGameEventsReceiver::battleEnded);
-}
-
-void ApplyClientNetPackVisitor::visitBattleUnitsChanged(BattleUnitsChanged & pack)
-{
-	callBattleInterfaceIfPresentForBothSides(cl, pack.battleID, &IBattlePacksReceiver::battleUnitsChanged, pack.battleID, pack.changedStacks);
-}
-
-void ApplyClientNetPackVisitor::visitBattleObstaclesChanged(BattleObstaclesChanged & pack)
-{
-	//inform interfaces about the changed obstacle
-	callBattleInterfaceIfPresentForBothSides(cl, pack.battleID, &IBattlePacksReceiver::battleObstaclesChanged, pack.battleID, pack.change);
-}
-
-void ApplyClientNetPackVisitor::visitCatapultAttack(CatapultAttack & pack)
-{
-	//inform interfaces about catapult attack
-	callBattleInterfaceIfPresentForBothSides(cl, pack.battleID, &IBattlePacksReceiver::battleCatapultAttacked, pack.battleID, pack);
-}
-
-void ApplyClientNetPackVisitor::visitEndAction(EndAction & pack)
-{
-	callBattleInterfaceIfPresentForBothSides(cl, pack.battleID, &IBattlePacksReceiver::actionFinished, pack.battleID, *cl.currentBattleAction);
-	cl.currentBattleAction.reset();
 }
 
 void ApplyClientNetPackVisitor::visitPackageApplied(PackageApplied & pack)

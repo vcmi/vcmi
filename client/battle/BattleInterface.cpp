@@ -363,12 +363,27 @@ void BattleInterface::battleFinished(const BattleResult& br, QuestionID question
 		curInt->waitWhileDialog(); // Avoid freeze when AI end turn after battle. Check bug #1897
 	}
 
+	close(); // must stay last, it destroys this object
+}
+
+void BattleInterface::close()
+{
 	if(!vstd::contains(ENGINE->windows().findWindows<BattleWindow>(), windowObject))
-		throw std::runtime_error("Battle window is not on the window stack after the end of the battle!");
+		throw std::runtime_error("Battle window is not on the window stack at the end of the battle!");
 
 	// windows opened over the battle window, e.g. popups, must not outlive the battle interface
 	while(!ENGINE->windows().isTopWindow(windowObject))
-		ENGINE->windows().popWindows(1);
+	{
+		const auto window = ENGINE->windows().topWindow<IShowActivatable>();
+
+		// CPlayerInterface::showingDialog is only freed in close() of the dialog
+		if(const auto dialog = std::dynamic_pointer_cast<WindowBase>(window))
+			dialog->close();
+
+		// not a dialog, or a level-up window, which can not be closed without an answer
+		if(ENGINE->windows().isTopWindow(window))
+			ENGINE->windows().popWindows(1);
+	}
 	windowObject->close();
 
 	CPlayerInterface::battleInt.reset(); // must stay last, it destroys this object
@@ -808,6 +823,10 @@ void BattleInterface::startAutofighting()
 
 		// battle may have ended before this task ran
 		if(curInt->autofightingAI || !curInt->cb->getActiveBattles().count(battleID))
+			return;
+
+		// BattleSideControlledByAI was received before this task ran
+		if(curInt->isAutoFightEndBattle)
 			return;
 
 		auto battle = curInt->cb->getBattle(battleID);

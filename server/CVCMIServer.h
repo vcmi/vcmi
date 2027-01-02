@@ -31,6 +31,7 @@ class CBaseForServerApply;
 class CBaseForGHApply;
 class GlobalLobbyProcessor;
 class IServerLibraryReloader;
+class ServerBattleAI;
 
 class CVCMIServer : public LobbyInfo, public INetworkServerListener, public INetworkTimerListener, public IServerDiscoveryAnnouncer, public IGameServer
 {
@@ -102,6 +103,8 @@ public:
 	void onTimer() override;
 
 	std::shared_ptr<CGameHandler> gh;
+	/// Exists for as long as the game handler
+	std::shared_ptr<ServerBattleAI> battleAI;
 
 	CVCMIServer(uint16_t port, bool runByClient, std::unique_ptr<IServerLibraryReloader> libraryReloader);
 	~CVCMIServer();

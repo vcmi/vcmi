@@ -247,6 +247,9 @@ public: // public interface for use by client via GAME->interface() access
 	void registerBattleInterface(std::shared_ptr<CBattleGameInterface> battleEvents);
 	void unregisterBattleInterface(std::shared_ptr<CBattleGameInterface> battleEvents);
 
+	AutocombatPreferences getAutocombatPreferences() const;
+	/// Closes battle window. Only battle result is shown afterwards
+	void onBattleControlledByServerAI();
 	void prepareAutoFightingAI(const BattleID &bid, const CCreatureSet *army1, const CCreatureSet *army2, int3 tile, const CGHeroInstance *hero1, const CGHeroInstance *hero2, BattleSide side);
 
 	CPlayerInterface(PlayerColor Player);

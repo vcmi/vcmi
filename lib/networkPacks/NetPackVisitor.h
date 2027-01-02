@@ -126,6 +126,7 @@ public:
 	virtual void visitBattleAnimationPlayed(BattleAnimationPlayed & pack) {}
 	virtual void visitBattleUpdateGateState(BattleUpdateGateState & pack) {}
 	virtual void visitBattleTacticsEnded(BattleTacticsEnded & pack) {}
+	virtual void visitBattleSideControlledByAI(BattleSideControlledByAI & pack) {}
 	virtual void visitAdvmapSpellCast(AdvmapSpellCast & pack) {}
 	virtual void visitShowWorldViewEx(ShowWorldViewEx & pack) {}
 	virtual void visitEndTurn(EndTurn & pack) {}
@@ -161,6 +162,7 @@ public:
 	virtual void visitBuildBoat(BuildBoat & pack) {}
 	virtual void visitQuestionAnswer(QuestionAnswer & pack) {}
 	virtual void visitMakeAction(MakeAction & pack) {}
+	virtual void visitFinishBattleWithAI(FinishBattleWithAI & pack) {}
 	virtual void visitDigWithHero(DigWithHero & pack) {}
 	virtual void visitCastAdvSpell(CastAdvSpell & pack) {}
 	virtual void visitRequestStatistic(RequestStatistic & pack) {}

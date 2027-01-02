@@ -146,8 +146,6 @@ std::set<PlayerColor> LobbyInfo::getAllClientPlayers(GameConnectionID clientId) 
 				players.insert(elem.first);
 		}
 	}
-	if(isClientHost(clientId))
-		players.insert(PlayerColor::NEUTRAL);
 
 	return players;
 }

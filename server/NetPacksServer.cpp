@@ -476,7 +476,22 @@ void ApplyGhNetPackVisitor::visitMakeAction(MakeAction & pack)
 	gh.throwIfWrongPlayer(connection, &pack);
 	// allowed even if it is not our turn - will be filtered by battle sides
 
+	// sent before the client received BattleSideControlledByAI
+	if(gh.battles->isControlledByAI(pack.player))
+	{
+		logGlobal->debug("Ignored action of %s, whose battle is finished by AI: %s", pack.player.toString(), pack.ba.toString());
+		result = true;
+		return;
+	}
+
 	result = gh.battles->makePlayerBattleAction(pack.battleID, pack.player, pack.ba);
+}
+
+void ApplyGhNetPackVisitor::visitFinishBattleWithAI(FinishBattleWithAI & pack)
+{
+	gh.throwIfWrongPlayer(connection, &pack);
+
+	result = gh.battles->finishBattleWithAI(pack.battleID, pack.player, pack.preferences);
 }
 
 void ApplyGhNetPackVisitor::visitDigWithHero(DigWithHero & pack)

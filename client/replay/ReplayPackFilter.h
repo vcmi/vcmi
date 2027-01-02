@@ -89,6 +89,7 @@ class ReplayPackFilter final : public ICPackVisitor
 	void visitBattleAnimationPlayed(BattleAnimationPlayed & pack) override { markBattle(); }
 	void visitBattleUpdateGateState(BattleUpdateGateState & pack) override { markBattle(); }
 	void visitBattleTacticsEnded(BattleTacticsEnded & pack) override { markBattle(); }
+	void visitBattleSideControlledByAI(BattleSideControlledByAI & pack) override { markBattle(); }
 	void visitCatapultAttack(CatapultAttack & pack) override { markBattle(); }
 
 public:

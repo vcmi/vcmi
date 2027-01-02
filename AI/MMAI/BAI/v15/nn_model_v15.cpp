@@ -596,6 +596,7 @@ NNModel::ModelResponse NNModel::runModel(const MMAI::Schema::IState * s)
 	if(modelGreedyAction != rawGreedyAction)
 		throwf("runModel: model greedy action mismatch: output: %d, probabilities: %d", modelGreedyAction, rawGreedyAction);
 
+	const std::lock_guard lock(rngMutex);
 	const auto [sample, greedy] = categorical(activeProbs, temperature, shootActionWeight, rng, activeActionIds, graph);
 
 	if(sample.prob == 0)

@@ -1515,6 +1515,11 @@ void GameStatePackVisitor::visitBattleTacticsEnded(BattleTacticsEnded & pack)
 	gs.getBattle(pack.battleID)->tacticDistance = 0;
 }
 
+void GameStatePackVisitor::visitBattleSideControlledByAI(BattleSideControlledByAI & pack)
+{
+	gs.getBattle(pack.battleID)->getSide(pack.side).controlledByServerAI = true;
+}
+
 void GameStatePackVisitor::visitStartAction(StartAction & pack)
 {
 	CStack *st = gs.getBattle(pack.battleID)->getStack(pack.ba.stackNumber);

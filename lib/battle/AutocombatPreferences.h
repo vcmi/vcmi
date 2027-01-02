@@ -18,5 +18,11 @@ struct AutocombatPreferences
 //	bool enableCatapultUsage = true;
 //	bool enableBallistaUsage = true;
 //	bool enableFirstAidTendUsage = true;
+
+	template <typename Handler> void serialize(Handler & h)
+	{
+		h & enableSpellsUsage;
+		h & enableTacticsUsage;
+	}
 };
 

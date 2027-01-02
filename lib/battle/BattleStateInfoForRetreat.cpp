@@ -10,6 +10,7 @@
 
 #include "StdInc.h"
 #include "BattleStateInfoForRetreat.h"
+#include "BattleAction.h"
 #include "Unit.h"
 #include "CBattleInfoCallback.h"
 #include "../mapObjects/CGHeroInstance.h"
@@ -26,9 +27,12 @@ BattleStateInfoForRetreat::BattleStateInfoForRetreat():
 {
 }
 
-bool BattleStateInfoForRetreat::isStalemate() const
+std::optional<BattleAction> BattleStateInfoForRetreat::retreatFromStalemate() const
 {
-	return turnsSkippedByDefense > 30 || turnsWithoutEnemyLosses > 30;
+	if(canFlee && (turnsSkippedByDefense > 30 || turnsWithoutEnemyLosses > 30))
+		return BattleAction::makeRetreat(ourSide);
+
+	return std::nullopt;
 }
 
 uint64_t getFightingStrength(const battle::Units & stacks, const CGHeroInstance * hero = nullptr)

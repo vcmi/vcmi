@@ -387,6 +387,7 @@
 	"vcmi.battle.problem.noDestination": "The action has no destination.",
 	"vcmi.battle.problem.noWallToShoot": "No wall section can be shot at.",
 	"vcmi.battle.problem.randomSpellTargetInvalid": "Random spells can only be cast at other living units of the own side.",
+	"vcmi.battle.outOfTime": "You have run out of time. The battle was finished by AI.",
 	"vcmi.battle.roundLimit.defeat": "The battle has reached its limit of %d rounds. The attacker cannot retreat and is defeated.",
 	"vcmi.battle.roundLimit.retreat": "The battle has reached its limit of %d rounds. The attacker must retreat.",
 	"vcmi.battle.surrender.marketplaceFailed": "Even after visiting the Marketplace, you do not have enough gold to purchase safe passage.",

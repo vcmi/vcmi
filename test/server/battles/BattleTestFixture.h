@@ -20,6 +20,7 @@
 #include "../../../lib/constants/EntityIdentifiers.h"
 #include "../../../lib/networkPacks/PacksForClientBattle.h"
 
+class ServerBattleAI;
 class BattleAction;
 class CArmedInstance;
 class CGHeroInstance;
@@ -49,6 +50,8 @@ public:
 	std::vector<RecordedCast> casts;
 	std::vector<CatapultAttack> catapultAttacks;
 	std::vector<BattleResult> battleResults;
+	/// Runs AI of battles, absent unless created by a test
+	std::shared_ptr<ServerBattleAI> battleAI;
 
 	void setState(EServerState value) override { state = value; }
 	EServerState getState() const override { return state; }

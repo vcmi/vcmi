@@ -167,7 +167,7 @@ Opening new Turn Option menu in scenario selection dialog allows detailed config
 
 ### Turn Timers
 
-TODO
+If a player runs out of time during a battle against neutral creatures or an AI player, AI plays the rest of the battle for them and only the result is shown. This happens during the player's own turn, or at any time if the battle timer is set. In battles between human players, the active creature defends instead.
 
 ### Simultaneous turns
 

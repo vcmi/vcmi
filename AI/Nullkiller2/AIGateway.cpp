@@ -536,8 +536,8 @@ std::optional<BattleAction> AIGateway::makeSurrenderRetreatDecision(const Battle
 {
 	LOG_TRACE(logAi);
 
-	if(battleState.canFlee && battleState.isStalemate())
-		return BattleAction::makeRetreat(battleState.ourSide);
+	if(const auto retreat = battleState.retreatFromStalemate())
+		return retreat;
 
 	if(battleState.ourHero && battleState.ourHero->patrol.patrolling)
 	{

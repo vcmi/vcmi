@@ -801,7 +801,8 @@ void CPlayerInterface::activeStack(const BattleID & battleID, const CStack * sta
 		return ;
 	}
 
-	// autocombat was started, but its AI is not created yet; task from BattleInterface::startAutofighting takes this stack
+	// server-side AI controls this side, or autocombat was started, but its AI is not created yet;
+	// in the latter case BattleInterface::startAutofighting activates AI for this stack
 	if (isAutoFightOn && !autofightingAI)
 		return;
 
@@ -831,7 +832,8 @@ void CPlayerInterface::battleEnd(const BattleID & battleID, const BattleResult *
 	if(isAutoFightOn || autofightingAI)
 	{
 		isAutoFightOn = false;
-		unregisterBattleInterface(autofightingAI);
+		if(autofightingAI) // absent if this side was controlled by server-side AI
+			unregisterBattleInterface(autofightingAI);
 		waitForAllDialogs();		//eagle eye skill can pop up multiple dialogs before the battle
 		if(!battleInt)
 		{
@@ -2140,15 +2142,31 @@ bool CPlayerInterface::capturedAllEvents()
 	return false;
 }
 
+AutocombatPreferences CPlayerInterface::getAutocombatPreferences() const
+{
+	AutocombatPreferences preferences;
+	preferences.enableSpellsUsage = settings["battle"]["enableAutocombatSpells"].Bool();
+	preferences.enableTacticsUsage = settings["battle"]["enableAutocombatTactics"].Bool();
+	return preferences;
+}
+
+void CPlayerInterface::onBattleControlledByServerAI()
+{
+	if(autofightingAI)
+		unregisterBattleInterface(autofightingAI);
+
+	isAutoFightOn = true;
+	isAutoFightEndBattle = true;
+
+	if(battleInt)
+		battleInt->close();
+}
+
 void CPlayerInterface::prepareAutoFightingAI(const BattleID &bid, const CCreatureSet *army1, const CCreatureSet *army2, int3 tile, const CGHeroInstance *hero1, const CGHeroInstance *hero2, BattleSide side)
 {
 	autofightingAI = AIFactory::createBattleAI(settings["ai"]["combatAlliedAI"].String());
 
-	AutocombatPreferences autocombatPreferences = AutocombatPreferences();
-	autocombatPreferences.enableSpellsUsage = settings["battle"]["enableAutocombatSpells"].Bool();
-	autocombatPreferences.enableTacticsUsage = settings["battle"]["enableAutocombatTactics"].Bool();
-
-	autofightingAI->initBattleInterface(env, cb, autocombatPreferences);
+	autofightingAI->initBattleInterface(env, cb, getAutocombatPreferences());
 	autofightingAI->battleStart(bid, army1, army2, tile, hero1, hero2, side, false);
 	isAutoFightOn = true;
 	registerBattleInterface(autofightingAI);
@@ -2168,10 +2186,10 @@ void CPlayerInterface::setColorScheme(ColorScheme scheme)
 std::optional<BattleAction> CPlayerInterface::makeSurrenderRetreatDecision(const BattleID & battleID, const BattleStateInfoForRetreat & battleState)
 {
 	// player who watches the battle can retreat on their own, but quick combat has nobody to stop it
-	if(!battleInt && battleState.canFlee && battleState.isStalemate())
-		return BattleAction::makeRetreat(battleState.ourSide);
+	if(battleInt)
+		return std::nullopt;
 
-	return std::nullopt;
+	return battleState.retreatFromStalemate();
 }
 
 void CPlayerInterface::registerBattleInterface(std::shared_ptr<CBattleGameInterface> battleEvents)

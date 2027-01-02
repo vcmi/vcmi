@@ -43,6 +43,7 @@ private:
 	std::shared_ptr<NNContainer> container;
 	float temperature;
 	Schema::Side side;
+	std::mutex rngMutex; // model is shared by AIs of client and server threads
 	std::mt19937 rng;
 
 	const int version = 13;

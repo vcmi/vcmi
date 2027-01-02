@@ -117,6 +117,7 @@ public:
 	void visitBattleSetStackProperty(BattleSetStackProperty & pack) override;
 	void visitBattleNextRound(BattleNextRound & pack) override;
 	void visitBattleTacticsEnded(BattleTacticsEnded & pack) override;
+	void visitBattleSideControlledByAI(BattleSideControlledByAI & pack) override;
 	void visitBattleCancelled(BattleCancelled & pack) override;
 	void visitBattleResultsApplied(BattleResultsApplied & pack) override;
 	void visitBattleEnded(BattleEnded & pack) override;

@@ -65,6 +65,7 @@ public:
 	void visitBuildBoat(BuildBoat & pack) override;
 	void visitQuestionAnswer(QuestionAnswer & pack) override;
 	void visitMakeAction(MakeAction & pack) override;
+	void visitFinishBattleWithAI(FinishBattleWithAI & pack) override;
 	void visitDigWithHero(DigWithHero & pack) override;
 	void visitCastAdvSpell(CastAdvSpell & pack) override;
 	void visitRequestStatistic(RequestStatistic & pack) override;
