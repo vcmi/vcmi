@@ -247,19 +247,20 @@ TEST_F(TurnOrderTest, specialtyDoesNotOvertakeFasterEnemyInRealBattle)
 	checkOrder(playRounds(2));
 }
 
-/// Standard creatures have no initiative of their own, so enabling initiative module should not affect them
+/// Initiative of standard creatures is equal to their speed, so enabling initiative module should not affect turn order
 TEST_F(TurnOrderTest, initiativeModuleKeepsOrderOfCreaturesWithoutInitiative)
 {
 	InitiativeModuleGuard module;
 	startGameWithArmies(orrin, {{marksman, 10}, {marksman, 10}}, valeska, {{archer, 31}});
 
-	EXPECT_EQ(defenderSideHero->getStackPtr(SlotID(0))->getInitiative(), 4 + 1);
+	// heroes are loaded with module disabled, so specialty gives no initiative here
+	EXPECT_EQ(defenderSideHero->getStackPtr(SlotID(0))->getInitiative(), 4);
 
 	gameHandler->battles->startBattle(attackerSideHero, defenderSideHero);
 
 	ASSERT_EQ(gameState()->currentBattles.size(), 1u);
 	ASSERT_EQ(battle()->getTerrainType(), ETerrainId::GRASS);
-	EXPECT_EQ(findStack(BattleSide::DEFENDER, archer)->getInitiative(), 4 + 1 + 1);
+	EXPECT_EQ(findStack(BattleSide::DEFENDER, archer)->getInitiative(), 4 + 1);
 	EXPECT_EQ(findStack(BattleSide::ATTACKER, marksman)->getInitiative(), 6 + 1);
 
 	checkOrder(playRounds(2));
@@ -275,7 +276,7 @@ TEST_F(TurnOrderTest, disabledInitiativeModuleAddsNoInitiativeBonuses)
 	for(const auto * unit : {findStack(BattleSide::ATTACKER, marksman), findStack(BattleSide::DEFENDER, archer)})
 	{
 		EXPECT_TRUE(unit->hasBonus(Selector::type()(BonusType::STACKS_SPEED).And(Selector::sourceTypeSel(BonusSource::TERRAIN_NATIVE))));
-		EXPECT_FALSE(unit->hasBonusOfType(BonusType::STACKS_INITIATIVE));
+		EXPECT_FALSE(unit->hasBonus(Selector::type()(BonusType::STACKS_INITIATIVE).And(Selector::sourceTypeSel(BonusSource::CREATURE_ABILITY).Not())));
 	}
 }
 
@@ -297,17 +298,15 @@ TEST_F(TurnOrderTest, initiativeFromCreatureConfigNeedsModule)
 	EXPECT_EQ(unit->getMovementRange(), type->getBaseSpeed());
 }
 
-/// Initiative skill is of use only to commanders that have initiative
+/// Initiative skill is available to all commanders, but only if module is active
 TEST_F(TurnOrderTest, commanderInitiativeSkill)
 {
 	startGame();
-	CCommanderInstance commander(gameState().get(), creatureByName("vcmi-test:testJuggernaut"));
-	CCommanderInstance withoutInitiative(gameState().get(), pikeman);
+	CCommanderInstance commander(gameState().get(), pikeman);
 	EXPECT_FALSE(vstd::contains(commander.getLevelUpSkillChoices(), ECommander::INITIATIVE));
 
 	InitiativeModuleGuard module;
 	EXPECT_TRUE(vstd::contains(commander.getLevelUpSkillChoices(), ECommander::INITIATIVE));
-	EXPECT_FALSE(vstd::contains(withoutInitiative.getLevelUpSkillChoices(), ECommander::INITIATIVE));
 
 	commander.secondarySkills.at(ECommander::INITIATIVE) = 1;
 	const auto bonuses = commander.getSkillBonuses(ECommander::INITIATIVE);
@@ -328,7 +327,25 @@ TEST_F(TurnOrderTest, commanderFromOlderSaveCanLevelUp)
 	EXPECT_EQ(loaded->secondarySkills.at(ECommander::INITIATIVE), 0);
 
 	InitiativeModuleGuard module;
-	EXPECT_EQ(loaded->getLevelUpSkillChoices().size(), 6u);
+	EXPECT_EQ(loaded->getLevelUpSkillChoices().size(), 7u);
+}
+
+/// Initiative ability of another unit adds to initiative taken from speed instead of replacing it
+TEST_F(TurnOrderTest, initiativeAuraAffectsCreatureWithoutInitiativeInConfig)
+{
+	InitiativeModuleGuard module;
+	startGame();
+	startBattle();
+	const auto * unit = addStack(BattleSide::ATTACKER, pikeman, leftHex, 1);
+	auto * source = addStack(BattleSide::ATTACKER, marksman, leftHex + 3 * GameConstants::BFIELD_WIDTH, 1);
+	const int before = unit->getInitiative();
+	EXPECT_EQ(before, unit->getMovementRange());
+
+	auto aura = std::make_shared<Bonus>(BonusDuration::PERMANENT, BonusType::STACKS_INITIATIVE, BonusSource::CREATURE_ABILITY, 1, BonusSourceID(marksman));
+	aura->propagator = std::make_shared<CPropagatorNodeType>(BonusNodeType::BATTLE_WIDE);
+	source->addNewBonus(aura);
+
+	EXPECT_EQ(unit->getInitiative(), before + 1);
 }
 
 /// Same check, but battle is started the way the adventure map starts it, through the battle processor

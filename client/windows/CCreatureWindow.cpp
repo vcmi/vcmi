@@ -170,11 +170,6 @@ static bool isInitiativeEnabled()
 	return LIBRARY->engineSettings()->getBoolean(EGameSettings::MODULE_INITIATIVE);
 }
 
-static bool hasInitiativeSkill(const CCommanderInstance * commander)
-{
-	return isInitiativeEnabled() && commander->getCreature()->getBaseInitiative() != 0;
-}
-
 static ImagePath skillToFile(int skill, int level, bool selected)
 {
 	if(skill == ECommander::INITIATIVE) // not present in WoG, uses own images
@@ -493,7 +488,7 @@ CStackWindow::CommanderMainSection::CommanderMainSection(CStackWindow * owner, i
 	};
 
 	std::vector<int> shownSkills = {ECommander::ATTACK, ECommander::DEFENSE, ECommander::HEALTH, ECommander::DAMAGE, ECommander::SPEED, ECommander::SPELL_POWER};
-	if(hasInitiativeSkill(stackWindow->info->commander))
+	if(isInitiativeEnabled())
 	{
 		shownSkills.push_back(ECommander::INITIATIVE);
 		pos.h += 80; // additional row of skills
@@ -1180,7 +1175,7 @@ void CStackWindow::initSections()
 
 		commanderMainSection = std::make_shared<CommanderMainSection>(this, 0);
 
-		auto size = std::make_optional<size_t>((info->levelupInfo ? 4 : 3) + (hasInitiativeSkill(info->commander) ? 1 : 0));
+		auto size = std::make_optional<size_t>((info->levelupInfo ? 4 : 3) + (isInitiativeEnabled() ? 1 : 0));
 		commanderBonusesSection = std::make_shared<BonusesSection>(this, 0, size);
 		deactivateObj(commanderBonusesSection);
 

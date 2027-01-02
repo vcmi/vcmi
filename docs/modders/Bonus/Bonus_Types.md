@@ -587,7 +587,7 @@ Increases movement speed of units in battle
 
 ### STACKS_INITIATIVE
 
-Increases initiative of units in battle. Has no effect on creatures without their own initiative, since they act according to their speed
+Increases initiative of units in battle. Used only if "initiative" module is enabled in game settings
 
 - val: additional initiative points
 

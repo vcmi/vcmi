@@ -89,7 +89,7 @@ In order to make functional creature you also need:
 	"speed" : 0,
 
 	// Optional, position in turn order. Used only if "initiative" module is enabled in game settings
-	// If not set, creature acts according to its speed
+	// If not set, initial value of "speed" is used
 	"initiative" : 0,
 
 	"damage" :

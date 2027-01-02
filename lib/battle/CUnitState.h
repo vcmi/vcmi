@@ -291,7 +291,6 @@ private:
 	BonusCachePerTurn immobilizedPerTurn;
 	BonusCachePerTurn stackSpeedPerTurn;
 	BonusCachePerTurn stackInitiativePerTurn;
-	BonusValueCache ownInitiative;
 	bool initiativeEnabled;
 	UnitBonusValuesProxy bonusCache;
 	BonusDerivedValueCache combatValue;

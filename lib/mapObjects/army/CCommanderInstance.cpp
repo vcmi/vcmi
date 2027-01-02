@@ -104,7 +104,7 @@ std::vector<int> CCommanderInstance::getLevelUpSkillChoices() const
 			result.push_back(i);
 	}
 
-	if(LIBRARY->engineSettings()->getBoolean(EGameSettings::MODULE_INITIATIVE) && getCreature()->getBaseInitiative() != 0
+	if(LIBRARY->engineSettings()->getBoolean(EGameSettings::MODULE_INITIATIVE)
 		&& secondarySkills.at(ECommander::INITIATIVE) < ECommander::MAX_SKILL_LEVEL)
 		result.push_back(ECommander::INITIATIVE);
 

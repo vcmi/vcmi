@@ -361,7 +361,6 @@ CUnitState::CUnitState():
 	shots(this),
 	stackSpeedPerTurn(this, Selector::type()(BonusType::STACKS_SPEED), BonusCacheMode::VALUE),
 	stackInitiativePerTurn(this, Selector::type()(BonusType::STACKS_INITIATIVE), BonusCacheMode::VALUE),
-	ownInitiative(this, Selector::type()(BonusType::STACKS_INITIATIVE).And(Selector::sourceTypeSel(BonusSource::CREATURE_ABILITY))),
 	initiativeEnabled(LIBRARY->engineSettings()->getBoolean(EGameSettings::MODULE_INITIATIVE)),
 	immobilizedPerTurn(this, Selector::type()(BonusType::SIEGE_WEAPON).Or(Selector::type()(BonusType::BIND_EFFECT)), BonusCacheMode::PRESENCE),
 	bonusCache(this),
@@ -650,8 +649,7 @@ void CUnitState::setPosition(const BattleHex & hex)
 
 int32_t CUnitState::getInitiative(int turn) const
 {
-	// creatures without their own initiative use speed instead
-	return initiativeEnabled && ownInitiative.hasBonus() ? stackInitiativePerTurn.getValue(turn) : stackSpeedPerTurn.getValue(turn);
+	return initiativeEnabled ? stackInitiativePerTurn.getValue(turn) : stackSpeedPerTurn.getValue(turn);
 }
 
 ui32 CUnitState::getMovementRange(int turn) const

@@ -369,40 +369,16 @@ TEST_F(UnitInitiativeTest, disabledModuleIgnoresInitiative)
 	expectInitiative(1, DEFAULT_SPEED);
 }
 
-TEST_F(UnitInitiativeModuleTest, unitWithoutInitiativeUsesCurrentSpeed)
-{
-	setDefaultExpectations();
-	initUnit();
-	expectInitiative(0, DEFAULT_SPEED);
-
-	addTimedBonus(BonusType::STACKS_SPEED, 5, 1);
-	expectInitiative(0, DEFAULT_SPEED + 5);
-	expectInitiative(1, DEFAULT_SPEED);
-}
-
-TEST_F(UnitInitiativeModuleTest, unitWithoutInitiativeIgnoresInitiativeBonuses)
-{
-	setDefaultExpectations();
-	initUnit();
-	for(auto source : {BonusSource::TERRAIN_NATIVE, BonusSource::HERO_SPECIAL})
-	{
-		addBonus(BonusType::STACKS_SPEED, source, 1);
-		addBonus(BonusType::STACKS_INITIATIVE, source, 1);
-	}
-
-	expectInitiative(0, DEFAULT_SPEED + 2);
-	expectInitiative(1, DEFAULT_SPEED + 2);
-}
-
-TEST_F(UnitInitiativeModuleTest, unitWithOwnInitiativeIgnoresSpeed)
+TEST_F(UnitInitiativeModuleTest, initiativeIgnoresSpeed)
 {
 	setDefaultExpectations();
 	initUnit();
 	addBonus(BonusType::STACKS_INITIATIVE, BonusSource::CREATURE_ABILITY, 4);
 	addBonus(BonusType::STACKS_INITIATIVE, BonusSource::TERRAIN_NATIVE, 1);
 	addTimedBonus(BonusType::STACKS_SPEED, 5, 1);
+	addTimedBonus(BonusType::STACKS_INITIATIVE, 3, 1);
 
-	expectInitiative(0, 5);
+	expectInitiative(0, 8);
 	expectInitiative(1, 5);
 }
 
