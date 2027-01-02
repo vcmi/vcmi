@@ -163,7 +163,6 @@ void StartGameTab::refreshGameData()
 	if (demoDataPresent)
 	{
 		ui->labelGameDataStatus->setText(tr("Demo data"));
-		ui->labelGameDataStatus->setStyleSheet(QStringLiteral("color: #a45b00;"));
 		ui->labelGameDataStatus->show();
 		ui->labelGameDataStatusIcon->setPixmap(QPixmap(QStringLiteral(":/icons/dialog-warning.png")));
 		ui->labelGameDataStatusIcon->show();
@@ -233,7 +232,6 @@ void StartGameTab::refreshGameData()
 	{
 		gameDataDescription = tr("Some game data is missing or unavailable.");
 	}
-	ui->labelGameDataStatus->setStyleSheet(gameDataNeedsAttention ? QStringLiteral("color: #a45b00;") : QStringLiteral("color: #16752b;"));
 	ui->labelGameDataDescription->setText(gameDataDescription);
 
 	ui->labelMissingCampaigns->setVisible(missingCampaigns);

@@ -345,14 +345,16 @@ if(WIN32)
 			OUTPUT_NAME "VCMI_mapeditor"
 			PROJECT_LABEL "VCMI_mapeditor"
 	)
+endif()
 
+if(WIN32 AND QT_VERSION_MAJOR EQUAL 5)
 	# FIXME: Can't to get CMP0020 working with Vcpkg and CMake 3.8.2
 	# So far I tried:
 	# - cmake_minimum_required set to 2.8.11 globally and in this file
 	# - cmake_policy in all possible places
 	# - used NO_POLICY_SCOPE to make sure no other parts reset policies
 	# Still nothing worked, warning kept appearing and WinMain didn't link automatically
-	target_link_libraries(vcmieditor Qt${QT_VERSION_MAJOR}::WinMain)
+	target_link_libraries(vcmieditor Qt5::WinMain)
 endif()
 
 if(APPLE)

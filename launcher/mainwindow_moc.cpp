@@ -375,6 +375,14 @@ void MainWindow::changeEvent(QEvent * event)
 	{
 		ui->retranslateUi(this);
 	}
+	else if(event->type() == QEvent::PaletteChange)
+	{
+		// Refresh palette colors cached by Qt style sheets after the palette has propagated.
+		QTimer::singleShot(0, this, [this]()
+		{
+			setStyleSheet(styleSheet());
+		});
+	}
 	QMainWindow::changeEvent(event);
 }
 

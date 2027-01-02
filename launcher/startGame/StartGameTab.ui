@@ -34,7 +34,6 @@ QGroupBox::title {
 QGroupBox * { font-weight: normal; }
 QPushButton, QComboBox, QToolButton { min-height: 28px; max-height: 28px; }
 QLabel#labelGameDataStatus {
- color: #16752b;
  font-weight: bold;
 }
 QToolButton#buttonGameEditor, QToolButton#buttonGameStart {

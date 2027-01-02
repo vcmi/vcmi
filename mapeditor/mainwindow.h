@@ -181,9 +181,11 @@ private:
 	void addGroupIntoCatalog(const QString & groupName, bool useCustomName, bool staticOnly, int ID);
 	void addHandlerIntoCatalog(const QString & groupName, const std::string & handler);
 
+	void updateToolIcons();
 	void changeBrushState(int idx);
 	void setTitle();
 	
+	void changeEvent(QEvent * event) override;
 	void closeEvent(QCloseEvent *event) override;
 	
 	bool getAnswerAboutUnsavedChanges();

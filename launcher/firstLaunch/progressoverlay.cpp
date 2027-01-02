@@ -10,15 +10,11 @@
 #include "progressoverlay.h"
 #include "../helper.h"
 #include <QVBoxLayout>
-#include <QPalette>
 
 ProgressOverlay::ProgressOverlay(QWidget *parent)
     : QWidget(parent)
 {
     setAutoFillBackground(true);
-    QPalette pal = palette();
-    pal.setColor(QPalette::Window, parent->palette().color(QPalette::Window));
-    setPalette(pal);
 
     setGeometry(parent->rect());
 
@@ -28,7 +24,7 @@ ProgressOverlay::ProgressOverlay(QWidget *parent)
 
     titleLabel = new QLabel(this);
     titleLabel->setAlignment(Qt::AlignCenter);
-    titleLabel->setStyleSheet("font-size: 16px; font-weight: 600;");
+    titleLabel->setObjectName(QStringLiteral("progressTitle"));
 
     fileLabel = new QLabel(this);
     fileLabel->setAlignment(Qt::AlignCenter);

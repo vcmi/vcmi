@@ -134,10 +134,10 @@ bool WindowNewMap::loadUserSettings()
 
 		ui->spinBoxLevels->setValue(mapGenOptions.getLevels());
 
-		ui->humanCombo->setCurrentIndex(mapGenOptions.getHumanOrCpuPlayerCount());
-		ui->cpuCombo->setCurrentIndex(mapGenOptions.getCompOnlyPlayerCount());
-		ui->humanTeamsCombo->setCurrentIndex(mapGenOptions.getTeamCount());
-		ui->cpuTeamsCombo->setCurrentIndex(mapGenOptions.getCompOnlyTeamCount());
+		ui->humanCombo->setCurrentIndex(ui->humanCombo->findData(mapGenOptions.getHumanOrCpuPlayerCount()));
+		ui->cpuCombo->setCurrentIndex(ui->cpuCombo->findData(mapGenOptions.getCompOnlyPlayerCount()));
+		ui->humanTeamsCombo->setCurrentIndex(ui->humanTeamsCombo->findData(mapGenOptions.getTeamCount()));
+		ui->cpuTeamsCombo->setCurrentIndex(ui->cpuTeamsCombo->findData(mapGenOptions.getCompOnlyTeamCount()));
 
 		switch (mapGenOptions.getWaterContent())
 		{
@@ -171,20 +171,14 @@ bool WindowNewMap::loadUserSettings()
 	}
 
 	updateTemplateList();
-	mapGenOptions.setMapTemplate(templ); // Can be null
-
-	if (templ)
+	if(templ)
 	{
-		std::string name = templ->getName();
-		for (size_t i = 0; i < ui->templateCombo->count(); i++)
+		const int index = ui->templateCombo->findData(data_cast(templ));
+		if(index >= 0)
 		{
-			if (ui->templateCombo->itemText(i).toStdString() == name)
-			{
-				ui->templateCombo->setCurrentIndex(i);
-				break;
-			}
+			ui->templateCombo->setCurrentIndex(index);
+			mapGenOptions.setMapTemplate(templ);
 		}
-		ret = true;
 	}
 
 	return ret;
@@ -477,7 +471,8 @@ void WindowNewMap::updateTemplateList()
 	if(!randomMap)
 		return;
 
-	mapGenOptions.setMapTemplate(nullptr);
+	// Saved settings can restore a pack even though the editor selects individual templates.
+	mapGenOptions.setTemplatePack(nullptr);
 	auto templates = mapGenOptions.getPossibleTemplates();
 	if(templates.empty())
 		return;

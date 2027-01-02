@@ -830,7 +830,7 @@ void CSettingsView::updateHelpLabelPreview(QLabel * label)
 	auto * subtitle = helpSubtitleLabels.value(label, nullptr);
 	const int availableWidth = qMax(0, subtitle ? subtitle->contentsRect().width() : label->contentsRect().width());
 	const QString elidedPreview = QFontMetrics(previewFont).elidedText(preview, Qt::ElideRight, availableWidth);
-	QColor subtitleColor = label->palette().color(QPalette::WindowText);
+	QColor subtitleColor = qApp->palette().color(QPalette::WindowText);
 	subtitleColor.setAlphaF(0.72);
 	const QString subtitleColorCss = QStringLiteral("rgba(%1,%2,%3,%4)").arg(subtitleColor.red()).arg(subtitleColor.green()).arg(subtitleColor.blue()).arg(subtitleColor.alphaF(), 0, 'f', 2);
 	if(subtitle)
@@ -1198,6 +1198,12 @@ void CSettingsView::changeEvent(QEvent *event)
 		Languages::fillLanguages(ui->comboBoxLanguage, false);
 		loadToggleButtonSettings();
 		updateSliderLabels();
+	}
+	else if(event->type() == QEvent::PaletteChange)
+	{
+		for(auto it = helpLabelOwners.cbegin(); it != helpLabelOwners.cend(); ++it)
+			if(it.key() == it.value())
+				updateHelpLabelPreview(it.key());
 	}
 	QWidget::changeEvent(event);
 }

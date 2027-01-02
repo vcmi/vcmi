@@ -17,6 +17,7 @@
 #include "../vcmiqt/InputEventHelper.h"
 
 #include <QApplication>
+#include <QProxyStyle>
 
 // Conan workaround https://github.com/conan-io/conan-center-index/issues/13332
 #ifdef VCMI_IOS
@@ -44,6 +45,32 @@ char ** argvForClient;
 #else
 # define MAIN_EXPORT
 #endif // VCMI_ANDROID
+
+class LauncherStyle final : public QProxyStyle
+{
+public:
+	LauncherStyle() : QProxyStyle("Fusion") {}
+
+	using QProxyStyle::polish;
+
+	void polish(QPalette & colors) override
+	{
+		QProxyStyle::polish(colors);
+		const bool dark = colors.window().color().lightness() < colors.windowText().color().lightness();
+		for(auto role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText})
+		{
+			colors.setColor(role, dark ? Qt::white : Qt::black);
+			colors.setColor(QPalette::Disabled, role, dark ? 0xaaaaaa : 0x686868);
+		}
+		colors.setColor(QPalette::Window, dark ? 0x1e1e1e : 0xf3f3f3);
+		colors.setColor(QPalette::Base, dark ? 0x2d2d2d : 0xffffff);
+		colors.setColor(QPalette::Button, dark ? 0x3c3c3c : 0xfafafa);
+		colors.setColor(QPalette::Mid, dark ? 0x505050 : 0xcccccc);
+		colors.setColor(QPalette::Midlight, dark ? 0x565656 : 0xe5e5e5);
+		colors.setColor(QPalette::Highlight, dark ? 0x4cc2ff : 0x0067c0);
+		colors.setColor(QPalette::HighlightedText, dark ? Qt::black : Qt::white);
+	}
+};
 
 int MAIN_EXPORT main(int argc, char * argv[])
 {
@@ -85,6 +112,7 @@ int MAIN_EXPORT main(int argc, char * argv[])
 	}
 #endif
 
+	app.setStyle(new LauncherStyle);
 	MainWindow mainWindow;
 #ifdef VCMI_ANDROID
 	// Qt 6 adds the display cutout to the window margins, which shifts the layout away from the camera
