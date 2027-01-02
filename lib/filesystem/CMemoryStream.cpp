@@ -26,9 +26,8 @@ si64 CMemoryStream::read(ui8 * data, si64 size)
 
 si64 CMemoryStream::seek(si64 position)
 {
-	si64 origin = tell();
 	this->position = std::min(position, size);
-	return tell() - origin;
+	return tell();
 }
 
 si64 CMemoryStream::tell()
