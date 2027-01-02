@@ -187,6 +187,7 @@ void InputSourceTouch::handleEventFingerDown(const SDL_TouchFingerEvent & tfinge
 	// FIXME: better place to update potentially changed settings?
 	params.longTouchTimeMilliseconds = settings["general"]["longTouchTimeMilliseconds"].Float();
 	params.hapticFeedbackEnabled = settings["general"]["hapticFeedback"].Bool();
+	params.doubleTapZoomEnabled = settings["input"]["doubleTapZoom"].Bool();
 
 	lastTapTimeTicks = touchEventTimeMs(tfinger);
 
@@ -214,7 +215,7 @@ void InputSourceTouch::handleEventFingerDown(const SDL_TouchFingerEvent & tfinge
 		case TouchState::IDLE:
 		{
 			lastTapPosition = convertTouchToMouse(tfinger);
-			doubleTapZoomCandidate = touchEventTimeMs(tfinger) - lastLeftClickTimeTicks < params.doubleTouchTimeMilliseconds && (lastTapPosition - lastLeftClickPosition).length() < params.doubleTouchToleranceDistance;
+			doubleTapZoomCandidate = params.doubleTapZoomEnabled && touchEventTimeMs(tfinger) - lastLeftClickTimeTicks < params.doubleTouchTimeMilliseconds && (lastTapPosition - lastLeftClickPosition).length() < params.doubleTouchToleranceDistance;
 			ENGINE->input().setCursorPosition(lastTapPosition);
 			ENGINE->events().dispatchTouchPress(lastTapPosition, true, params.touchToleranceDistance);
 			state = TouchState::TAP_DOWN_SHORT;

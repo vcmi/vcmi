@@ -106,6 +106,9 @@ struct TouchInputParameters
 	bool useRelativeMode = false;
 
 	bool hapticFeedbackEnabled = false;
+
+	/// dragging finger after a double tap zooms instead of panning
+	bool doubleTapZoomEnabled = false;
 };
 
 /// Class that handles touchscreen input from SDL events

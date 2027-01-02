@@ -2474,6 +2474,49 @@ Movement within this distance is still treated as a tap.</string>
                    </property>
                   </widget>
                  </item>
+                 <item row="6" column="0">
+                  <widget class="QLabel" name="labelDoubleTapZoom">
+                    <property name="buddy">
+                     <cstring>buttonDoubleTapZoom</cstring>
+                    </property>
+                   <property name="text">
+                    <string>Double tap and drag to zoom</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="6" column="1">
+                  <widget class="QToolButton" name="buttonDoubleTapZoom">
+                   <property name="toolTip">
+                    <string>Zoom with one finger by double tapping and dragging up or down without lifting the finger after the second tap.
+
+Pinch to zoom with two fingers works regardless of this option.</string>
+                   </property>
+                   <property name="minimumSize">
+                    <size>
+                     <width>120</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="maximumSize">
+                    <size>
+                     <width>120</width>
+                     <height>16777215</height>
+                    </size>
+                   </property>
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string/>
+                   </property>
+                   <property name="checkable">
+                    <bool>true</bool>
+                   </property>
+                  </widget>
+                 </item>
                 </layout>
                </widget>
               </item>

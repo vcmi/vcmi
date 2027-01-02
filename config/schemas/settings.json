@@ -349,6 +349,7 @@
 			"required" : [ 
 				"radialWheelGarrisonSwipe",
 				"touchToleranceDistance",
+				"doubleTapZoom",
 				"mouseToleranceDistance",
 				"shortcutToleranceDistance",
 				"enableMouse",
@@ -369,6 +370,10 @@
 				"touchToleranceDistance" : {
 					"type" : "number",
 					"default" : 20
+				},
+				"doubleTapZoom" : {
+					"type" : "boolean",
+					"default" : false
 				},
 				"mouseToleranceDistance" : {
 					"type" : "number",

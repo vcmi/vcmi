@@ -358,6 +358,7 @@ void CSettingsView::loadToggleButtonSettings()
 
 	setCheckbuttonState(ui->buttonRelativeCursorMode, settings["general"]["userRelativePointer"].Bool());
 	setCheckbuttonState(ui->buttonHapticFeedback, settings["general"]["hapticFeedback"].Bool());
+	setCheckbuttonState(ui->buttonDoubleTapZoom, settings["input"]["doubleTapZoom"].Bool());
 
 	setCheckbuttonState(ui->buttonHandleBackRightMouseButton, settings["input"]["handleBackRightMouseButton"].Bool());
 
@@ -1374,6 +1375,13 @@ void CSettingsView::on_buttonHapticFeedback_toggled(bool value)
 	Settings node = settings.write["general"]["hapticFeedback"];
 	node->Bool() = value;
 	updateCheckbuttonText(ui->buttonHapticFeedback);
+}
+
+void CSettingsView::on_buttonDoubleTapZoom_toggled(bool value)
+{
+	Settings node = settings.write["input"]["doubleTapZoom"];
+	node->Bool() = value;
+	updateCheckbuttonText(ui->buttonDoubleTapZoom);
 }
 
 void CSettingsView::on_sliderLongTouchDuration_valueChanged(int value)
