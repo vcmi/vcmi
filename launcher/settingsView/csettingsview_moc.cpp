@@ -226,28 +226,21 @@ public:
 void CSettingsView::loadSettings()
 {
 	ui->groupBoxUpdates->setVisible(UpdateChecker::isEnabled());
+	const bool hasTouchscreen = Helper::hasTouchscreen();
+	ui->groupBoxInputTouchscreen->setVisible(hasTouchscreen);
+	const bool touchscreenTutorialCompleted = persistentStorage["gui"]["tutorialCompleted0"].Bool() || persistentStorage["gui"]["tutorialCompleted1"].Bool();
+	ui->labelResetTutorialTouchscreen->setVisible(hasTouchscreen && touchscreenTutorialCompleted);
+	ui->pushButtonResetTutorialTouchscreen->setVisible(hasTouchscreen && touchscreenTutorialCompleted);
 
 #ifdef VCMI_MOBILE
 	ui->labelCursorType->setText(tr("Show cursor"));
 	ui->comboBoxDisplayMode->hide();
 	ui->labelDisplayMode->hide();
-
-	if(!persistentStorage["gui"]["tutorialCompleted0"].Bool() && !persistentStorage["gui"]["tutorialCompleted1"].Bool())
-	{
-		ui->labelResetTutorialTouchscreen->hide();
-		ui->pushButtonResetTutorialTouchscreen->hide();		
-	}
 #else
 	ui->widgetReservedAreaLabel->hide();
 	ui->sliderReservedArea->hide();
-	ui->labelRelativeCursorMode->hide();
-	ui->buttonRelativeCursorMode->hide();
-	ui->sliderRelativeCursorSpeed->hide();
-	ui->widgetRelativeCursorSpeedLabel->hide();
 	ui->buttonHapticFeedback->hide();
 	ui->labelHapticFeedback->hide();
-	ui->labelResetTutorialTouchscreen->hide();
-	ui->pushButtonResetTutorialTouchscreen->hide();
 	EDisplayMode displayMode = getDisplayMode();
 	int displayModeIndex = 0;
 	if(displayMode == EDisplayMode::FULLSCREEN)
