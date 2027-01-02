@@ -566,6 +566,11 @@ std::optional<AIPath> findEntranceGuardPath(
 			continue;
 		}
 
+		// moving onto such an object, e.g. a border guard, only triggers its visit, without a battle with the guard next to it
+		const auto * object = aiNk->cc->getTopObj(destination);
+		if(object && object->isBlockedVisitable())
+			continue;
+
 		auto paths = aiNk->pathfinder->getPathInfo(
 			destination,
 			aiNk->isObjectGraphAllowed());
@@ -897,7 +902,9 @@ Goals::TGoalVec ExplorationBehavior::decompose(const Nullkiller * aiNk) const
 
 						// Please check for visible tile and not the visible object due to possible partial visibility
 						// checking the object itself might incorrectly abort the exploration of the fog behind it
-						if(exitObj && !aiNk->cc->isVisible(exitObj->visitablePos()))
+						// exit with a known enemy is not probed, so visiting the entrance would explore nothing
+						if(exitObj && !aiNk->cc->isVisible(exitObj->visitablePos())
+							&& aiNk->memory->getHiddenGuardStrength(exitObj->visitablePos()) == 0)
 						{
 							tasks.push_back(sptr(Composition().addNext(ExplorationPoint(obj->visitablePos(), 50)).addNext(CaptureObject(obj))));
 						}

@@ -11,6 +11,7 @@
 #include "DangerHitMapAnalyzer.h"
 
 #include "../Engine/Nullkiller.h"
+#include "../Engine/NullkillerSharedState.h"
 #include "../pforeach.h"
 #include "../../../lib/callback/GameRandomizer.h"
 #include "../../../lib/logging/VisualLogger.h"
@@ -79,9 +80,33 @@ static void updateThreat(HitMapNode & node, const HitMapInfo & newThreat)
 	}
 }
 
+HitMap & DangerHitMapAnalyzer::sharedHitMap() const
+{
+	return aiNk->sharedState->hitMap;
+}
+
+bool DangerHitMapAnalyzer::isHitMapUpToDate() const
+{
+	return hitMapUpToDate && sharedHitMap().generation == hitMapGeneration;
+}
+
+static void resizeTileArray(auto & array, const int3 & mapSize)
+{
+	if(array.shape()[0] != mapSize.x || array.shape()[1] != mapSize.y || array.shape()[2] != mapSize.z)
+		array.resize(boost::extents[mapSize.x][mapSize.y][mapSize.z]);
+}
+
+static bool containsTile(const auto & array, const int3 & tile)
+{
+	return tile.x >= 0 && tile.y >= 0 && tile.z >= 0
+		&& tile.x < static_cast<int>(array.shape()[0])
+		&& tile.y < static_cast<int>(array.shape()[1])
+		&& tile.z < static_cast<int>(array.shape()[2]);
+}
+
 void DangerHitMapAnalyzer::updateHitMap()
 {
-	if(hitMapUpToDate)
+	if(isHitMapUpToDate())
 		return;
 
 	logAi->trace("Update danger hitmap");
@@ -91,9 +116,12 @@ void DangerHitMapAnalyzer::updateHitMap()
 
 	auto cc = aiNk->cc.get();
 	auto mapSize = aiNk->cc->getMapSize();
-	
-	if(hitMap.shape()[0] != mapSize.x || hitMap.shape()[1] != mapSize.y || hitMap.shape()[2] != mapSize.z)
-		hitMap.resize(boost::extents[mapSize.x][mapSize.y][mapSize.z]);
+	auto & hitMap = sharedHitMap().nodes;
+
+	// threats are computed from enemy heroes the player sees now, so those left on fogged tiles would be stale
+	resizeTileArray(hitMap, mapSize);
+	std::fill_n(hitMap.data(), hitMap.num_elements(), HitMapNode());
+	hitMapGeneration = ++sharedHitMap().generation;
 
 	enemyHeroAccessibleObjects.clear();
 	townThreats.clear();
@@ -139,10 +167,6 @@ void DangerHitMapAnalyzer::updateHitMap()
 		}
 	}
 
-	foreach_visible_tile_pos(*aiNk->cc, [&](const int3 & pos){
-		hitMap[pos.x][pos.y][pos.z].reset();
-	});
-
 	for(auto pair : heroes)
 	{
 		if(!pair.first.isValidPlayer())
@@ -160,31 +184,30 @@ void DangerHitMapAnalyzer::updateHitMap()
 
 		aiNk->makingTurnInterruption.interruptionPoint();
 
-		pforeachTilePaths(mapSize, aiNk, [&](const int3 & pos, const std::vector<AIPath> & paths)
+		pforeachTileReach(mapSize, aiNk, [&](const int3 & pos, const std::vector<AITileReach> & reaches)
 		{
-			for(const AIPath & path : paths)
+			for(const AITileReach & reach : reaches)
 			{
-				if(path.getFirstBlockedAction())
-					continue;
-
+				const CGHeroInstance * hero = reach.actor->hero;
+				const uint64_t heroStrength = normalizeHeroStrength(hero->getHeroStrength()) * getHeroArmyStrengthWithCommander(hero, reach.actor->creatureSet);
 				auto & node = hitMap[pos.x][pos.y][pos.z];
 
 				HitMapInfo newThreat;
 
-				newThreat.heroPtr = HeroPtr(path.targetHero, aiNk->cc.get());
-				newThreat.turn = path.turn();
-				newThreat.threat = path.getHeroStrength() * (1 - path.movementCost() / 2.0);
+				newThreat.heroPtr = HeroPtr(hero, aiNk->cc.get());
+				newThreat.turn = reach.turns;
+				newThreat.threat = heroStrength * (1 - reach.cost / 2.0);
 				// TODO: Mircea: Why is this danger calculated so differently than FuzzyHelper::evaluateDanger?
 				// shouldn't it use the path danger instead of hero strength?
-				newThreat.danger = path.getHeroStrength();
+				newThreat.danger = heroStrength;
 #if NK2AI_TRACE_LEVEL >= 1
-				auto danger2 = aiNk->dangerEvaluator->evaluateDanger(pos, path.targetHero);
+				auto danger2 = aiNk->dangerEvaluator->evaluateDanger(pos, hero);
 				logAi->trace("Danger comparison for (%d %d %d) %s is %f vs %f",
-					pos.x, pos.y, pos.z, path.targetHero->getNameTranslated(), newThreat.danger, danger2);
+					pos.x, pos.y, pos.z, hero->getNameTranslated(), newThreat.danger, danger2);
 #endif
 				updateThreat(node, newThreat);
 
-				if(path.targetHero->visitablePos() != pos)
+				if(hero->visitablePos() != pos)
 				{
 					if(auto approaching = approachingThreats.find(pos); approaching != approachingThreats.end())
 						updateThreat(approaching->second, newThreat);
@@ -199,7 +222,7 @@ void DangerHitMapAnalyzer::updateHitMap()
 						auto & threats = townThreats[obj->id];
 						auto threat = std::find_if(threats.begin(), threats.end(), [&](const HitMapInfo & i) -> bool
 							{
-								return i.heroPtr.idOrNone() == path.targetHero->id;
+								return i.heroPtr.idOrNone() == hero->id;
 							});
 
 						if(threat == threats.end())
@@ -216,7 +239,7 @@ void DangerHitMapAnalyzer::updateHitMap()
 						if(newThreat.turn == 0)
 						{
 							if(cc->getPlayerRelations(obj->tempOwner, aiNk->playerID) != PlayerRelations::ENEMIES)
-								enemyHeroAccessibleObjects.emplace_back(path.targetHero, obj);
+								enemyHeroAccessibleObjects.emplace_back(hero, obj);
 						}
 					}
 				}
@@ -238,8 +261,7 @@ void DangerHitMapAnalyzer::calculateTileOwners()
 	auto * cc = aiNk->cc.get();
 	auto mapSize = aiNk->cc->getMapSize();
 
-	if(hitMap.shape()[0] != mapSize.x || hitMap.shape()[1] != mapSize.y || hitMap.shape()[2] != mapSize.z)
-		hitMap.resize(boost::extents[mapSize.x][mapSize.y][mapSize.z]);
+	resizeTileArray(closestTowns, mapSize);
 
 	std::vector<std::unique_ptr<CGHeroInstance>> temporaryHeroes;
 	HeroMap<const CGTownInstance *> heroTownMap;
@@ -264,7 +286,8 @@ void DangerHitMapAnalyzer::calculateTileOwners()
 	for(const ObjectInstanceID objId : aiNk->memory->visitableObjs)
 	{
 		const CGObjectInstance * obj = cc->getObjInstance(objId);
-		if(obj && obj->ID == Obj::TOWN)
+		// own towns are added from getTownsInfo() below
+		if(obj && obj->ID == Obj::TOWN && obj->getOwner() != aiNk->playerID)
 			addTownHero(dynamic_cast<const CGTownInstance *>(obj));
 	}
 
@@ -278,33 +301,30 @@ void DangerHitMapAnalyzer::calculateTileOwners()
 
 	aiNk->pathfinder->updatePaths(townHeroes, ps);
 
-	pforeachTilePaths(mapSize, aiNk, [&](const int3 & pos, const std::vector<AIPath> & paths)
+	pforeachTileReach(mapSize, aiNk, [&](const int3 & pos, const std::vector<AITileReach> & reaches)
 		{
 			float ourDistance = std::numeric_limits<float>::max();
 			float enemyDistance = std::numeric_limits<float>::max();
 			const CGTownInstance * enemyTown = nullptr;
 			const CGTownInstance * ourTown = nullptr;
 
-			for(const AIPath & path : paths)
+			for(const AITileReach & reach : reaches)
 			{
-				if(!path.targetHero || path.getFirstBlockedAction())
-					continue;
-
-				const auto *town = heroTownMap[path.targetHero];
+				const auto *town = heroTownMap.at(reach.actor->hero);
 
 				if(town->getOwner() == aiNk->playerID)
 				{
-					if(ourDistance > path.movementCost())
+					if(ourDistance > reach.cost)
 					{
-						ourDistance = path.movementCost();
+						ourDistance = reach.cost;
 						ourTown = town;
 					}
 				}
 				else
 				{
-					if(enemyDistance > path.movementCost())
+					if(enemyDistance > reach.cost)
 					{
-						enemyDistance = path.movementCost();
+						enemyDistance = reach.cost;
 						enemyTown = town;
 					}
 				}
@@ -312,15 +332,15 @@ void DangerHitMapAnalyzer::calculateTileOwners()
 
 			if(vstd::isAlmostEqual(ourDistance, enemyDistance))
 			{
-				hitMap[pos.x][pos.y][pos.z].closestTown = nullptr;
+				closestTowns[pos.x][pos.y][pos.z] = nullptr;
 			}
 			else if(!enemyTown || ourDistance < enemyDistance)
 			{
-				hitMap[pos.x][pos.y][pos.z].closestTown = ourTown;
+				closestTowns[pos.x][pos.y][pos.z] = ourTown;
 			}
 			else
 			{
-				hitMap[pos.x][pos.y][pos.z].closestTown = enemyTown;
+				closestTowns[pos.x][pos.y][pos.z] = enemyTown;
 			}
 		});
 }
@@ -334,16 +354,12 @@ const std::vector<HitMapInfo> & DangerHitMapAnalyzer::getTownThreats(const CGTow
 	return result == townThreats.end() ? empty : result->second;
 }
 
-PlayerColor DangerHitMapAnalyzer::getTileOwner(const int3 & tile) const
-{
-	const auto *town = getClosestTown(tile);
-
-	return town ? town->getOwner() : PlayerColor::NEUTRAL;
-}
-
 const CGTownInstance * DangerHitMapAnalyzer::getClosestTown(const int3 & tile) const
 {
-	return getTileThreat(tile).closestTown;
+	if(!containsTile(closestTowns, tile))
+		throw std::out_of_range("Tile owners have no tile " + tile.toString());
+
+	return closestTowns[tile.x][tile.y][tile.z];
 }
 
 uint64_t DangerHitMapAnalyzer::enemyCanKillOurHeroesAlongThePath(const AIPath & path) const
@@ -371,10 +387,12 @@ const HitMapNode & DangerHitMapAnalyzer::getApproachingThreat(const int3 & tile)
 
 const HitMapNode & DangerHitMapAnalyzer::getTileThreat(const int3 & tile) const
 {
-	if(tile.x < 0 || tile.y < 0 || tile.z < 0
-		|| tile.x >= static_cast<int>(hitMap.shape()[0])
-		|| tile.y >= static_cast<int>(hitMap.shape()[1])
-		|| tile.z >= static_cast<int>(hitMap.shape()[2]))
+	const auto & hitMap = sharedHitMap().nodes;
+
+	if(sharedHitMap().generation != hitMapGeneration)
+		throw std::logic_error("Danger hit map of player " + aiNk->playerID.toString() + " is read after it was recomputed for another player");
+
+	if(!containsTile(hitMap, tile))
 		throw std::out_of_range("Danger hit map has no tile " + tile.toString());
 
 	return hitMap[tile.x][tile.y][tile.z];

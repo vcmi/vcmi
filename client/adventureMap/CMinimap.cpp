@@ -103,8 +103,8 @@ void CMinimapInstance::showAll(Canvas & to)
 
 CMinimap::CMinimap(const Rect & position)
 	: CIntObject(LCLICK | SHOW_POPUP | DRAG | MOVE | GESTURE, position.topLeft())
-	, heroIcon(ENGINE->renderHandler().loadImage(ImagePath::builtin("minimapIcons/hero"), EImageBlitMode::WITH_SHADOW_AND_FLAG_COLOR))
-	, townIcon(ENGINE->renderHandler().loadImage(ImagePath::builtin("minimapIcons/town"), EImageBlitMode::WITH_SHADOW_AND_FLAG_COLOR))
+	, heroIcon(ENGINE->renderHandler().loadImage(ImagePath::builtin("minimapIcons/hero"), EImageBlitMode::WITH_SHADOW_AND_OVERLAY))
+	, townIcon(ENGINE->renderHandler().loadImage(ImagePath::builtin("minimapIcons/town"), EImageBlitMode::WITH_SHADOW_AND_OVERLAY))
 	, level(0)
 {
 	OBJECT_CONSTRUCTION;

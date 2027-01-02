@@ -86,6 +86,28 @@ TEST_F(ObstacleTest, NotApplicableTargetWhenHexBlockedByUnit)
 	EXPECT_FALSE(subject->applicableTarget(problemMock, &mechanicsMock, target));
 }
 
+TEST_F(ObstacleTest, ApplicableTargetWhenHexBlockedByUnitAndClearTilesNotRequired)
+{
+	setupEffect(JsonNode());
+	battleFake->setupEmptyBattlefield();
+
+	const BattleHex hex(5, 5);
+	auto & unit = unitsFake.add(BattleSide::ATTACKER);
+	EXPECT_CALL(unit, getPosition()).WillRepeatedly(Return(hex));
+	EXPECT_CALL(unit, doubleWide()).WillRepeatedly(Return(false));
+	EXPECT_CALL(unit, alive()).WillRepeatedly(Return(true));
+	EXPECT_CALL(unit, isGhost()).WillRepeatedly(Return(false));
+
+	EXPECT_CALL(mechanicsMock, isMassive()).WillRepeatedly(Return(false));
+	EXPECT_CALL(mechanicsMock, requiresClearTiles()).WillRepeatedly(Return(false));
+	EXPECT_CALL(*battleFake, getUnitsIf(_)).Times(AtLeast(0));
+
+	Target target;
+	target.emplace_back(hex);
+
+	EXPECT_TRUE(subject->applicableTarget(problemMock, &mechanicsMock, target));
+}
+
 TEST_F(ObstacleTest, NotApplicableTargetWhenEmptyTarget)
 {
 	setupEffect(JsonNode());
@@ -98,11 +120,11 @@ TEST_F(ObstacleTest, NotApplicableTargetWhenEmptyTarget)
 	EXPECT_FALSE(subject->applicableTarget(problemMock, &mechanicsMock, Target()));
 }
 
-TEST_F(ObstacleTest, NotApplicableWhenHiddenAndHideNativeWithEnemyNativeStack)
+TEST_F(ObstacleTest, NotApplicableWhenHiddenAndVisibleToNativeWithEnemyNativeStack)
 {
 	JsonNode config;
 	config["hidden"].Bool() = true;
-	config["hideNative"].Bool() = true;
+	config["hideNative"].Bool() = false;
 	setupEffect(config);
 
 	MockCStack nativeStack;
@@ -116,11 +138,11 @@ TEST_F(ObstacleTest, NotApplicableWhenHiddenAndHideNativeWithEnemyNativeStack)
 	EXPECT_FALSE(subject->applicableGeneral(problemMock, &mechanicsMock));
 }
 
-TEST_F(ObstacleTest, ApplicableWhenHiddenAndHideNativeWithoutEnemyNativeStack)
+TEST_F(ObstacleTest, ApplicableWhenHiddenAndVisibleToNativeWithoutEnemyNativeStack)
 {
 	JsonNode config;
 	config["hidden"].Bool() = true;
-	config["hideNative"].Bool() = true;
+	config["hideNative"].Bool() = false;
 	setupEffect(config);
 
 	battleFake->setupNativeStacks(TStacks(), TerrainId(0));

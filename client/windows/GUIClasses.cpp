@@ -677,9 +677,15 @@ void CLevelWindow::answer(ui32 selection)
 		owner->cb->selectionMade(selection, questionID);
 }
 
+bool CLevelWindow::awaitsAnswer() const
+{
+	// even with no skill to offer the server waits for the answer
+	return questionID.hasValue() && !selectionSubmitted;
+}
+
 void CLevelWindow::close()
 {
-	if(!selectionSubmitted && !skills.empty())
+	if(awaitsAnswer())
 		return;
 
 	CWindowObject::close();
@@ -1003,14 +1009,14 @@ CShipyardWindow::CShipyardWindow(const TResources & cost, int state, BoatId boat
 		const auto patterns = LIBRARY->terviewh->getTerrainViewPatternsById(terrain->getId(), "n1");
 		const auto & pattern = patterns.value().get().front();
 		auto terrainTile = terrainAnimation->getImage(pattern.mapping.front().first);
-		auto terrainBackground = ENGINE->renderHandler().createImage(previewDimensions, CanvasScalingPolicy::AUTO);
+		auto terrainBackground = ENGINE->renderHandler().createImage(previewDimensions, CanvasScalingPolicy::IGNORE);
 		auto canvas = terrainBackground->getCanvas();
 
 		for(int y = 0; y < previewDimensions.y; y += terrainTile->height())
 			for(int x = 0; x < previewDimensions.x; x += terrainTile->width())
 				canvas.draw(terrainTile, Point(x, y));
 
-		bgWater = std::make_shared<CPicture>(terrainBackground, previewPosition);
+		bgWater = std::make_shared<CPicture>(ENGINE->renderHandler().createUpscalableImage(terrainBackground, EImageBlitMode::OPAQUE), previewPosition);
 	}
 
 	const auto * boatConstructor = dynamic_cast<const BoatInstanceConstructor *>(&LIBRARY->objtypeh->getHandlerFor(Obj::BOAT, boatType));

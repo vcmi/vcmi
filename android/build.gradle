@@ -2,9 +2,15 @@
 buildscript {
 	repositories {
 		google()
+		// Maven Central rate-limits shared CI runner IPs (HTTP 429)
+		maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
 		mavenCentral()
-		maven {
-			url 'https://www.jitpack.io'
+		// Only on JitPack; without the filter every build first queries Maven Central for it
+		exclusiveContent {
+			forRepository {
+				maven { url 'https://www.jitpack.io' }
+			}
+			filter { includeGroup 'com.github.zellius' }
 		}
 	}
 	dependencies {
@@ -22,4 +28,16 @@ allprojects {
 
 task clean(type: Delete) {
 	delete rootProject.buildDir
+}
+
+if (project.hasProperty("disableDebugBundleTasks")) {
+	gradle.taskGraph.whenReady {
+		it.allTasks.findAll { task ->
+			return task.name.contains("Debug") && !task.name.contains("Release")
+		}
+		.each { task ->
+			println "Disabling debug task: ${task.name}"
+			task.enabled = false
+		}
+	}
 }

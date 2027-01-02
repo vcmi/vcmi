@@ -31,7 +31,6 @@ set(vcmisdl3_SRCS
 	render/ScalableImage.cpp
 	render/RenderHandler.cpp
 	render/SDLImage.cpp
-	render/SDLImageLoader.cpp
 	render/SDLImageScaler.cpp
 	render/SDLRWwrapper.cpp
 	render/ScreenHandler.cpp
@@ -69,13 +68,13 @@ set(vcmisdl3_HEADERS
 	render/ScalableImage.h
 	render/RenderHandler.h
 	render/SDLImage.h
-	render/SDLImageLoader.h
 	render/SDLImageScaler.h
 	render/SDLRWwrapper.h
 	render/ScreenHandler.h
 	render/SDL_Extensions.h
 	render/TextTextureCache.h
 	render/SDL_PixelAccess.h
+	render/WeakCache.h
 )
 
 assign_source_group(${vcmisdl3_SRCS} ${vcmisdl3_HEADERS})

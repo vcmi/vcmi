@@ -31,6 +31,7 @@ protected:
 
 public:
 	bool hasNameTextID() const override;
+	void afterLoadFinalization(LibraryLoadContext & context) override;
 
 	void initializeObject(CGDwelling * object) const override;
 	void randomizeObject(CGDwelling * object, IGameRandomizer & gameRandomizer) const override;

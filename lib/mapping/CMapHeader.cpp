@@ -135,11 +135,6 @@ CMapHeader::CMapHeader()
 
 CMapHeader::~CMapHeader() = default;
 
-ui8 CMapHeader::levels() const
-{
-	return mapLayers.size();
-}
-
 void CMapHeader::registerMapStrings()
 {
 	//get supported languages. Assuming that translation containing most strings is the base language
@@ -245,6 +240,13 @@ std::string mapRegisterLocalizedString(const std::string & modContext, CMapHeade
 
 std::string mapRegisterLocalizedString(const std::string & modContext, CMapHeader & mapHeader, const TextIdentifier & UID, const std::string & localized, const std::string & language)
 {
+	// MetaString with identifier of an empty text is not empty(), which would hide the default text
+	if(localized.empty())
+	{
+		mapHeader.translations.Struct()[language].Struct().erase(UID.get());
+		return "";
+	}
+
 	mapHeader.texts->registerString(modContext, UID, localized);
 	mapHeader.translations.Struct()[language].Struct()[UID.get()].String() = localized;
 	return UID.get();

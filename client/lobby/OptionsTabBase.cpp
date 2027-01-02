@@ -479,6 +479,9 @@ void OptionsTabBase::recreate(bool campaign)
 
 		if(auto buttonTurnOptions = widget<CIntObject>("buttonTurnOptions"))
 			buttonTurnOptions->setEnabled(false);
+
+		if(auto turnSlider = widget<CSlider>("sliderTurnDuration"))
+			turnSlider->block(true);
 	}
 
 	if(auto textureCampaignOverdraw = widget<CFilledTexture>("textureCampaignOverdraw"))

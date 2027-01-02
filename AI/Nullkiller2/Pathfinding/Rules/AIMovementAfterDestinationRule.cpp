@@ -260,7 +260,7 @@ namespace AIPathfinding
 
 		auto enemyHero = destination.nodeHero && destination.heroRelations == PlayerRelations::ENEMIES;
 
-		if(!enemyHero && !isObjectRemovable(destination.nodeObject))
+		if(!enemyHero && !isObjectRemovable(aiNk, destination.nodeObject))
 		{
 			if(nodeStorage->getHero(destination.node) == destination.nodeHero)
 				return true;

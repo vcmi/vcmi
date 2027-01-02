@@ -331,20 +331,21 @@ std::vector<const CStack *> BattleSpellMechanics::getAffectedStacks(const Target
 		vstd::concatenate(all, one);
 	});
 
-	std::set<const CStack *> stacks;
+	// Spell-like attacks roll damage in target order.
+	std::set<uint32_t> stackIds;
 
 	for(const Destination & dest : all)
 	{
 		if(dest.unitValue && !dest.unitValue->isInvincible())
-		{
-			//FIXME: remove and return battle::Unit
-			stacks.insert(battle()->battleGetStackByID(dest.unitValue->unitId(), false));
-		}
+			stackIds.insert(dest.unitValue->unitId());
 	}
 
-	std::vector<const CStack *> res;
-	std::copy(stacks.begin(), stacks.end(), std::back_inserter(res));
-	return res;
+	//FIXME: remove and return battle::Unit
+	std::vector<const CStack *> stacks;
+	stacks.reserve(stackIds.size());
+	for(const auto id : stackIds)
+		stacks.push_back(battle()->battleGetStackByID(id, false));
+	return stacks;
 }
 
 void BattleSpellMechanics::cast(ServerCallback * server, const Target & target)
@@ -398,6 +399,22 @@ void BattleSpellMechanics::cast(ServerCallback * server, const Target & target)
 	{
 		spellCost = 1;
 		sc.activeCast = true;
+	}
+
+	// H3: only one Enchanter casts, but all Enchanters of its side that can act play cast animation
+	if(mode == Mode::ENCHANTER)
+	{
+		const auto * casterUnit = battle()->battleGetUnitByID(sc.casterStack);
+		auto enchanters = battle()->battleGetUnitsIf([casterUnit](const battle::Unit * unit)
+		{
+			return unit != casterUnit
+				&& unit->controllingSide() == casterUnit->controllingSide()
+				&& unit->canMove()
+				&& unit->hasBonusOfType(BonusType::ENCHANTER);
+		});
+
+		for(const auto * unit : enchanters)
+			sc.supportingCasters.push_back(unit->unitId());
 	}
 
 	beforeCast(sc, *server->getRNG(), target);

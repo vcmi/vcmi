@@ -17,6 +17,7 @@ class EntityService;
 class CDefFile;
 class SDLImageShared;
 class ScalableImageShared;
+struct ImageLayers;
 class AssetGenerator;
 class HdImageLoader;
 
@@ -30,10 +31,6 @@ class RenderHandler final : public IRenderHandler
 	std::map<AnimationPath, std::map<int, std::map<int, std::pair<std::string, CDefFile::SSpriteDef>>>> animationSpriteDefs;
 	std::map<AnimationPath, std::weak_ptr<CDefFile>> animationFiles;
 	std::map<AnimationPath, AnimationLayoutMap> animationLayouts;
-	/// Mode the locators of animationLayouts were created with. Missing for generated layouts
-	std::map<AnimationPath, EImageBlitMode> animationLayoutModes;
-	/// Copies of animationLayouts with locators of the original mode switched to the requested one
-	std::map<AnimationPath, std::map<EImageBlitMode, AnimationLayoutMap>> animationLayoutVariants;
 	std::map<SharedImageLocator, std::weak_ptr<ScalableImageShared>> imageFiles;
 	std::map<EFonts, std::shared_ptr<const IFont>> fonts;
 	std::shared_ptr<AssetGenerator> assetGenerator;
@@ -48,8 +45,9 @@ class RenderHandler final : public IRenderHandler
 	std::pair<std::string, CDefFile::SSpriteDef> getAnimationSpriteDef(const AnimationPath & path, int frame, int group);
 	ImagePath getAnimationFrameName(const AnimationPath & path, int frame, int group);
 	std::shared_ptr<CDefFile> getAnimationFile(const AnimationPath & path);
-	AnimationLayoutMap & getAnimationLayout(const AnimationPath & path, int scalingFactor, EImageBlitMode mode);
-	void initFromJson(AnimationLayoutMap & layout, const JsonNode & config, EImageBlitMode mode) const;
+	/// Layout is shared by all modes, so mode has to be set in its locators before use
+	AnimationLayoutMap & getAnimationLayout(const AnimationPath & path, int scalingFactor);
+	void initFromJson(AnimationLayoutMap & layout, const JsonNode & config) const;
 
 	void addImageListEntry(size_t index, size_t group, const std::string & listName, const std::string & imageName);
 	void addImageListEntries(const EntityService * service);
@@ -62,7 +60,7 @@ class RenderHandler final : public IRenderHandler
 
 	std::vector<std::shared_ptr<IImage>> paletteShiftedFrames;
 
-	std::shared_ptr<ISharedImage> loadImageFromFileUncached(const ImageLocator & locator);
+	ImageLayers loadImageFromFileUncached(const ImageLocator & locator);
 
 	ImageLocator getLocatorForAnimationFrame(const AnimationPath & path, int frame, int group, int scaling, EImageBlitMode mode);
 
@@ -90,6 +88,7 @@ public:
 	std::shared_ptr<CAnimation> loadAnimation(const AnimationPath & path, EImageBlitMode mode) override;
 
 	std::shared_ptr<CanvasImage> createImage(const Point & size, CanvasScalingPolicy scalingPolicy) override;
+	std::shared_ptr<IImage> createUpscalableImage(const std::shared_ptr<CanvasImage> & source, EImageBlitMode mode) override;
 
 	/// Returns font with specified identifer
 	std::shared_ptr<const IFont> loadFont(EFonts font) override;

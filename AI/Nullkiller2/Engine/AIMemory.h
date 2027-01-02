@@ -26,6 +26,7 @@ private:
 	std::map<ObjectInstanceID, std::pair<ObjectInstanceID, ObjectInstanceID>> oneWayPortalJourneys;
 	std::map<ObjectInstanceID, std::set<ObjectInstanceID>> oneWayPortalUnreturnedEntrances;
 	std::set<ObjectInstanceID> oneWayPortalsWithKnownReturn;
+	std::map<int3, uint64_t> hiddenGuards; ///< strength of armies met in map events or on hidden tiles, which are invisible to players
 
 public:
 	std::set<ObjectInstanceID> visitableObjs;
@@ -60,6 +61,12 @@ public:
 	void resetOneWayPortalState();
 	void loadOneWayPortalState(const JsonNode & source);
 	void saveOneWayPortalState(JsonNode & destination) const;
+	void rememberHiddenGuard(const int3 & tile, uint64_t strength);
+	void forgetHiddenGuard(const int3 & tile);
+	/// Strength of the army known to attack on this tile, 0 if there is none
+	uint64_t getHiddenGuardStrength(const int3 & tile) const;
+	void loadHiddenGuards(const JsonNode & source);
+	void saveHiddenGuards(JsonNode & destination) const;
 	// Utility method to reuse code, use visitableIds directly where possible to avoid time-of-check-to-time-of-use (TOCTOU) race condition
 	std::vector<const CGObjectInstance *> visitableIdsToObjsVector(const CCallback & cc) const;
 	// Utility method to reuse code, use visitableIds directly where possible to avoid time-of-check-to-time-of-use (TOCTOU) race condition

@@ -20,7 +20,8 @@
 #include "../../lib/json/JsonNode.h"
 #include "../translator.h"
 
-CampaignProperties::CampaignProperties(std::shared_ptr<Campaign> campaign):
+CampaignProperties::CampaignProperties(QWidget * parent, std::shared_ptr<Campaign> campaign):
+	QDialog(parent),
 	ui(new Ui::CampaignProperties),
 	campaign(campaign),
 	regions(campaign->campaignRegions)
@@ -60,8 +61,6 @@ CampaignProperties::CampaignProperties(std::shared_ptr<Campaign> campaign):
 	ui->comboBoxRegionPreset->setCurrentIndex(ui->comboBoxRegionPreset->count() - 1);
 
 	loadRegion();
-
-	show();
 }
 
 CampaignProperties::~CampaignProperties()
@@ -69,16 +68,14 @@ CampaignProperties::~CampaignProperties()
 	delete ui;
 }
 
-bool CampaignProperties::showCampaignProperties(std::shared_ptr<Campaign> campaign)
+bool CampaignProperties::showCampaignProperties(QWidget * parent, std::shared_ptr<Campaign> campaign)
 {
 	if(!campaign)
 		return false;
 
-	auto * dialog = new CampaignProperties(campaign);
+	CampaignProperties dialog(parent, campaign);
 
-	dialog->setAttribute(Qt::WA_DeleteOnClose);
-
-	return dialog->exec() == QDialog::Accepted;
+	return dialog.exec() == QDialog::Accepted;
 }
 
 void CampaignProperties::on_buttonBox_clicked(QAbstractButton * button)
@@ -101,7 +98,8 @@ void CampaignProperties::on_buttonBox_clicked(QAbstractButton * button)
 		campaign->outroVideo = VideoPath::builtin(ui->lineEditOutroVideo->text().toStdString());
 		accept();
 	}
-	close();
+	else
+		reject();
 }
 
 void CampaignProperties::on_comboBoxRegionPreset_currentIndexChanged(int index)

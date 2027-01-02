@@ -40,13 +40,17 @@ class DLL_EXPORT BattleEvaluator
 	BattleSide side;
 	DamageCache damageCache;
 	float strengthRatio;
-	int simulationTurnsCount;
+	BattleAISettings settings;
 
 public:
 	BattleAction selectStackAction(const CStack * stack);
 	bool attemptCastingSpell(const CStack * stack);
 	bool canCastSpell();
 	std::optional<PossibleSpellcast> findBestCreatureSpell(const CStack * stack);
+	/// Returns positions where the stack blocks a stronger allied stack
+	BattleHexArray findBlockingPositions(const CStack * stack, const BattleHexArray & positions);
+	/// Best way to bring an ally that can not reach any enemy on its own next to one
+	std::optional<PossibleSpellcast> findBestTeleport(const spells::Mechanics & mechanics, const CSpell * spell);
 	BattleAction goTowardsNearest(
 		const CStack * stack,
 		const BattleHexArray & movementTargets,
@@ -79,7 +83,7 @@ public:
 		BattleID battleID,
 		BattleSide side,
 		float strengthRatio,
-		int simulationTurnsCount);
+		const BattleAISettings & settings);
 
 	BattleEvaluator(
 		std::shared_ptr<Environment> env,
@@ -91,5 +95,5 @@ public:
 		BattleID battleID,
 		BattleSide side,
 		float strengthRatio,
-		int simulationTurnsCount);
+		const BattleAISettings & settings);
 };

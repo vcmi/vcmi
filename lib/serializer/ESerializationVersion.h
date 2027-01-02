@@ -88,14 +88,17 @@ enum class ESerializationVersion : int32_t
 	SCENARIO_LIST_STATUS, // scenario list includes entries incompatible with active mods, with the reason
 	HERO_MOVEMENT_LAYER, // hero movement packets store the pathfinding layer used by the movement step
 	COMPACT_SAVES, // saves no longer duplicate map data, and keep compressed replay snapshots in a chunk of their own
+	REPEATABLE_QUESTS, // quests store whether they can be completed more than once
+	TURN_START_PENDING, // turn order stores players whose turn-start events have not run yet
 	MAP_GEN_TEMPLATE_PACK, // CMapGenOptions selected template pack id
+	SPELL_CAST_SUPPORTING_CASTERS, // BattleSpellCast lists units that play cast animation along with the caster
 
 	RELEASE_170 = HOTA_MAP_STACK_COUNT,
 	RELEASE_174 = CUSTOM_GARRISON_TITLE,
 
 	MINIMAL = RELEASE_170,
 	MINIMAL_LOBBY = SCENARIO_LIST_STATUS, // client and server of lobby reject each other below this version
-	CURRENT = MAP_GEN_TEMPLATE_PACK,
+	CURRENT = SPELL_CAST_SUPPORTING_CASTERS,
 };
 
 static_assert(ESerializationVersion::MINIMAL <= ESerializationVersion::CURRENT, "Invalid serialization version definition!");

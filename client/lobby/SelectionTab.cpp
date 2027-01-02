@@ -344,7 +344,7 @@ SelectionTab::SelectionTab(ESelectionScreen Type)
 		searchBoxLabel = std::make_shared<CLabel>(55, 128, FONT_MEDIUM, ETextAlignment::CENTER, Colors::YELLOW, "Filter:");
 		searchInputRectangle = std::make_shared<TransparentFilledRectangle>(searchTextInputArea, ColorRGBA(0, 0, 0, 128));
 
-		searchInput = std::make_shared<CTextInput>(searchTextInputArea, FONT_SMALL, ETextAlignment::CENTER, true);
+		searchInput = std::make_shared<CTextInput>(searchTextInputArea, FONT_SMALL, ETextAlignment::CENTER, false);
 		searchInput->setCallback([this](const std::string & text) {
 									 std::shared_ptr<ElementInfo> selectedMap = getSelectedElement();
 									 bool hideSelectedElement = !selectedMap || !checkNameFilter(selectedMap->name);

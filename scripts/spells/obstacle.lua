@@ -63,7 +63,8 @@ local function isHexAvailable(battle, hex, mustBeClear)
 	if battle:hasFortifications() then
 		local part = battle:hexToWallPart(hex)
 		if part == ENUM.WallPart.invalid then return true end
-		if part == ENUM.WallPart.indestructiblePart or part == ENUM.WallPart.indestructibleGate then return false end
+		if part == ENUM.WallPart.indestructibleGate then return true end
+		if part == ENUM.WallPart.indestructiblePart then return false end
 		if part == ENUM.WallPart.bottomTower or part == ENUM.WallPart.upperTower then return false end
 		if battle:getWallState(part) ~= nil and battle:getWallState(part) > 0 then return false end
 	end
@@ -71,7 +72,7 @@ local function isHexAvailable(battle, hex, mustBeClear)
 end
 
 function Script:applicableGeneral(mechanics, problem)
-	if self.hidden and self.hideNative then
+	if self.hidden and not self.hideNative then
 		local battle = mechanics:getBattle()
 		if battle:hasNativeStack(otherSide(mechanics:getCasterSide())) then
 			problem:addStandard(mechanics, ENUM.SpellCastProblem.noAppropriateTarget)
@@ -91,14 +92,15 @@ function Script:applicableTarget(mechanics, problem, target)
 
 	if #target == 0 then return noRoomToPlace(mechanics, problem) end
 
-	local battle = mechanics:getBattle()
-	local opts   = sideOptions(self, mechanics:getCasterSide())
-	local shapes = shapesFor(opts)
+	local battle      = mechanics:getBattle()
+	local opts        = sideOptions(self, mechanics:getCasterSide())
+	local shapes      = shapesFor(opts)
+	local mustBeClear = mechanics:requiresClearTiles()
 
 	for _, dest in ipairs(target) do
 		for _, shape in ipairs(shapes) do
 			local hex = applyShape(dest.hex, shape)
-			if not isHexAvailable(battle, hex, true) then
+			if not isHexAvailable(battle, hex, mustBeClear) then
 				return noRoomToPlace(mechanics, problem)
 			end
 		end

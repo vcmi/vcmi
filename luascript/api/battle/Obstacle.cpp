@@ -48,9 +48,11 @@ BattleHex ObstacleProxy::getPosition(std::shared_ptr<const CObstacleInstance> ob
 
 const spells::Spell * ObstacleProxy::getSpell(std::shared_ptr<const CObstacleInstance> obstacle)
 {
-	if(obstacle->obstacleType != CObstacleInstance::SPELL_CREATED)
+	const SpellID spell(obstacle->ID);
+	// scripts may also place obstacles that belong to no spell
+	if(obstacle->obstacleType != CObstacleInstance::SPELL_CREATED || !spell.hasValue())
 		return nullptr;
-	return SpellID(obstacle->ID).toEntity(LIBRARY);
+	return spell.toEntity(LIBRARY);
 }
 
 }

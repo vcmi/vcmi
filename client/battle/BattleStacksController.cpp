@@ -513,7 +513,10 @@ void BattleStacksController::stacksAreAttacked(std::vector<StackAttackedInfo> at
 		if (attackedInfo.indirectAttack)
 			continue;
 
-		// Another type of indirect attack - dragon breath
+		if (attackedInfo.secondary)
+			continue;
+
+		// Damage outside of melee, e.g. from spells, also has an attacker
 		if (!owner.getBattle()->isMeleeAttackPossible(attackedInfo.attacker, attackedInfo.defender))
 			continue;
 

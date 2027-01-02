@@ -186,8 +186,11 @@ void HeroMovementController::onTryMoveHero(const CGHeroInstance * hero, const Tr
 
 	if(details.stopMovement())
 	{
-		if(duringMovement)
-			endMove(hero);
+		if(duringMovement && hero == currentlyMovingHero)
+		{
+			stoppedByServer = true;
+			stopMovementSound();
+		}
 		return;
 	}
 
@@ -246,10 +249,18 @@ void HeroMovementController::onMoveHeroApplied()
 	if(waitingForQueryApplyReply)
 		return;
 
+	assert(currentlyMovingHero);
+
+	// keep player input received in the meantime, e.g. selection of the next destination
+	if(stoppedByServer)
+	{
+		endMove(currentlyMovingHero);
+		return;
+	}
+
 	if(ENGINE->input().ignoreEventsUntilInput())
 		stoppingMovement = true;
 
-	assert(currentlyMovingHero);
 	const auto * hero = currentlyMovingHero;
 
 	bool canMove = GAME->interface()->localState->hasPath(hero) && GAME->interface()->localState->getPath(hero).nextNode().turns == 0 && !GAME->interface()->showingDialog->isBusy();
@@ -278,6 +289,7 @@ void HeroMovementController::endMove(const CGHeroInstance * hero)
 	assert(currentlyMovingHero != nullptr);
 	duringMovement = false;
 	stoppingMovement = false;
+	stoppedByServer = false;
 	currentlyMovingHero = nullptr;
 	stopMovementSound();
 	adventureInt->onHeroChanged(hero);
@@ -306,8 +318,11 @@ AudioPath HeroMovementController::getMovementSoundFor(const CGHeroInstance * her
 	if(hero->hasBonusOfType(BonusType::FLYING_MOVEMENT) && !hero->inBoat())
 		return AudioPath::builtin("HORSE10.wav");
 
-	auto prevTile = GAME->interface()->cb->getTile(posPrev);
-	auto nextTile = GAME->interface()->cb->getTile(posNext);
+	// path may lead through tiles hidden since it was planned, e.g. by Cover of Darkness of a player acting simultaneously
+	auto prevTile = GAME->interface()->cb->tryGetTile(posPrev);
+	auto nextTile = GAME->interface()->cb->tryGetTile(posNext);
+	if(!prevTile || !nextTile)
+		return {};
 
 	bool movingOnRoad = prevTile->hasRoad() && nextTile->hasRoad();
 
@@ -421,6 +436,9 @@ void HeroMovementController::sendMovementRequest(const CGHeroInstance * h, const
 
 			int3 coord = h->convertFromVisitablePos(node.coord);
 			pathToMove.push_back(coord);
+
+			if (!GAME->interface()->cb->isVisible(node.coord))
+				break; // tile was hidden after the path was planned, its objects are unknown
 
 			if (GAME->interface()->cb->guardingCreaturePosition(node.coord) != int3(-1, -1, -1))
 				break; // we reached zone-of-control of wandering monster

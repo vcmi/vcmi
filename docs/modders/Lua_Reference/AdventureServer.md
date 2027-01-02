@@ -17,9 +17,9 @@ Permanently removes a map object from the adventure map. The object disappears f
 
 ### finishQuestOrRemoveObject
 
-Ends the current quest of the given object. A seer hut's active quest is marked complete and cleared, without removing the hut itself; a quest guard is removed from the map. Errors when the object is not a quest source - use removeObject for plain events and pandoras.
+Ends the current quest of the given object. A seer hut's active quest is marked complete and cleared, without removing the hut itself; a quest guard is removed from the map; a quest gate opens for everyone. Errors when the object is not a quest source - use removeObject for plain events and pandoras.
 
-- param `target`: [`MapObject`](MapObject.md) — The quest source (seer hut / quest guard) that just finished its quest.
+- param `target`: [`MapObject`](MapObject.md) — The quest source (seer hut / quest guard / quest gate) that just finished its quest.
 
 ### markQuestProposed
 
@@ -153,6 +153,7 @@ Removes creatures of one type from a hero's army.
 - param `hero`: [`HeroInstance`](HeroInstance.md) — Hero whose army shrinks.
 - param `creature`: [`Creature`](Creature.md) — Creature to remove, as returned by Services:getCreatureByName.
 - param `count`: `integer` — How many to remove. If the hero has fewer, all of them are removed. Emptied stacks disappear.
+- param `mayEmptyArmy`: `boolean?` — True if the hero may be left without creatures, e.g. when the script gives other creatures in return. If nil, follows the game setting that lets Seer Huts take the entire army.
 
 ### grantWarMachine
 
@@ -241,7 +242,7 @@ Internal plumbing for the blocking showQuestion / showRewardsMessage helpers: sh
 
 - param `player`: `integer` — Player who must answer the dialog.
 - param `text`: [`MetaString`](MetaString.md) — The dialog text, built with MetaString.
-- param `mode`: `integer` — 0 shows a plain acknowledge box; any other value shows a yes/no question.
+- param `mode`: `integer` — 0 shows a plain acknowledge box, 2 a choice between the components, 3 the same choice that can be cancelled; any other value shows a yes/no question.
 - param `components`: [`Component[]?`](Component.md) — Optional icons shown under the text.
 
 ### spawnBattle

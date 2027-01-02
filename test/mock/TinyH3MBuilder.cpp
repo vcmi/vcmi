@@ -384,6 +384,12 @@ TinyH3MBuilder & TinyH3MBuilder::heroSpells(std::vector<SpellID> spells)
 	return *this;
 }
 
+TinyH3MBuilder & TinyH3MBuilder::predefinedHero(HeroTypeID type, uint32_t experience, std::vector<std::pair<ArtifactPosition, ArtifactID>> equipped, std::vector<ArtifactID> backpack)
+{
+	predefinedHeroSettings = PredefinedHeroSettings{type, experience, std::move(equipped), std::move(backpack)};
+	return *this;
+}
+
 TinyH3MBuilder & TinyH3MBuilder::heroEquipped(std::vector<std::pair<ArtifactPosition, ArtifactID>> equipped)
 {
 	auto & spec = lastObject();
@@ -457,6 +463,11 @@ TinyH3MBuilder & TinyH3MBuilder::terrainOverlay(const int3 & pos, MapObjectID id
 	spec.templateIndex = registerTemplate(spec.id, spec.subid);
 	registerObject(std::move(spec));
 	return *this;
+}
+
+TinyH3MBuilder & TinyH3MBuilder::pyramid(const int3 & pos)
+{
+	return terrainOverlay(pos, Obj::PYRAMID); // before HotA it has no object data either
 }
 
 TinyH3MBuilder & TinyH3MBuilder::artifact(const int3 & pos, ArtifactID artifact)
@@ -1077,7 +1088,23 @@ void TinyH3MBuilder::writePredefinedHeroes(TinyH3MWriter & w) const
 		w.writeUInt32(0);
 		return;
 	}
-	w.skipZero(features.heroesCount);
+	for(int hero = 0; hero < features.heroesCount; ++hero)
+	{
+		const bool customised = predefinedHeroSettings && predefinedHeroSettings->type.getNum() == hero;
+		w.writeBool(customised);
+		if(!customised)
+			continue;
+
+		w.writeBool(true); // has experience
+		w.writeUInt32(predefinedHeroSettings->experience);
+		w.writeBool(false); // secondary skills
+		w.writeBool(true); // artifacts
+		writeArtifactSet(w, predefinedHeroSettings->equipped, predefinedHeroSettings->backpack);
+		w.writeBool(false); // biography
+		w.writeInt8(-1); // default gender
+		w.writeBool(false); // spells
+		w.writeBool(false); // primary skills
+	}
 }
 
 void TinyH3MBuilder::writeTerrain(TinyH3MWriter & w) const
@@ -1301,6 +1328,8 @@ void TinyH3MBuilder::writeObjects(TinyH3MWriter & w) const
 			case Obj::MONOLITH_ONE_WAY_ENTRANCE:
 			case Obj::MONOLITH_ONE_WAY_EXIT:
 			case Obj::WHIRLPOOL:
+			case Obj::LEARNING_STONE:
+			case Obj::PYRAMID:
 				// readGeneric — no body bytes. Object-specific data lives in the template.
 				break;
 

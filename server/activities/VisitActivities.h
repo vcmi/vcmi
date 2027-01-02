@@ -93,40 +93,35 @@ public:
 	void onChildCompleted(const ActivityPtr & child) final;
 };
 
+/// Visit to a town by heroes that are already inside, one at a time. Unlike on entering the town,
+/// other heroes can still visit it and map scripts are not triggered, since player may repeat this freely.
+class TownVisitActivity final : public ObjectInteractionActivity, public IRoutine
+{
+	ObjectInstanceID town;
+	std::vector<ObjectInstanceID> heroes;
+
+	size_t cursor = 0; ///< index of the next hero
+
+public:
+	static constexpr ActivityType TYPE = ActivityType::TownVisit;
+
+	TownVisitActivity(CGameHandler * owner, const CGTownInstance * Obj, const std::vector<const CGHeroInstance *> & visitors);
+
+	IRoutine * asRoutine() final { return this; }
+	StepResult advance() final;
+	void onChildCompleted(const ActivityPtr & child) final;
+};
+
 /// Runs what happens at the start of a player's turn, in order: the pause that the player
-/// has to accept, the scenario and town events of the day, then a visit to each object
-/// their heroes stand on. All of it is one routine because a stack can not be inserted
-/// into - adding any of these on their own would put it in front of the earlier ones.
+/// has to accept, then the scenario and town events of the day. Done in one routine, since
+/// separately added activities would run in reverse order.
 class TurnStartRoutine final : public Activity, public IRoutine
 {
-	struct PendingVisit
-	{
-		ObjectInstanceID object;
-		ObjectInstanceID hero;
-	};
-
-	enum class Step : uint8_t
-	{
-		Pause,
-		Events,
-		CollectVisits,
-		Visits
-	};
-
-	Step activeStep = Step::Pause;
+	bool eventsHandled = false;
 
 	/// Pause that ends when the player accepts the start of their turn. Null when turn
 	/// timers are off, and for an AI.
 	ActivityPtr turnPause;
-
-	/// Collected only once the events are over, so that a town captured meanwhile by another
-	/// player acting at the same time, or a hero a script moved, is not visited.
-	std::vector<PendingVisit> visits;
-
-	size_t cursor = 0; ///< index of the next visit
-
-	void collectVisits();
-	StepResult visitNext();
 
 public:
 	static constexpr ActivityType TYPE = ActivityType::TurnStart;

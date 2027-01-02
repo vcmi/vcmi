@@ -55,6 +55,8 @@ void MechanicsProxy::registerMethods(MethodRegistrar & R)
 		"True if the spell only affects friendly or enemy targets (vs. anyone in range).");
 	R.method<&Mechanics::isMassive>("isMassive", {},
 		"True if the spell targets all valid targets simultaneously.");
+	R.method<&Mechanics::requiresClearTiles>("requiresClearTiles", {},
+		"True if the spell can only target hexes free of units and obstacles.");
 	R.method<&Mechanics::alwaysHitFirstTarget>("alwaysHitFirstTarget", {},
 		"True if the first selected target is always considered hit, ignoring magic resistance.");
 	R.method<&Mechanics::wouldResist>("wouldResist",

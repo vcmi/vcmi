@@ -101,3 +101,16 @@ TEST(ModManagerTest, requiredModsReplaceConflictingAndDependentActiveMods)
 	mods.tryDisableMod("test-gameplay");
 	EXPECT_FALSE(mods.createSnapshot().isModActive("test-gameplay"));
 }
+
+TEST(ModManagerTest, activatedPresetHasSettingsForInstalledSubmods)
+{
+	ModManager mods(JsonNode(), true);
+	const std::string originalPreset = mods.getActivePreset();
+
+	mods.createNewPreset("submod-settings-test");
+	mods.activatePreset("submod-settings-test");
+	EXPECT_NO_THROW(mods.isModSettingActive("test-gameplay", "extra"));
+
+	mods.activatePreset(originalPreset);
+	mods.deletePreset("submod-settings-test");
+}

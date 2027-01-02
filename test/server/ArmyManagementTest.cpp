@@ -21,6 +21,7 @@
 #include "lib/CPlayerState.h"
 #include "lib/gameState/CGameState.h"
 #include "lib/mapObjects/CGCreature.h"
+#include "lib/mapObjects/CGDwelling.h"
 #include "lib/mapObjects/CGHeroInstance.h"
 #include "lib/mapObjects/CGPandoraBox.h"
 #include "lib/mapObjects/CGTownInstance.h"
@@ -104,6 +105,35 @@ TEST_F(ArmyManagementTest, stackCannotBeMovedOntoItself)
 
 	EXPECT_EQ(hero->getStackCount(SlotID(0)), 10);
 	EXPECT_EQ(hero->getStackCount(SlotID(1)), 5);
+}
+
+TEST_F(ArmyManagementTest, movingArmyMergesStacksOnlyWhenSpaceIsShort)
+{
+	const CreatureID griffin(4);
+	const std::vector<std::pair<CreatureID, uint16_t>> source = {{pikeman, 10}, {archangel, 5}, {pikeman, 3}, {griffin, 2}};
+
+	start(twoHeroesMap(source, {{CreatureID(20), 1}, {CreatureID(22), 1}, {CreatureID(24), 1}, {CreatureID(26), 1}}));
+	const auto * left = findHeroAt(int3(5, 5, 0));
+	const auto * right = findHeroAt(int3(8, 5, 0));
+
+	// 4 stacks of 3 creatures into 3 free slots, last griffin has to stay
+	EXPECT_TRUE(gameHandler->bulkMoveArmy(left->id, right->id, SlotID(3)));
+	EXPECT_EQ(right->getStackCount(SlotID(4)), 13);
+	EXPECT_EQ(right->getStackCount(SlotID(5)), 5);
+	EXPECT_EQ(right->getStackCount(SlotID(6)), 1);
+	EXPECT_EQ(left->stacksCount(), 1);
+	EXPECT_EQ(left->getStackCount(SlotID(3)), 1);
+}
+
+TEST_F(ArmyManagementTest, movingArmyKeepsSplitStacksWhenTheyFit)
+{
+	start(twoHeroesMap({{archangel, 5}, {pikeman, 1}, {pikeman, 1}}, {{CreatureID(20), 1}}));
+	const auto * left = findHeroAt(int3(5, 5, 0));
+	const auto * right = findHeroAt(int3(8, 5, 0));
+
+	EXPECT_TRUE(gameHandler->bulkMoveArmy(left->id, right->id, SlotID(0)));
+	EXPECT_EQ(right->stacksCount(), 4);
+	EXPECT_EQ(left->stacksCount(), 1);
 }
 
 TEST_F(ArmyManagementTest, unitsCanBeAddedToLockedGarrisonButNotTaken)
@@ -204,6 +234,41 @@ TEST_F(ArmyManagementTest, rejectedRecruitmentCostsNothing)
 	EXPECT_EQ(town->creatures.at(0).first, 5);
 
 	EXPECT_FALSE(gameHandler->recruitCreatures(town->id, town->id, CreatureID(100000), 1, -1, red));
+}
+
+TEST_F(ArmyManagementTest, stackCanBeDismissedToMakeRoomInRecruitmentWindow)
+{
+	TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
+	builder.size(36, false)
+		.playerActive(red)
+		.hero(int3(5, 5, 0), HeroTypeID(0), red)
+		.heroGarrison({{CreatureID(0), 1}, {CreatureID(2), 1}, {CreatureID(4), 1}, {CreatureID(6), 1}, {CreatureID(8), 1}, {CreatureID(10), 1}, {CreatureID(12), 1}})
+		.dwelling(int3(10, 10, 0), MapObjectSubID(0), red);
+	start(std::move(builder));
+	gameState()->actingPlayers = {red};
+	grantResources(red, GameResID::GOLD, 10000);
+
+	const auto * hero = findHeroAt(int3(5, 5, 0));
+	auto * dwelling = findFirst<CGDwelling>();
+	ASSERT_NE(dwelling, nullptr);
+	const CreatureID ogre(90);
+	dwelling->creatures = {{3, {ogre}}};
+
+	const auto send = [this](CPackForServer && pack)
+	{
+		pack.player = red;
+		gameHandler->handleReceivedPack(GameConnectionID::FIRST_CONNECTION, pack);
+	};
+
+	gameHandler->objectVisited(dwelling, hero);
+	send(QuestionAnswer(gameHandler->activities->topActivity(red)->getActiveQuestionID(), 1));
+	ASSERT_EQ(gameHandler->activities->topActivity(red)->getType(), ActivityType::OpenWindow);
+
+	send(DisbandCreature(SlotID(0), hero->id));
+	send(RecruitCreatures(dwelling->id, hero->id, ogre, 3, 0));
+
+	EXPECT_EQ(hero->getCreature(SlotID(0)), ogre.toCreature());
+	EXPECT_EQ(hero->getStackCount(SlotID(0)), 3);
 }
 
 TEST_F(ArmyManagementTest, invalidRebalanceIsNotApplied)

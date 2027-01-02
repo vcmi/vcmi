@@ -44,6 +44,7 @@ struct LiveSessionBackup
 	std::shared_ptr<AdventureMapInterface> adventureMap;
 	std::shared_ptr<BattleInterface> battleInterface;
 	CPlayerInterface * playerInterface = nullptr;
+	Point screenSize;
 };
 
 static CPackForClient & asClientPack(CPack & pack)
@@ -176,9 +177,12 @@ std::unique_ptr<CMapHandler> GameplayReplayer::beginPass(CClient & client, CGame
 		adventureInt->centerOnTile(viewCenter);
 
 	// drawn outside of the window stack, so it stays reachable even during a combat
-	ENGINE->windows().setOverlay(std::make_shared<ReplayAbortOverlay>(
-		[this](){ requestStop(); },
-		[this](bool value){ setPaused(value); }));
+	if(!abortOverlay)
+		abortOverlay = std::make_shared<ReplayAbortOverlay>(
+			[this](){ requestStop(); },
+			[this](bool value){ setPaused(value); });
+	// attached after the adventure map of every pass, as on the first one
+	ENGINE->windows().setOverlay(abortOverlay);
 
 	return previousMapHandler;
 }
@@ -244,6 +248,7 @@ void GameplayReplayer::run(ReplaySequence sequence, PlayerColor observer, Option
 			previousViewCenter = adventureInt ? adventureInt->getMapViewCenter() : int3();
 			backup.battleInterface = CPlayerInterface::battleInt;
 			backup.windows = ENGINE->windows().detachAll();
+			backup.screenSize = ENGINE->screenDimensions();
 
 			ClientSession replaySession;
 			replaySession.gamestate = replayState;
@@ -339,6 +344,7 @@ void GameplayReplayer::run(ReplaySequence sequence, PlayerColor observer, Option
 
 		// windows go first, so that a battle window is gone before the interface it points to
 		ENGINE->windows().setOverlay(nullptr);
+		abortOverlay.reset();
 		ENGINE->windows().clear();
 		CPlayerInterface::battleInt.reset();
 
@@ -355,7 +361,15 @@ void GameplayReplayer::run(ReplaySequence sequence, PlayerColor observer, Option
 		GAME->setInterfaceInstance(backup.playerInterface);
 
 		ENGINE->windows().attachAll(std::move(backup.windows));
-		ENGINE->windows().totalRedraw();
+		// the live windows were out of the stack during the replay and missed any window resize
+		if(backup.screenSize != ENGINE->screenDimensions())
+			ENGINE->windows().onScreenResize();
+		else
+			ENGINE->windows().totalRedraw();
+
+		// map audio of the replay stopped all music and sounds on its destruction
+		if(adventureInt)
+			adventureInt->onAudioStoppedExternally();
 
 		client.observerMode = false;
 	}

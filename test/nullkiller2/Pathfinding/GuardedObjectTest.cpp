@@ -16,6 +16,7 @@
 #include "nullkiller2/NullkillerTest.h"
 
 #include "lib/mapObjects/CGHeroInstance.h"
+#include "lib/mapObjects/CGPandoraBox.h"
 
 namespace
 {
@@ -60,4 +61,55 @@ TEST_F(Nullkiller2_Pathfinding_GuardedObject, enteringGuardedMineIsBattle)
 		}
 	}
 	EXPECT_TRUE(battleAtEntrance) << "guard attacks the hero that steps onto the mine";
+}
+
+/// Map script may leave the box on the map, e.g. if its reward is meant for human players only
+TEST_F(Nullkiller2_Pathfinding_GuardedObject, boxKeptByMapScriptIsNotVisitedAgain)
+{
+	const int3 boxPos(10, 10, 0);
+	const int3 behindBox(13, 10, 0);
+
+	TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
+	builder
+		.size(36, false)
+		.playerActive(PLAYER)
+		.pandora(boxPos)
+		.hero(int3(5, 10, 0), HeroTypeID(0), PLAYER)
+		.heroGarrison({{CreatureID(13), 10}});
+	for(int y = 0; y < 36; ++y)
+	{
+		if(y != boxPos.y)
+			builder.terrain(int3(boxPos.x, y, 0), ETerrainId::ROCK);
+	}
+	startWithMap(std::move(builder));
+	revealMap(PLAYER);
+
+	auto * hero = findHeroByOwner(PLAYER);
+	auto * box = findFirst<CGPandoraBox>();
+	ASSERT_NE(hero, nullptr);
+	ASSERT_NE(box, nullptr);
+	hero->setMovementPoints(2000);
+	box->heroVisitScriptHandler = "onVisit";
+
+	const auto gateway = makeGateway(PLAYER);
+	auto & ai = *gateway->nullkiller;
+	const auto isTarget = [&]()
+	{
+		return vstd::contains(ai.objectClusterizer->getNearbyObjects(), box) || vstd::contains(ai.objectClusterizer->getFarObjects(), box);
+	};
+	const auto isPassable = [&]()
+	{
+		return !ai.pathfinder->getPathInfo(behindBox).empty();
+	};
+
+	ai.memory->addVisitableObject(box);
+	NK2AI::NullkillerTestAccess::prepareState(ai);
+	EXPECT_TRUE(isTarget());
+	EXPECT_TRUE(isPassable());
+
+	gateway->heroVisit(hero, box, true);
+	gateway->heroVisit(hero, box, false);
+	NK2AI::NullkillerTestAccess::prepareState(ai);
+	EXPECT_FALSE(isTarget());
+	EXPECT_FALSE(isPassable());
 }

@@ -53,6 +53,7 @@ public class FileUtil
 	{
 		volatile long bytesCopied;
 		volatile int status = COPY_RUNNING;
+		@Nullable String error;
 	}
 
 	public static boolean copyData(Uri folderToCopy, Activity activity)
@@ -163,12 +164,14 @@ public class FileUtil
 
 	@Keep
 	@SuppressWarnings(Const.JNI_METHOD_SUPPRESS)
-	public static boolean copyFileFromUri(String sourceFileUri, String destinationFile, Context context)
+	@Nullable
+	private static String copyFileFromUri(String sourceFileUri, String destinationFile, Context context)
 	{
 		return copyFileFromUri(sourceFileUri, destinationFile, context, null);
 	}
 
-	private static boolean copyFileFromUri(String sourceFileUri, String destinationFile, Context context, @Nullable CopyJob job)
+	@Nullable
+	private static String copyFileFromUri(String sourceFileUri, String destinationFile, Context context, @Nullable CopyJob job)
 	{
 		File temporary = null;
 		try
@@ -184,18 +187,23 @@ public class FileUtil
 					throw new IOException("Could not open source file");
 
 				copyStream(input, output, job);
+				output.flush();
+				output.getFD().sync();
 			}
 
+			if (temporary.length() == 0)
+				throw new IOException("Empty source file");
+
 			Os.rename(temporary.getAbsolutePath(), destination.getAbsolutePath());
-			return true;
+			return null;
 		}
 		catch (Exception e)
 		{
 			if (temporary != null && !temporary.delete())
 				Log.w("Could not remove temporary copy: " + temporary);
 
-			Log.e("Copy failed: " + sourceFileUri + " -> " + destinationFile, e);
-			return false;
+			Log.e("FileUtil", "copyFileFromUri failed: " + sourceFileUri + " -> " + destinationFile, e);
+			return e.toString();
 		}
 	}
 
@@ -209,7 +217,8 @@ public class FileUtil
 
 		COPY_EXECUTOR.execute(() ->
 		{
-			job.status = copyFileFromUri(sourceFileUri, destinationFile, context, job) ? COPY_SUCCEEDED : COPY_FAILED;
+			job.error = copyFileFromUri(sourceFileUri, destinationFile, context, job);
+			job.status = job.error == null ? COPY_SUCCEEDED : COPY_FAILED;
 		});
 
 		return jobId;
@@ -233,9 +242,11 @@ public class FileUtil
 
 	@Keep
 	@SuppressWarnings(Const.JNI_METHOD_SUPPRESS)
-	public static void finishCopyJob(long jobId)
+	@Nullable
+	private static String finishCopyJob(long jobId)
 	{
-		COPY_JOBS.remove(jobId);
+		final CopyJob job = COPY_JOBS.remove(jobId);
+		return job != null ? job.error : "Unknown copy job";
 	}
 
 	@SuppressWarnings(Const.JNI_METHOD_SUPPRESS)

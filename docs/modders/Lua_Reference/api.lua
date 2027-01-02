@@ -45,8 +45,8 @@ function AdventureServer:setMapVariable(name, value) end
 ---@param target MapObject # Map object to remove.
 function AdventureServer:removeObject(target) end
 
----Ends the current quest of the given object. A seer hut's active quest is marked complete and cleared, without removing the hut itself; a quest guard is removed from the map. Errors when the object is not a quest source - use removeObject for plain events and pandoras.
----@param target MapObject # The quest source (seer hut / quest guard) that just finished its quest.
+---Ends the current quest of the given object. A seer hut's active quest is marked complete and cleared, without removing the hut itself; a quest guard is removed from the map; a quest gate opens for everyone. Errors when the object is not a quest source - use removeObject for plain events and pandoras.
+---@param target MapObject # The quest source (seer hut / quest guard / quest gate) that just finished its quest.
 function AdventureServer:finishQuestOrRemoveObject(target) end
 
 ---Internal plumbing for registerQuest: remembers that a player has already been offered this quest, so a later visit shows the progression text instead of the proposal text again.
@@ -143,7 +143,8 @@ function AdventureServer:grantCreatures(hero, creature, count) end
 ---@param hero HeroInstance # Hero whose army shrinks.
 ---@param creature Creature # Creature to remove, as returned by Services:getCreatureByName.
 ---@param count integer # How many to remove. If the hero has fewer, all of them are removed. Emptied stacks disappear.
-function AdventureServer:takeCreatures(hero, creature, count) end
+---@param mayEmptyArmy boolean? # True if the hero may be left without creatures, e.g. when the script gives other creatures in return. If nil, follows the game setting that lets Seer Huts take the entire army.
+function AdventureServer:takeCreatures(hero, creature, count, mayEmptyArmy) end
 
 ---Gives a war machine to a hero, placing it in its dedicated equipment slot. Has no effect if the hero already carries a war machine in that slot.
 ---@param hero HeroInstance # Hero that receives the war machine.
@@ -207,7 +208,7 @@ function AdventureServer:showMessage(player, text, components, soundID, windowTy
 ---Internal plumbing for the blocking showQuestion / showRewardsMessage helpers: shows a modal dialog and registers the question whose answer resumes the paused script. Scripts should call showQuestion / showRewardsMessage instead.
 ---@param player integer # Player who must answer the dialog.
 ---@param text MetaString # The dialog text, built with MetaString.
----@param mode integer # 0 shows a plain acknowledge box; any other value shows a yes/no question.
+---@param mode integer # 0 shows a plain acknowledge box, 2 a choice between the components, 3 the same choice that can be cancelled; any other value shows a yes/no question.
 ---@param components Component[]? # Optional icons shown under the text.
 function AdventureServer:spawnDialog(player, text, mode, components) end
 
@@ -295,6 +296,11 @@ function Battle:isAccessibleForUnit(unit, hex) end
 ---@param side BattleSide # Battle side the unit would belong to, which decides where its second hex goes.
 ---@return boolean
 function Battle:isAccessibleForNewUnit(hex, creature, side) end
+
+---False if the side has reached the `combat.maxUnitsPerSide` limit. Check before summoning or cloning a unit.
+---@param side BattleSide # Battle side that would receive the new unit.
+---@return boolean
+function Battle:canAddUnit(side) end
 
 ---Returns the number of hex columns on the battlefield, including the two edge columns that units cannot stand on.
 ---@return integer
@@ -736,6 +742,11 @@ function BattleServer:removeObstacle(battle, obstacle) end
 ---@param destination BattleHex # Target hex of the move.
 ---@param isTeleport boolean # Pass true to use teleport semantics (no path walk).
 function BattleServer:moveUnit(battle, unit, destination, isTeleport) end
+
+---Triggers obstacles under the unit, such as mines or fire walls, as if it had moved onto them.
+---@param battle Battle # Battle in which the unit is located.
+---@param unit Unit # Unit whose hexes trigger their obstacles.
+function BattleServer:triggerObstaclesUnder(battle, unit) end
 
 ---Appends a formatted log entry to the battle log.
 ---@param battle Battle # Battle whose log is being appended.
@@ -1547,6 +1558,12 @@ function Game:getHeroByType(heroType) end
 ---@return boolean # True when that player destroyed the object.
 function Game:playerDestroyedObject(player, target) end
 
+---Tells whether the given player destroyed the map object with the given id.
+---@param player integer # Player to check.
+---@param target integer # Id of the map object to check, as returned by MapSetup:getObjectId. An id stays valid after the object is removed.
+---@return boolean # True when that player destroyed the object.
+function Game:playerDestroyedObjectById(player, target) end
+
 ---Looks up a map object by its instance name.
 ---@param objectName string # Instance name of the object, as resolved through the questObjects table.
 ---@return MapObject # The map object with that instance name, or nil when the name is empty or unknown.
@@ -1580,7 +1597,7 @@ function HeroInstance:getBonusesValue(filter) end
 function HeroInstance:hasBonuses(filter) end
 
 ---Returns the stack instance in the given army slot, or nil if the slot is empty.
----@param slot integer # Army slot to query (1-based).
+---@param slot integer # Army slot to query (0-based, as returned by getSlot of a unit).
 ---@return StackInstance
 function HeroInstance:getStack(slot) end
 
@@ -1636,6 +1653,11 @@ function HeroInstance:hasArtifact(artifact) end
 ---@return integer # Number of copies of that artifact the hero carries.
 function HeroInstance:ownedArtifacts(artifact) end
 
+---Returns how many spell scrolls with the given spell the hero owns, counting both equipped slots and the backpack.
+---@param spell Spell # Spell, as returned by Services:getSpellByName.
+---@return integer # Number of scrolls with that spell the hero carries.
+function HeroInstance:ownedScrolls(spell) end
+
 ---Returns how many creatures of the given type are in the hero's army across all unit stacks.
 ---@param creature integer # Creature JSON key.
 ---@return integer # Total number of that creature across the hero's army.
@@ -1673,6 +1695,16 @@ function MapSetup:attachEventScript(funcName, objectName) end
 ---Returns all objects on the map so the script can find the ones to attach handlers to (match on getInstanceName).
 ---@return MapObject[] # Every object currently placed on the map.
 function MapSetup:objects() end
+
+---Returns id of the map object with given instance name.
+---@param objectName string # Instance name of the object.
+---@return integer? # Id of the object, which unlike its name stays valid after the object is removed, or nil if no object has that name.
+function MapSetup:getObjectId(objectName) end
+
+---Stores a named value that persists in the save file and can be read back later with Game:getMapVariable.
+---@param name string # Name of the variable.
+---@param value any # Value to store.
+function MapSetup:setMapVariable(name, value) end
 
 ---Object for constructing strings with translation support. Supports appending text via `append` field and `replaceStrings` / `replaceNumbers` to fill the %s and %d placeholders. Used in all places that expect translatable string with formattingsuch as battle log and spell-problem messages. In case of multiplayer, string is translated on each client according to their language settings
 ---@class MetaString
@@ -1879,6 +1911,10 @@ function SpellMechanics:isSmart() end
 ---True if the spell targets all valid targets simultaneously.
 ---@return boolean
 function SpellMechanics:isMassive() end
+
+---True if the spell can only target hexes free of units and obstacles.
+---@return boolean
+function SpellMechanics:requiresClearTiles() end
 
 ---True if the first selected target is always considered hit, ignoring magic resistance.
 ---@return boolean

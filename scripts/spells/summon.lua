@@ -36,13 +36,19 @@ end
 function Script:applicableGeneral(mechanics, problem)
 	local creature = LIBRARY:getCreatureByName(self.id)
 
+	if creature == nil then
+		print("Summon: creature '" .. tostring(self.id) .. "' does not exist or is ambiguous")
+		problem:addGeneric(mechanics)
+		return false
+	end
+
 	if self:summonedCreatureAmount(mechanics) == 0 then
 		problem:addGeneric(mechanics)
 		return false
 	end
 
 	-- check if there are summoned creatures of other type
-	if self.exclusive then
+	if self.exclusive ~= false then
 		local elementals = mechanics:getBattle():getUnitsIf(function(unit)
 			return (unit:getOwner() == mechanics:getCasterColor())
 				and (unit:isAddedInBattle())
@@ -75,7 +81,29 @@ function Script:applicableGeneral(mechanics, problem)
 			return false
 		end
 	end
+
+	if not mechanics:getBattle():canAddUnit(mechanics:getCasterSide()) and not self:reinforcedUnit(mechanics) then
+		problem:addCustom({ append = { "vcmi.battleWindow.unitLimitReached" } })
+		return false
+	end
 	return true
+end
+
+--- Own summoned unit of the same type that this cast adds to, instead of summoning a new one
+function Script:reinforcedUnit(mechanics)
+	if not self.summonSameUnit then return nil end
+
+	local creature = LIBRARY:getCreatureByName(self.id)
+	local battle = mechanics:getBattle()
+	-- own summoned unit that is hypnotized fights for the enemy, so it is not reinforced
+	return battle:getUnitsIf(function(unit)
+		return (unit:getOwner() == mechanics:getCasterColor())
+			and (battle:getUnitController(unit) == mechanics:getCasterColor())
+			and (unit:isAddedInBattle())
+			and (not unit:isClone())
+			and (unit:getCreature():getJsonKey() == creature:getJsonKey())
+			and (unit:isAlive())
+	end)[1]
 end
 
 --- Actually casts the spells and applies all changes caused by spell
@@ -115,17 +143,9 @@ end
 function Script:transformTarget(mechanics, aimPoint, spellTarget)
 	local creature = LIBRARY:getCreatureByName(self.id)
 	local battle = mechanics:getBattle()
-	-- own summoned unit that is hypnotized fights for the enemy, so it is not reinforced
-	local sameSummoned = battle:getUnitsIf(function(unit)
-		return (unit:getOwner() == mechanics:getCasterColor())
-			and (battle:getUnitController(unit) == mechanics:getCasterColor())
-			and (unit:isAddedInBattle())
-			and (not unit:isClone())
-			and (unit:getCreature():getJsonKey() == creature:getJsonKey())
-			and (unit:isAlive())
-	end)[1]
+	local sameSummoned = self:reinforcedUnit(mechanics)
 
-	if sameSummoned == nil or not self.summonSameUnit then
+	if sameSummoned == nil then
 		local hex = battle:getAvailableHex(creature, mechanics:getCasterSide())
 		if not hex:isValid() then
 			return {} -- no free space. FIXME: should be in isApplicable

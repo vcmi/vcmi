@@ -27,6 +27,7 @@ class PathfinderCache;
 
 namespace NK2AI
 {
+class NullkillerSharedState;
 
 const float MIN_PRIORITY = 0.01f;
 const float SMALL_SCAN_MIN_PRIORITY = 0.4f;
@@ -114,6 +115,7 @@ private:
 public:
 	static std::unique_ptr<ObjectGraph> baseGraph;
 
+	std::shared_ptr<NullkillerSharedState> sharedState;
 	std::unique_ptr<DangerHitMapAnalyzer> dangerHitMap;
 	std::unique_ptr<BuildAnalyzer> buildAnalyzer;
 	std::unique_ptr<ObjectClusterizer> objectClusterizer;

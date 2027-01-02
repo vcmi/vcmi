@@ -112,6 +112,9 @@ function Script:describeEffect(mechanics, server, battle, unit, bonuses)
 			local lost = oldHealth - math.floor((oldHealth * (100 + nb.val)) / 100)
 			local count = unit:getCount()
 			local ageTextID = count == 1 and self.battleLogSingular or self.battleLogPlural
+			if not ageTextID or ageTextID == "" then
+				ageTextID = "core.genrltxt.551" -- The %s shrivel with age, and lose %d hit points.
+			end
 			server:appendLog(battle, {
 				append         = { ageTextID },
 				replaceStrings = { unit:getCreature():getNameTextID(count) },

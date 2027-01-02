@@ -211,6 +211,9 @@ bool GameInstance::capturedAllEvents()
 
 bool GameInstance::wantsFrameRendered()
 {
+	// adventureInt and the player interface are replaced from other threads, e.g. at the end of a replay
+	std::scoped_lock interfaceLock(ENGINE->interfaceMutex);
+
 	// Only the plain adventure map may skip a frame: a battle or a window above it animates on
 	// its own, and the hero keeps counting as moving while they are up.
 	if (CPlayerInterface::battleInt)

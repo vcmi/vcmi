@@ -8,8 +8,8 @@
  *
  */
 #pragma once
-#include <QWidget>
 
+#include "../StdInc.h"
 #include "../../lib/rmg/CRmgTemplate.h"
 
 Q_DECLARE_METATYPE(CompoundMapObjectID);
@@ -25,16 +25,17 @@ class ObjectSelector : public QDialog
 	Q_OBJECT
 
 public:
-	explicit ObjectSelector(ObjectConfig & obj);
+	explicit ObjectSelector(QWidget * parent, ObjectConfig & obj);
+	~ObjectSelector() override;
 
-	static void showObjectSelector(ObjectConfig & obj);
+	static void showObjectSelector(QWidget * parent, ObjectConfig & obj);
 
 private slots:
 	void on_buttonBoxResult_accepted();
     void on_buttonBoxResult_rejected();
 
 private:
-	Ui::ObjectSelector *ui;
+	std::unique_ptr<Ui::ObjectSelector> ui;
 
 	ObjectConfig & obj;
 	

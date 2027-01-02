@@ -109,7 +109,8 @@ HeroTypeID CGameState::pickUnusedHeroTypeRandomly(vstd::RNG & randomGenerator, c
 	std::vector<HeroTypeID> otherHeroes;
 
 	const PlayerSettings &ps = scenarioOps->getIthPlayersSettings(owner);
-	for(const HeroTypeID & hid : getUnusedAllowedHeroes())
+	const auto unusedHeroes = getUnusedAllowedHeroes();
+	for(const HeroTypeID & hid : unusedHeroes)
 	{
 		if(hid.toHeroType()->getHeroClass()->faction == ps.castle && isHeroAllowedForPlayer(hid, owner))
 			factionHeroes.push_back(hid);
@@ -129,12 +130,13 @@ HeroTypeID CGameState::pickUnusedHeroTypeRandomly(vstd::RNG & randomGenerator, c
 		return *RandomGeneratorUtil::nextItem(otherHeroes, randomGenerator);
 	}
 
-	logGlobal->error("No free allowed heroes!");
-	auto notAllowedHeroesButStillBetterThanCrash = getUnusedAllowedHeroes(true);
-	if(!notAllowedHeroesButStillBetterThanCrash.empty())
-		return *notAllowedHeroesButStillBetterThanCrash.begin();
+	// some maps reserve all remaining heroes for other players, but still have a random hero of this player
+	if(!unusedHeroes.empty())
+	{
+		logGlobal->error("No free heroes available for player %s! Picking a hero reserved for other players", owner.toString());
+		return *unusedHeroes.begin();
+	}
 
-	logGlobal->error("No free heroes at all!");
 	throw std::runtime_error("Can not allocate hero. All heroes are already used.");
 }
 
@@ -254,6 +256,10 @@ void CGameState::init(const IMapService * mapService, StartInfo * si, IGameRando
 	{
 		map->obelisksVisited[elem.first] = 0;
 	}
+
+	// only a warning - mapmaker might have made the Grail unobtainable on purpose
+	if(map->grailPos.isValid() && !map->canEverDigAt(map->grailPos))
+		logGlobal->warn("Grail at %s can never be dug up: tile is blocked or has unsuitable terrain!", map->grailPos.toString());
 
 	logGlobal->debug("\tChecking objectives");
 	map->checkForObjectives(); //needs to be run when all objects are properly placed
@@ -756,6 +762,8 @@ void CGameState::initHeroes(IGameRandomizer & gameRandomizer)
 	for (auto heroID : map->getHeroesOnMap())
 	{
 		auto hero = getHero(heroID);
+		// campaign heroes have settings of their own, so the instance customized in map header would remain in the pool as a duplicate
+		map->tryTakeFromHeroPool(hero->getHeroTypeID());
 		if (hero->getOwner() == PlayerColor::UNFLAGGABLE)
 		{
 			logGlobal->warn("Hero with uninitialized owner!");
@@ -819,7 +827,7 @@ void CGameState::initFogOfWar()
 
 void CGameState::initStartingBonus(IGameRandomizer & gameRandomizer)
 {
-	if (scenarioOps->mode == EStartMode::CAMPAIGN)
+	if (scenarioOps->mode == EStartMode::CAMPAIGN || map->battleOnly)
 		return;
 	// These are the single scenario bonuses; predefined
 	// campaign bonuses are spread out over other init* functions.
@@ -1070,6 +1078,7 @@ void CGameState::initMapObjects(IGameRandomizer & gameRandomizer)
 	CGSubterraneanGate::postInit(this); //pairing subterranean gates
 
 	map->calculateGuardingGreaturePositions(); //calculate once again when all the guards are placed and initialized
+	map->calculateSpecialTerrain();
 }
 
 void CGameState::initHeroBoats(IGameRandomizer & gameRandomizer)
@@ -1193,12 +1202,7 @@ BattleInfo * CGameState::getBattle(const BattleID & battle)
 
 BattleField CGameState::getSpecialTerrainAt(const int3 & tile) const
 {
-	//look only for magical terrain-like objects covering given tile
-	for(auto & obj : map->getObjects<CGTerrainPatch>())
-		if(obj->coveringAt(tile) && obj->getBattlefield() != BattleField::NONE)
-			return obj->getBattlefield();
-
-	return BattleField::NONE;
+	return map->getSpecialTerrain(tile);
 }
 
 CBonusSystemNode & CGameState::getSpecialTerrainNode(BattleField terrain)
@@ -1604,6 +1608,23 @@ PlayerColor CGameState::checkForStandardWin() const
 	return supposedWinner;
 }
 
+int CGameState::getRemainingMovementPercent(PlayerColor player) const
+{
+	int movementPoints = 0;
+	int movementPointsLimit = 0;
+	for(const auto * hero : getHeroes(player))
+	{
+		movementPoints += hero->movementPointsRemaining();
+		movementPointsLimit += hero->movementPointsLimit();
+	}
+
+	if(movementPointsLimit == 0)
+		return 0;
+
+	// limit to 100 - ignore overflow conditions: if hero unequips boots of speed or visits rally flag he will end up with movement points over 100%
+	return std::min(100, movementPoints * 100 / movementPointsLimit);
+}
+
 bool CGameState::checkForStandardLoss(const PlayerColor & player) const
 {
 	//std loss condition is: player lost all towns and heroes
@@ -1759,6 +1780,11 @@ void CGameState::buildBonusSystemTree()
 		armed->attachToBonusSystem(*this);
 }
 
+void CGameState::calculateSpecialTerrain()
+{
+	map->calculateSpecialTerrain();
+}
+
 void CGameState::restoreBonusSystemTree()
 {
 	heroesPool->setGameState(this);
@@ -1810,7 +1836,7 @@ bool CGameState::giveHeroArtifact(CGHeroInstance * h, const ArtifactID & aid)
 	 }
 }
 
-std::set<HeroTypeID> CGameState::getUnusedAllowedHeroes(bool alsoIncludeNotAllowed) const
+std::set<HeroTypeID> CGameState::getUnusedAllowedHeroes() const
 {
 	std::set<HeroTypeID> ret = map->allowedHeroes;
 

@@ -99,8 +99,12 @@ MainWindow::MainWindow(QWidget * parent)
 	{
 		if(auto * handle = windowHandle())
 		{
+			// on start the launcher follows the game's monitor, so a launcher restored elsewhere does not override it
+			const int gameScreen = settings["video"]["displayIndex"].Integer();
+			if(QGuiApplication::screens().indexOf(handle->screen()) != gameScreen)
+				moveToScreen(gameScreen);
+
 			connect(handle, &QWindow::screenChanged, this, &MainWindow::updateDisplayIndex);
-			updateDisplayIndex(handle->screen());
 		}
 	});
 #endif
@@ -150,7 +154,8 @@ void MainWindow::setGamepadStartAllowed(bool allowed)
 void MainWindow::startGameFromGamepad()
 {
 	// setup and dialogs can't be operated with a gamepad, so don't take control away from the player
-	if(!gamepadStartAllowed || ui->modlistView->isImportInProgress() || QApplication::activeModalWidget())
+	// SDL reports gamepad buttons even while another program has focus
+	if(!gamepadStartAllowed || ui->modlistView->isImportInProgress() || QApplication::activeModalWidget() || !isActiveWindow())
 		return;
 
 	hide();

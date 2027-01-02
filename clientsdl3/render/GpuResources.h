@@ -30,8 +30,9 @@ class GpuResources
 {
 	SDL_Renderer * mainRenderer = nullptr;
 
-	/// Raised whenever the renderer is destroyed. Textures remember the value they were created
-	/// under, so a stale one tells its owner the pointer is dangling and must be dropped, not freed.
+	/// Raised whenever the renderer is destroyed or the graphics device lost all textures. Textures
+	/// store the generation they were created in. On mismatch the pointer must be dropped, not freed,
+	/// since it is dangling after renderer destruction.
 	uint32_t rendererGeneration = 1;
 
 	/// Scratch texture that surface-backed canvases are uploaded through - one per copy would cost
@@ -58,6 +59,9 @@ public:
 
 	/// Drops the renderer and everything that was created from it
 	void destroyRenderer();
+
+	/// Marks every texture as stale after the graphics device lost their contents
+	void invalidateTextures();
 
 	/// Upload texture of at least the requested size, or null if it could not be created
 	SDL_Texture * acquireUploadTexture(const Point & size);

@@ -72,6 +72,11 @@ void IBattleInfoCallbackProxy::registerMethods(MethodRegistrar & R)
 		}, {},
 		"True if a unit of the given creature could be placed on the given hex. Use before summoning "
 		"a unit; unlike `isAccessibleForUnit` it needs no existing unit to ask about.");
+	R.function<&IBattleInfoCallbackProxy::canAddUnit>("canAddUnit",
+		{
+			{"side", "Battle side that would receive the new unit."}
+		}, {},
+		"False if the side has reached the `combat.maxUnitsPerSide` limit. Check before summoning or cloning a unit.");
 	R.function<&IBattleInfoCallbackProxy::getFieldWidth>("getFieldWidth", {},
 		"Returns the number of hex columns on the battlefield, including the two edge columns that units cannot stand on.");
 	R.function<&IBattleInfoCallbackProxy::hasPenaltyOnLine>("hasPenaltyOnLine",
@@ -353,6 +358,11 @@ bool IBattleInfoCallbackProxy::isAccessibleForNewUnit(const IBattleInfoCallback 
 	return cb.getAccessibility().accessible(hex, creature.isDoubleWide(), side, side == BattleSide::DEFENDER);
 }
 
+bool IBattleInfoCallbackProxy::canAddUnit(const IBattleInfoCallback & object, BattleSide side)
+{
+	return dynamic_cast<const CBattleInfoCallback &>(object).battleCanAddUnit(side);
+}
+
 int IBattleInfoCallbackProxy::getFieldWidth(const IBattleInfoCallback &)
 {
 	return GameConstants::BFIELD_WIDTH;
@@ -533,7 +543,7 @@ int IBattleInfoCallbackProxy::getAvailableHex(lua_State * L)
 	BattleSide side;
 	BattleHex hexVal;
 
-	S.get(2, creature);
+	S.getNonNull(2, creature);
 	S.get(3, side);
 
 	if(lua_gettop(L) >= 4 && !lua_isnil(L, 4))
@@ -646,7 +656,9 @@ int IBattleInfoCallbackProxy::getUnitsIf(lua_State * L)
 		S2.push(unit);
 
 		if (lua_pcall(L, 1, 1, 0) != LUA_OK) {
-			std::string error = lua_tostring(L, S2.absindex(-1));
+			// error() may be called with nil or a table
+			const char * message = lua_tostring(L, S2.absindex(-1));
+			std::string error = message ? message : luaL_typename(L, S2.absindex(-1));
 			throw LuaApiException("Lua getUnitsIf callback failed with message: " + error);
 		}
 

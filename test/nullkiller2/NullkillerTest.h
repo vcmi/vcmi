@@ -9,9 +9,12 @@
 #pragma once
 
 #include "../mock/TinyMapGameTest.h"
+#include "../mock/mock_Environment.h"
 
 #include "../../AI/Nullkiller2/AIGateway.h"
 #include "../../AI/Nullkiller2/Engine/Nullkiller.h"
+
+#include <shared_mutex>
 
 namespace NK2AI
 {
@@ -22,6 +25,11 @@ public:
 	static bool executeTask(Nullkiller & ai, const Goals::TTask & task)
 	{
 		return ai.executeTask(task);
+	}
+
+	static void updateState(Nullkiller & ai)
+	{
+		ai.updateState();
 	}
 
 	static void prepareState(Nullkiller & ai)
@@ -63,7 +71,12 @@ protected:
 	std::unique_ptr<NK2AI::AIGateway> makeGateway(const std::shared_ptr<CCallback> & callback)
 	{
 		auto gateway = std::make_unique<NK2AI::AIGateway>();
-		gateway->initGameInterface(std::shared_ptr<Environment>(), callback);
+		// battle AI created by the gateway reads game difficulty from its environment
+		auto environment = std::make_shared<::testing::NiceMock<EnvironmentMock>>();
+		ON_CALL(*environment, services()).WillByDefault(::testing::Return(LIBRARY));
+		ON_CALL(*environment, game()).WillByDefault(::testing::Return(gameState().get()));
+
+		gateway->initGameInterface(environment, callback);
 		return gateway;
 	}
 
@@ -71,4 +84,8 @@ protected:
 	{
 		return makeGateway(makeCallback(player, client));
 	}
+
+private:
+	/// AI code expects its caller to hold this lock, and releases it while waiting for the server
+	std::shared_lock<std::shared_mutex> gsLock{CGameState::mutex};
 };

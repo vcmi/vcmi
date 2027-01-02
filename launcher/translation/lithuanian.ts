@@ -6,32 +6,32 @@
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="22"/>
         <source>VCMI on Discord</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI platformoje „Discord“</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="29"/>
         <source>Have a question? Found a bug? Want to help? Join us!</source>
-        <translation type="unfinished"></translation>
+        <translation>Turite klausimų? Radote klaidą? Norite padėti? Prisijunkite!</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="36"/>
         <source>VCMI on Github</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI platformoje „GitHub“</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="54"/>
         <source>Our Community</source>
-        <translation type="unfinished"></translation>
+        <translation>Mūsų bendruomenė</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="220"/>
         <source>Build Information</source>
-        <translation type="unfinished"></translation>
+        <translation>Kompiliacijos informacija</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="182"/>
         <source>User data directory</source>
-        <translation type="unfinished"></translation>
+        <translation>Naudotojo duomenų aplankas</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="88"/>
@@ -39,142 +39,142 @@
         <location filename="../aboutProject/aboutproject_moc.ui" line="161"/>
         <location filename="../aboutProject/aboutproject_moc.ui" line="247"/>
         <source>Open</source>
-        <translation type="unfinished"></translation>
+        <translation>Atverti</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="121"/>
         <source>Check for updates</source>
-        <translation type="unfinished"></translation>
+        <translation>Tikrinti, ar yra naujinimų</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="189"/>
         <source>Game version</source>
-        <translation type="unfinished"></translation>
+        <translation>Žaidimo versija</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="114"/>
         <source>Log files directory</source>
-        <translation type="unfinished"></translation>
+        <translation>Žurnalo failų aplankas</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="107"/>
         <source>Data Directories</source>
-        <translation type="unfinished"></translation>
+        <translation>Duomenų aplankai</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="168"/>
         <source>Game data directory</source>
-        <translation type="unfinished"></translation>
+        <translation>Žaidimo duomenų aplankas</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="175"/>
         <source>Operating System</source>
-        <translation type="unfinished"></translation>
+        <translation>Operacinė sistema</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="227"/>
         <source>Configuration files directory</source>
-        <translation type="unfinished"></translation>
+        <translation>Konfigūracijos failų aplankas</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="290"/>
         <source>Project homepage</source>
-        <translation type="unfinished"></translation>
+        <translation>Projekto svetainė</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="303"/>
         <source>Report a bug</source>
-        <translation type="unfinished"></translation>
+        <translation>Pranešti apie klaidą</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="316"/>
         <source>Export logs</source>
-        <translation type="unfinished"></translation>
+        <translation>Eksportuoti žurnalus</translation>
     </message>
     <message>
         <location filename="../aboutProject/aboutproject_moc.ui" line="329"/>
         <location filename="../aboutProject/dataexporter.cpp" line="311"/>
         <source>Export saves</source>
-        <translation type="unfinished"></translation>
+        <translation>Eksportuoti išsaugotus žaidimus</translation>
     </message>
     <message>
         <location filename="../aboutProject/dataexporter.cpp" line="311"/>
         <source>Zip archives (*.zip)</source>
-        <translation type="unfinished"></translation>
+        <translation>ZIP archyvai (*.zip)</translation>
     </message>
     <message>
         <location filename="../aboutProject/dataexporter.cpp" line="284"/>
         <location filename="../aboutProject/dataexporter.cpp" line="401"/>
         <source>Error</source>
-        <translation type="unfinished"></translation>
+        <translation>Klaida</translation>
     </message>
     <message>
         <location filename="../aboutProject/dataexporter.cpp" line="280"/>
         <location filename="../aboutProject/dataexporter.cpp" line="317"/>
         <source>Saves exported to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Išsaugoti žaidimai eksportuoti į „%1“</translation>
     </message>
     <message>
         <location filename="../aboutProject/dataexporter.cpp" line="284"/>
         <source>Failed to save archive to selected destination</source>
-        <translation type="unfinished"></translation>
+        <translation>Nepavyko išsaugoti archyvo pasirinktoje vietoje</translation>
     </message>
     <message>
         <location filename="../aboutProject/dataexporter.cpp" line="302"/>
         <location filename="../aboutProject/dataexporter.cpp" line="304"/>
         <source>Select destination file</source>
-        <translation type="unfinished"></translation>
+        <translation>Pasirinkite paskirties failą</translation>
     </message>
     <message>
         <location filename="../aboutProject/dataexporter.cpp" line="302"/>
         <source>Please select destination file and save the archive as vcmi-saves.zip.</source>
-        <translation type="unfinished"></translation>
+        <translation>Pasirinkite paskirties failą ir išsaugokite archyvą pavadinimu vcmi-saves.zip.</translation>
     </message>
     <message>
         <location filename="../aboutProject/dataexporter.cpp" line="304"/>
         <source>Zip archives (*.zip);;All files (*.*)</source>
-        <translation type="unfinished"></translation>
+        <translation>ZIP archyvai (*.zip);;Visi failai (*.*)</translation>
     </message>
     <message>
         <location filename="../aboutProject/dataexporter.cpp" line="333"/>
         <location filename="../aboutProject/dataexporter.cpp" line="334"/>
         <source>Exporting logs...</source>
-        <translation type="unfinished"></translation>
+        <translation>Eksportuojami žurnalai...</translation>
     </message>
     <message>
         <location filename="../aboutProject/dataexporter.cpp" line="333"/>
         <source>Cancel</source>
-        <translation type="unfinished"></translation>
+        <translation>Atšaukti</translation>
     </message>
     <message>
         <location filename="../aboutProject/dataexporter.cpp" line="334"/>
         <source>Log export</source>
-        <translation type="unfinished"></translation>
+        <translation>Žurnalų eksportas</translation>
     </message>
     <message>
         <location filename="../aboutProject/dataexporter.cpp" line="401"/>
         <source>Failed to create archive: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Nepavyko sukurti archyvo: %1</translation>
     </message>
     <message>
         <location filename="../aboutProject/dataexporter.cpp" line="280"/>
         <location filename="../aboutProject/dataexporter.cpp" line="317"/>
         <location filename="../aboutProject/dataexporter.cpp" line="410"/>
         <source>Success</source>
-        <translation type="unfinished"></translation>
+        <translation>Pavyko</translation>
     </message>
     <message>
         <location filename="../aboutProject/dataexporter.cpp" line="410"/>
         <source>Logs saved to %1, please send them to the developers</source>
-        <translation type="unfinished"></translation>
+        <translation>Žurnalai išsaugoti vietoje „%1“. Nusiųskite juos kūrėjams</translation>
     </message>
 </context>
 <context>
     <name>CDownloadManager</name>
     <message>
-        <location filename="../modManager/cdownloadmanager_moc.cpp" line="171"/>
+        <location filename="../modManager/cdownloadmanager_moc.cpp" line="188"/>
         <source>Failed to copy file %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Nepavyko nukopijuoti failo „%1“</translation>
     </message>
 </context>
 <context>
@@ -182,451 +182,464 @@
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="43"/>
         <source>Filter</source>
-        <translation type="unfinished"></translation>
+        <translation>Filtras</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="69"/>
         <source>All mods</source>
-        <translation type="unfinished"></translation>
+        <translation>Visos modifikacijos</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="74"/>
         <source>Downloadable</source>
-        <translation type="unfinished"></translation>
+        <translation>Galima atsisiųsti</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="79"/>
         <source>Installed</source>
-        <translation type="unfinished"></translation>
+        <translation>Įdiegtos</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="84"/>
         <source>Updatable</source>
-        <translation type="unfinished"></translation>
+        <translation>Galima atnaujinti</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="89"/>
         <source>Active</source>
-        <translation type="unfinished"></translation>
+        <translation>Aktyvios</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="94"/>
         <source>Inactive</source>
-        <translation type="unfinished"></translation>
+        <translation>Neaktyvios</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="166"/>
         <source>Description</source>
-        <translation type="unfinished"></translation>
+        <translation>Aprašymas</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="214"/>
         <source>Changelog</source>
-        <translation type="unfinished"></translation>
+        <translation>Pakeitimų žurnalas</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="236"/>
         <source>Screenshots</source>
-        <translation type="unfinished"></translation>
+        <translation>Ekrano kopijos</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="428"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="573"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="609"/>
         <source>Uninstall</source>
-        <translation type="unfinished"></translation>
+        <translation>Pašalinti</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="459"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="563"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="599"/>
         <source>Enable</source>
-        <translation type="unfinished"></translation>
+        <translation>Įjungti</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="490"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="558"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="594"/>
         <source>Disable</source>
-        <translation type="unfinished"></translation>
+        <translation>Išjungti</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="397"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="578"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="614"/>
         <source>Update</source>
-        <translation type="unfinished"></translation>
+        <translation>Atnaujinti</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="521"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="568"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="604"/>
         <source>Install</source>
-        <translation type="unfinished"></translation>
+        <translation>Įdiegti</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="335"/>
         <source> %p% (%v KB out of %m KB)</source>
-        <translation type="unfinished"></translation>
+        <translation> %p% (%v KB iš %m KB)</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="108"/>
         <source>Reload repositories</source>
-        <translation type="unfinished"></translation>
+        <translation>Iš naujo įkelti saugyklas</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.ui" line="348"/>
         <source>Abort</source>
-        <translation type="unfinished"></translation>
+        <translation>Nutraukti</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="352"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="358"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="388"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="394"/>
         <source>Installed version</source>
-        <translation type="unfinished"></translation>
+        <translation>Įdiegta versija</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="353"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="360"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="389"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="396"/>
         <source>Latest version</source>
-        <translation type="unfinished"></translation>
+        <translation>Naujausia versija</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="369"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="405"/>
         <source>Download size</source>
-        <translation type="unfinished"></translation>
+        <translation>Atsisiunčiamų duomenų dydis</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="371"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="407"/>
         <source>Authors</source>
-        <translation type="unfinished"></translation>
+        <translation>Autoriai</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="374"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="410"/>
         <source>License</source>
-        <translation type="unfinished"></translation>
+        <translation>Licencija</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="377"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="413"/>
         <source>Contact</source>
-        <translation type="unfinished"></translation>
+        <translation>Kontaktai</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="391"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="427"/>
         <source>Compatibility</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="393"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="395"/>
-        <source>Required VCMI version</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="216"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1200"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1205"/>
-        <source>mods repository index</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="397"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="399"/>
-        <source>Supported VCMI versions</source>
-        <translation type="unfinished"></translation>
+        <translation>Suderinamumas</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="429"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="431"/>
+        <source>Required VCMI version</source>
+        <translation>Reikalinga VCMI versija</translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="252"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1242"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1247"/>
+        <source>mods repository index</source>
+        <translation>modifikacijų saugyklos rodyklė</translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="433"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="435"/>
+        <source>Supported VCMI versions</source>
+        <translation>Palaikomos VCMI versijos</translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="465"/>
         <source>Required mods</source>
-        <translation type="unfinished"></translation>
+        <translation>Būtinos modifikacijos</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="430"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="466"/>
         <source>Conflicting mods</source>
-        <translation type="unfinished"></translation>
+        <translation>Nesuderinamos modifikacijos</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="457"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="493"/>
         <source>Notes</source>
-        <translation type="unfinished"></translation>
+        <translation>Pastabos</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="540"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="576"/>
         <source>Context menu</source>
-        <translation type="unfinished"></translation>
+        <translation>Kontekstinis meniu</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="583"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="619"/>
         <source>Open directory</source>
-        <translation type="unfinished"></translation>
+        <translation>Atverti aplanką</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="588"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="624"/>
         <source>Open repository</source>
-        <translation type="unfinished"></translation>
+        <translation>Atverti saugyklą</translation>
     </message>
     <message numerus="yes">
-        <location filename="../modManager/cmodlistview_moc.cpp" line="885"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="921"/>
         <source>Downloading %n mods. %p% (%v MB out of %m MB) finished</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Atsisiunčiama %n modifikacija. Atlikta %p% (%v MB iš %m MB)</numerusform>
+            <numerusform>Atsisiunčiamos %n modifikacijos. Atlikta %p% (%v MB iš %m MB)</numerusform>
+            <numerusform>Atsisiunčiama %n modifikacijų. Atlikta %p% (%v MB iš %m MB)</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="887"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="923"/>
         <source>Downloading %1. %p% (%v MB out of %m MB) finished</source>
-        <translation type="unfinished"></translation>
+        <translation>Atsisiunčiama „%1“. Atlikta %p% (%v MB iš %m MB)</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="922"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="958"/>
         <source>Extracting content.zip (%1/%2) for %3</source>
-        <translation type="unfinished"></translation>
+        <translation>Išskleidžiamas content.zip (%1/%2), skirtas „%3“</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="929"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="965"/>
         <source>Download failed</source>
-        <translation type="unfinished"></translation>
+        <translation>Atsisiųsti nepavyko</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="930"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="966"/>
         <source>Unable to download all files.
 
 Encountered errors:
 
 </source>
-        <translation type="unfinished"></translation>
+        <translation>Nepavyko atsisiųsti visų failų.
+
+Aptiktos klaidos:
+
+</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1165"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1207"/>
         <source>Failed to install file %1.
 Reason: %2.
 Please report this issue to developers</source>
-        <translation type="unfinished"></translation>
+        <translation>Nepavyko įdiegti failo „%1“.
+Priežastis: %2.
+Praneškite apie šią problemą kūrėjams</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1283"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1325"/>
         <source>Installing Heroes Chronicles</source>
-        <translation type="unfinished"></translation>
+        <translation>Diegiama „Heroes Chronicles“</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1315"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1357"/>
         <source>Extracting error!</source>
-        <translation type="unfinished"></translation>
+        <translation>Išskleidimo klaida!</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1317"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1359"/>
         <source>Invalid file selected</source>
-        <translation type="unfinished"></translation>
+        <translation>Pasirinktas netinkamas failas</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1317"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1359"/>
         <source>You have to select a Heroes Chronicles installer file!</source>
-        <translation type="unfinished"></translation>
+        <translation>Pasirinkite „Heroes Chronicles“ diegimo failą!</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1449"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1491"/>
         <source>Save exists</source>
-        <translation type="unfinished"></translation>
+        <translation>Išsaugotas žaidimas jau yra</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1450"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1492"/>
         <source>Save &apos;%1&apos; already exists. Do you want to overwrite it?</source>
-        <translation type="unfinished"></translation>
+        <translation>Išsaugotas žaidimas „%1“ jau yra. Ar norite jį perrašyti?</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1470"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1512"/>
         <source>Failed to import saves from %1.
 Reason: %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Nepavyko importuoti išsaugotų žaidimų iš „%1“.
+Priežastis: %2</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1483"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1525"/>
         <source>Success</source>
-        <translation type="unfinished"></translation>
+        <translation>Pavyko</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1483"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1525"/>
         <source>Imported %1 save files</source>
-        <translation type="unfinished"></translation>
+        <translation>Importuota išsaugotų žaidimų failų: %1</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1521"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1563"/>
         <source>Installing mod %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Diegiama modifikacija „%1“</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1552"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1594"/>
         <source>%1 requires: %2</source>
-        <translation type="unfinished"></translation>
+        <translation>„%1“ reikia: %2</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1555"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1597"/>
         <source>Failed to enable mod</source>
-        <translation type="unfinished"></translation>
+        <translation>Nepavyko įjungti modifikacijos</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1556"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1598"/>
         <source>One or more installed mods could not be enabled:
 
 %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Nepavyko įjungti vienos ar kelių įdiegtų modifikacijų:
+
+%1</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1570"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1612"/>
         <source>Mods disabled</source>
-        <translation type="unfinished"></translation>
+        <translation>Modifikacijos išjungtos</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1571"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1613"/>
         <source>Following mods were disabled due to changes in installed mods:
 
 %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Pasikeitus įdiegtoms modifikacijoms, išjungtos šios modifikacijos:
+
+%1</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1632"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1660"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1674"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1702"/>
         <source>Map exists</source>
-        <translation type="unfinished"></translation>
+        <translation>Žemėlapis jau yra</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1632"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1660"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1674"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1702"/>
         <source>Map &apos;%1&apos; already exists. Do you want to overwrite it?</source>
-        <translation type="unfinished"></translation>
+        <translation>Žemėlapis „%1“ jau yra. Ar norite jį perrašyti?</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1071"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1113"/>
         <source>Yes to All</source>
-        <translation type="unfinished"></translation>
+        <translation>Taip visiems</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1072"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1114"/>
         <source>No to All</source>
-        <translation type="unfinished"></translation>
+        <translation>Ne visiems</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1679"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1721"/>
         <source>Import complete</source>
-        <translation type="unfinished"></translation>
+        <translation>Importavimas baigtas</translation>
     </message>
     <message numerus="yes">
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1679"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1721"/>
         <source>%n map(s) successfully imported.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Sėkmingai importuotas %n žemėlapis.</numerusform>
+            <numerusform>Sėkmingai importuoti %n žemėlapiai.</numerusform>
+            <numerusform>Sėkmingai importuota %n žemėlapių.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1815"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1857"/>
         <source>Uninstall mod</source>
-        <translation type="unfinished"></translation>
+        <translation>Pašalinti modifikaciją</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1815"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1857"/>
         <source>Are you sure you want to uninstall %1?</source>
-        <translation type="unfinished"></translation>
+        <translation>Ar tikrai norite pašalinti „%1“?</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1165"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1470"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1682"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1207"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1512"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1724"/>
         <source>Import failed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="363"/>
-        <source>Last updated</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="366"/>
-        <source>Installed size</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="381"/>
-        <source>GitHub repository</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="384"/>
-        <source>GitHub stars</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="391"/>
-        <source>Not compatible with this VCMI version</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="395"/>
-        <source>%1 or newer</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="397"/>
-        <source>up to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Importuoti nepavyko</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="399"/>
-        <source>%1 - %2</source>
-        <translation type="unfinished"></translation>
+        <source>Last updated</source>
+        <translation>Paskutinį kartą atnaujinta</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="411"/>
-        <source>%1, complete</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="413"/>
-        <source>%1, %2% translated</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="415"/>
-        <source>%1, available</source>
-        <translation type="unfinished"></translation>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="402"/>
+        <source>Installed size</source>
+        <translation>Dydis įdiegus</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="417"/>
-        <source>Translation</source>
-        <translation type="unfinished"></translation>
+        <source>GitHub repository</source>
+        <translation>„GitHub“ saugykla</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="432"/>
-        <source>This translation cannot be enabled because it is for a different language than the one selected in settings.</source>
-        <translation type="unfinished"></translation>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="420"/>
+        <source>GitHub stars</source>
+        <translation>„GitHub“ žvaigždutės</translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="427"/>
+        <source>Not compatible with this VCMI version</source>
+        <translation>Nesuderinama su šia VCMI versija</translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="431"/>
+        <source>%1 or newer</source>
+        <translation>%1 arba naujesnė</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="433"/>
-        <source>This mod cannot be enabled because these required mods are missing</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="434"/>
-        <source>This mod cannot be installed because these required mods are missing</source>
-        <translation type="unfinished"></translation>
+        <source>up to %1</source>
+        <translation>iki %1</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="435"/>
-        <source>This is a submod. It cannot be installed or uninstalled separately from its parent mod.</source>
-        <translation type="unfinished"></translation>
+        <source>%1 - %2</source>
+        <translation>%1 - %2</translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="447"/>
+        <source>%1, complete</source>
+        <translation>%1, išversta viskas</translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="449"/>
+        <source>%1, %2% translated</source>
+        <translation>%1, išversta %2%</translation>
     </message>
     <message>
         <location filename="../modManager/cmodlistview_moc.cpp" line="451"/>
-        <source>This mod failed automatic validation and may not work correctly.</source>
-        <translation type="unfinished"></translation>
+        <source>%1, available</source>
+        <translation>%1, prieinama</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="931"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="453"/>
+        <source>Translation</source>
+        <translation>Vertimas</translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="468"/>
+        <source>This translation cannot be enabled because it is for a different language than the one selected in settings.</source>
+        <translation>Šio vertimo įjungti negalima, nes jo kalba skiriasi nuo pasirinktos nustatymuose.</translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="469"/>
+        <source>This mod cannot be enabled because these required mods are missing</source>
+        <translation>Šios modifikacijos įjungti negalima, nes trūksta šių būtinų modifikacijų</translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="470"/>
+        <source>This mod cannot be installed because these required mods are missing</source>
+        <translation>Šios modifikacijos įdiegti negalima, nes trūksta šių būtinų modifikacijų</translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="471"/>
+        <source>This is a submod. It cannot be installed or uninstalled separately from its parent mod.</source>
+        <translation>Tai kitos modifikacijos dalis. Jos negalima įdiegti ar pašalinti atskirai nuo pagrindinės modifikacijos.</translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="487"/>
+        <source>This mod failed automatic validation and may not work correctly.</source>
+        <translation>Ši modifikacija nepraėjo automatinės patikros ir gali veikti netinkamai.</translation>
+    </message>
+    <message>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="967"/>
         <source>
 
 Process successfully downloaded files?</source>
-        <translation type="unfinished"></translation>
+        <translation>
+
+Apdoroti sėkmingai atsisiųstus failus?</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1009"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1051"/>
         <source>VCMI could not confirm that it is connected to the real download server.
 
 This usually happens on older systems, such as Windows 7, that are missing recent security updates.
@@ -634,39 +647,47 @@ This usually happens on older systems, such as Windows 7, that are missing recen
 However, it may also mean that someone is tampering with your internet connection, for example on a public Wi-Fi network. In that case, downloaded files could be replaced with harmful ones.
 
 Do you want to turn off this check and try again? You can turn it back on at any time in launcher settings, using the &quot;Ignore SSL errors&quot; option.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI nepavyko patvirtinti, kad prisijungta prie tikrojo atsisiuntimo serverio.
+
+Taip dažniausiai nutinka senesnėse sistemose, pvz., „Windows 7“, kuriose nėra naujausių saugos naujinimų.
+
+Tai taip pat gali reikšti, kad kas nors kišasi į jūsų interneto ryšį, pavyzdžiui, viešajame „Wi-Fi“ tinkle. Tokiu atveju atsisiunčiami failai gali būti pakeisti kenkėjiškais.
+
+Ar norite išjungti šią patikrą ir bandyti dar kartą? Ją bet kada galėsite vėl įjungti paleidyklės nustatymuose išjungę parinktį „Nepaisyti SSL klaidų“.</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1016"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1058"/>
         <source>Unable to verify download server</source>
-        <translation type="unfinished"></translation>
+        <translation>Nepavyko patikrinti atsisiuntimo serverio</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1682"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1724"/>
         <source>Failed to import the following maps:
 %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Nepavyko importuoti šių žemėlapių:
+%1</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1712"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1754"/>
         <source>Operation failed</source>
-        <translation type="unfinished"></translation>
+        <translation>Veiksmas nepavyko</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1713"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1755"/>
         <source>Encountered errors:
 </source>
-        <translation type="unfinished"></translation>
+        <translation>Aptiktos klaidos:
+</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1765"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1807"/>
         <source>screenshots</source>
-        <translation type="unfinished"></translation>
+        <translation>ekrano kopijos</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1771"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1813"/>
         <source>Screenshot %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Ekrano kopija Nr. %1</translation>
     </message>
 </context>
 <context>
@@ -675,269 +696,269 @@ Do you want to turn off this check and try again? You can turn it back on at any
         <location filename="../settingsView/csettingsview_moc.ui" line="166"/>
         <location filename="../settingsView/csettingsview_moc.cpp" line="130"/>
         <source>Off</source>
-        <translation type="unfinished"></translation>
+        <translation>Išjungta</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="437"/>
         <source>Artificial Intelligence</source>
-        <translation type="unfinished"></translation>
+        <translation>Dirbtinis intelektas</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="606"/>
         <source>Interface Scaling</source>
-        <translation type="unfinished"></translation>
+        <translation>Sąsajos mastelis</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1408"/>
         <source>Neutral AI in battles</source>
-        <translation type="unfinished"></translation>
+        <translation>Neutralių dalinių DI mūšiuose</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="955"/>
         <source>Enemy AI in battles</source>
-        <translation type="unfinished"></translation>
+        <translation>Priešo DI mūšiuose</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="992"/>
         <source>Additional repository</source>
-        <translation type="unfinished"></translation>
+        <translation>Papildoma saugykla</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="493"/>
         <source>Adventure Map Allies</source>
-        <translation type="unfinished"></translation>
+        <translation>Sąjungininkai nuotykių žemėlapyje</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="252"/>
         <source>Online Lobby port</source>
-        <translation type="unfinished"></translation>
+        <translation>Internetinio vestibiulio prievadas</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1273"/>
         <source>Autocombat AI in battles</source>
-        <translation type="unfinished"></translation>
+        <translation>Automatinio mūšio DI</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="365"/>
         <source>Sticks Sensitivity</source>
-        <translation type="unfinished"></translation>
+        <translation>Svirtelių jautrumas</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1320"/>
         <source>Automatic (Linear)</source>
-        <translation type="unfinished"></translation>
+        <translation>Automatinis (tiesinis)</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="771"/>
         <source>Haptic Feedback</source>
-        <translation type="unfinished"></translation>
+        <translation>Vibracinis atsakas</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="926"/>
         <source>Software Cursor</source>
-        <translation type="unfinished"></translation>
+        <translation>Programinis žymeklis</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="537"/>
         <location filename="../settingsView/csettingsview_moc.ui" line="692"/>
         <location filename="../settingsView/csettingsview_moc.ui" line="939"/>
         <source>Automatic</source>
-        <translation type="unfinished"></translation>
+        <translation>Automatinis</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="351"/>
         <source>Mods Validation</source>
-        <translation type="unfinished"></translation>
+        <translation>Modifikacijų patikra</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1458"/>
         <source>Config editor</source>
-        <translation type="unfinished"></translation>
+        <translation>Konfigūracijos rengyklė</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="483"/>
         <source>Open editor</source>
-        <translation type="unfinished"></translation>
+        <translation>Atverti rengyklę</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="542"/>
         <source>None</source>
-        <translation type="unfinished"></translation>
+        <translation>Nėra</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="547"/>
         <source>xBRZ x2</source>
-        <translation type="unfinished"></translation>
+        <translation>xBRZ x2</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="557"/>
         <source>xBRZ x3</source>
-        <translation type="unfinished"></translation>
+        <translation>xBRZ x3</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="567"/>
         <source>xBRZ x4</source>
-        <translation type="unfinished"></translation>
+        <translation>xBRZ x4</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="68"/>
         <source>Full</source>
-        <translation type="unfinished"></translation>
+        <translation>Visiška</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="962"/>
         <source>Allow portrait mode</source>
-        <translation type="unfinished"></translation>
+        <translation>Leisti stačią ekrano padėtį</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1083"/>
         <source>Use scalable fonts</source>
-        <translation type="unfinished"></translation>
+        <translation>Naudoti keičiamo dydžio šriftus</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1415"/>
         <source>Online Lobby address</source>
-        <translation type="unfinished"></translation>
+        <translation>Internetinio vestibiulio adresas</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="716"/>
         <source>Handle back as right mouse button</source>
-        <translation type="unfinished"></translation>
+        <translation>Grįžimo mygtuką naudoti kaip dešinįjį pelės mygtuką</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="259"/>
         <source>Cursor Scaling</source>
-        <translation type="unfinished"></translation>
+        <translation>Žymeklio mastelis</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1005"/>
         <source>Scalable</source>
-        <translation type="unfinished"></translation>
+        <translation>Keičiamo dydžio</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="637"/>
         <source>Miscellaneous</source>
-        <translation type="unfinished"></translation>
+        <translation>Įvairūs</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="344"/>
         <source>Font Scaling (experimental)</source>
-        <translation type="unfinished"></translation>
+        <translation>Šrifto mastelis (eksperimentinis)</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1064"/>
         <source>Original</source>
-        <translation type="unfinished"></translation>
+        <translation>Originalus</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="761"/>
         <source>Upscaling Filter</source>
-        <translation type="unfinished"></translation>
+        <translation>Didinimo filtras</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="141"/>
         <source>Basic</source>
-        <translation type="unfinished"></translation>
+        <translation>Pagrindinis</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="320"/>
         <source>On-screen keyboard</source>
-        <translation type="unfinished"></translation>
+        <translation>Ekraninė klaviatūra</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="327"/>
         <source>Open Android settings to allow the on-screen keyboard while a physical keyboard is connected.</source>
-        <translation type="unfinished"></translation>
+        <translation>Atverkite „Android“ nustatymus ir leiskite naudoti ekraninę klaviatūrą prijungus fizinę klaviatūrą.</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="330"/>
         <source>Open keyboard settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Atverti klaviatūros nustatymus</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="402"/>
         <source>Ignore mute switch</source>
-        <translation type="unfinished"></translation>
+        <translation>Nepaisyti garso išjungimo jungiklio</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="454"/>
         <source>Full mod extraction</source>
-        <translation type="unfinished"></translation>
+        <translation>Visiškai išskleisti modifikacijas</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="514"/>
         <source>Sharpening strength for the xBRZ + Sharpen upscaling filters</source>
-        <translation type="unfinished"></translation>
+        <translation>„xBRZ + ryškinimas“ didinimo filtrų ryškinimo stiprumas</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="552"/>
         <source>xBRZ x2 + Sharpen</source>
-        <translation type="unfinished"></translation>
+        <translation>xBRZ x2 + ryškinimas</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="562"/>
         <source>xBRZ x3 + Sharpen</source>
-        <translation type="unfinished"></translation>
+        <translation>xBRZ x3 + ryškinimas</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="572"/>
         <source>xBRZ x4 + Sharpen</source>
-        <translation type="unfinished"></translation>
+        <translation>xBRZ x4 + ryškinimas</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="647"/>
         <source>Show Status in Discord</source>
-        <translation type="unfinished"></translation>
+        <translation>Rodyti būseną „Discord“</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="723"/>
         <source>Use Relative Pointer Mode</source>
-        <translation type="unfinished"></translation>
+        <translation>Naudoti santykinį žymeklio režimą</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="836"/>
         <source>HTTP proxy</source>
-        <translation type="unfinished"></translation>
+        <translation>HTTP tarpinis serveris</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="843"/>
         <source>Open help</source>
-        <translation type="unfinished"></translation>
+        <translation>Atverti žinyną</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="850"/>
         <source>Proxy server used for downloads, for example http://host:port or socks5h://host:port. If empty, proxy from environment variables is used</source>
-        <translation type="unfinished"></translation>
+        <translation>Atsisiuntimui naudojamas tarpinis serveris, pvz., http://host:port arba socks5h://host:port. Jei laukas tuščias, serveris nustatomas pagal aplinkos kintamuosius</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1215"/>
         <source>Check for VCMI updates on startup</source>
-        <translation type="unfinished"></translation>
+        <translation>Paleidus tikrinti, ar yra VCMI naujinimų</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1266"/>
         <source>Display mode</source>
-        <translation type="unfinished"></translation>
+        <translation>Rodymo režimas</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1295"/>
         <source>Autosaves per game (0 = unlimited)</source>
-        <translation type="unfinished"></translation>
+        <translation>Automatinių įrašų skaičius vienam žaidimui (0 – neribotas)</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1310"/>
         <source>Nearest</source>
-        <translation type="unfinished"></translation>
+        <translation>Artimiausio kaimyno</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1315"/>
         <source>Linear</source>
-        <translation type="unfinished"></translation>
+        <translation>Tiesinis</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1355"/>
         <source>Input - Touchscreen</source>
-        <translation type="unfinished"></translation>
+        <translation>Įvestis – jutiklinis ekranas</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1516"/>
@@ -948,247 +969,253 @@ Windowed - the game will run inside a window that covers part of your screen.
 Fullscreen - the game will fill your screen using the desktop resolution.
 
 Exclusive Fullscreen - the game will fill your screen and use the selected resolution.</source>
-        <translation type="unfinished"></translation>
+        <translation>Pasirinkite žaidimo rodymo režimą
+
+Lange – žaidimas veiks dalį ekrano užimančiame lange.
+
+Visas ekranas (be kraštinių) – žaidimas užims visą ekraną ir naudos darbalaukio skiriamąją gebą.
+
+Išskirtinis viso ekrano režimas – žaidimas užims visą ekraną ir naudos pasirinktą skiriamąją gebą.</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1623"/>
         <source>Save Before Visit</source>
-        <translation type="unfinished"></translation>
+        <translation>Išsaugoti prieš apsilankymą</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="873"/>
         <source>Adventure Map Enemies</source>
-        <translation type="unfinished"></translation>
+        <translation>Priešai nuotykių žemėlapyje</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="379"/>
         <source>Show Tutorial again</source>
-        <translation type="unfinished"></translation>
+        <translation>Vėl rodyti pamoką</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="372"/>
         <source>Reset</source>
-        <translation type="unfinished"></translation>
+        <translation>Nustatyti iš naujo</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="187"/>
         <source>Network</source>
-        <translation type="unfinished"></translation>
+        <translation>Tinklas</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1033"/>
         <source>Audio</source>
-        <translation type="unfinished"></translation>
+        <translation>Garsas</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1509"/>
         <source>Relative Pointer Speed</source>
-        <translation type="unfinished"></translation>
+        <translation>Santykinis žymeklio greitis</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="985"/>
         <source>Music Volume</source>
-        <translation type="unfinished"></translation>
+        <translation>Muzikos garsumas</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1388"/>
         <source>Ignore SSL errors</source>
-        <translation type="unfinished"></translation>
+        <translation>Nepaisyti SSL klaidų</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1340"/>
         <source>Input - Mouse</source>
-        <translation type="unfinished"></translation>
+        <translation>Įvestis – pelė</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="313"/>
         <source>Long Touch Duration</source>
-        <translation type="unfinished"></translation>
+        <translation>Ilgo palietimo trukmė</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1451"/>
         <source>Controller Click Tolerance</source>
-        <translation type="unfinished"></translation>
+        <translation>Valdiklio spustelėjimo paklaida</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="702"/>
         <source>Touch Tap Tolerance</source>
-        <translation type="unfinished"></translation>
+        <translation>Bakstelėjimo paklaida</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1285"/>
         <source>Input - Controller</source>
-        <translation type="unfinished"></translation>
+        <translation>Įvestis – valdiklis</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1381"/>
         <source>Sound Volume</source>
-        <translation type="unfinished"></translation>
+        <translation>Garsų garsumas</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1529"/>
         <source>Windowed</source>
-        <translation type="unfinished"></translation>
+        <translation>Lange</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1539"/>
         <source>Exclusive fullscreen</source>
-        <translation type="unfinished"></translation>
+        <translation>Išskirtinis viso ekrano režimas</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="709"/>
         <source>Downscaling Filter</source>
-        <translation type="unfinished"></translation>
+        <translation>Mažinimo filtras</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="337"/>
         <source>Framerate Limit</source>
-        <translation type="unfinished"></translation>
+        <translation>Kadrų dažnio riba</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="778"/>
         <source>Mouse Click Tolerance</source>
-        <translation type="unfinished"></translation>
+        <translation>Pelės spustelėjimo paklaida</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1180"/>
         <source>Sticks Acceleration</source>
-        <translation type="unfinished"></translation>
+        <translation>Svirtelių pagreitis</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="507"/>
         <source>Refresh now</source>
-        <translation type="unfinished"></translation>
+        <translation>Atnaujinti dabar</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="500"/>
         <source>Default repository</source>
-        <translation type="unfinished"></translation>
+        <translation>Numatytoji saugykla</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1302"/>
         <source>Renderer</source>
-        <translation type="unfinished"></translation>
+        <translation>Vaizdavimo modulis</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.cpp" line="128"/>
         <source>On</source>
-        <translation type="unfinished"></translation>
+        <translation>Įjungta</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1328"/>
         <source>Reserved screen area</source>
-        <translation type="unfinished"></translation>
+        <translation>Rezervuota ekrano sritis</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="409"/>
         <source>Heroes III Translation</source>
-        <translation type="unfinished"></translation>
+        <translation>„Heroes III“ vertimas</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="197"/>
         <source>Check on startup</source>
-        <translation type="unfinished"></translation>
+        <translation>Tikrinti paleidžiant</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1534"/>
         <source>Fullscreen</source>
-        <translation type="unfinished"></translation>
+        <translation>Visas ekranas (be kraštinių)</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="296"/>
         <source>General</source>
-        <translation type="unfinished"></translation>
+        <translation>Bendrieji</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="226"/>
         <source>VCMI Language</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI kalba</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="896"/>
         <source>Resolution</source>
-        <translation type="unfinished"></translation>
+        <translation>Skiriamoji geba</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="447"/>
         <source>Autosave</source>
-        <translation type="unfinished"></translation>
+        <translation>Automatinis išsaugojimas</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="112"/>
         <source>VSync</source>
-        <translation type="unfinished"></translation>
+        <translation>Vertikalusis sinchronizavimas</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="903"/>
         <source>Display index</source>
-        <translation type="unfinished"></translation>
+        <translation>Ekrano numeris</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="306"/>
         <source>Network port</source>
-        <translation type="unfinished"></translation>
+        <translation>Tinklo prievadas</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1048"/>
         <source>Video</source>
-        <translation type="unfinished"></translation>
+        <translation>Vaizdas</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1021"/>
         <source>Show intro</source>
-        <translation type="unfinished"></translation>
+        <translation>Rodyti įžangą</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.cpp" line="139"/>
         <source>StupidAI (deprecated)</source>
-        <translation type="unfinished"></translation>
+        <translation>StupidAI (pasenęs)</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.cpp" line="143"/>
         <source>BattleAI (default, recommended)</source>
-        <translation type="unfinished"></translation>
+        <translation>BattleAI (numatytasis, rekomenduojamas)</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.cpp" line="147"/>
         <source>MMAI</source>
-        <translation type="unfinished"></translation>
+        <translation>MMAI</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.cpp" line="160"/>
         <source>Nullkiller2 (default, recommended)</source>
-        <translation type="unfinished"></translation>
+        <translation>Nullkiller2 (numatytasis, rekomenduojamas)</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.cpp" line="170"/>
         <source>EmptyAI - No valid AI libraries found!</source>
-        <translation type="unfinished"></translation>
+        <translation>EmptyAI – nerasta tinkamų DI bibliotekų!</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.cpp" line="782"/>
         <source>Active</source>
-        <translation type="unfinished"></translation>
+        <translation>Aktyvios</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.cpp" line="787"/>
         <source>Disabled</source>
-        <translation type="unfinished"></translation>
+        <translation>Išjungta</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.cpp" line="788"/>
         <source>Enable</source>
-        <translation type="unfinished"></translation>
+        <translation>Įjungti</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.cpp" line="793"/>
         <source>Not Installed</source>
-        <translation type="unfinished"></translation>
+        <translation>Neįdiegta</translation>
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.cpp" line="794"/>
         <source>Install</source>
-        <translation type="unfinished"></translation>
+        <translation>Įdiegti</translation>
     </message>
 </context>
 <context>
@@ -1197,12 +1224,12 @@ Exclusive Fullscreen - the game will fill your screen and use the selected resol
         <location filename="../modManager/chroniclesextractor.cpp" line="100"/>
         <location filename="../modManager/chroniclesextractor.cpp" line="101"/>
         <source>Heroes Chronicles</source>
-        <translation type="unfinished"></translation>
+        <translation>Herojų kronikos</translation>
     </message>
     <message>
         <location filename="../modManager/chroniclesextractor.cpp" line="149"/>
         <source>Heroes Chronicles %1 - %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Heroes Chronicles %1 – %2</translation>
     </message>
 </context>
 <context>
@@ -1210,37 +1237,37 @@ Exclusive Fullscreen - the game will fill your screen and use the selected resol
     <message>
         <location filename="../settingsView/configeditordialog_moc.ui" line="50"/>
         <source>Save</source>
-        <translation type="unfinished"></translation>
+        <translation>Išsaugoti</translation>
     </message>
     <message>
         <location filename="../settingsView/configeditordialog_moc.ui" line="73"/>
         <source>File:</source>
-        <translation type="unfinished"></translation>
+        <translation>Failas:</translation>
     </message>
     <message>
         <location filename="../settingsView/configeditordialog_moc.ui" line="86"/>
         <source>Close</source>
-        <translation type="unfinished"></translation>
+        <translation>Uždaryti</translation>
     </message>
     <message>
         <location filename="../settingsView/configeditordialog_moc.cpp" line="27"/>
         <source>Config editor</source>
-        <translation type="unfinished"></translation>
+        <translation>Konfigūracijos rengyklė</translation>
     </message>
     <message>
         <location filename="../settingsView/configeditordialog_moc.cpp" line="69"/>
         <source>Unsaved changes</source>
-        <translation type="unfinished"></translation>
+        <translation>Neišsaugoti pakeitimai</translation>
     </message>
     <message>
         <location filename="../settingsView/configeditordialog_moc.cpp" line="69"/>
         <source>Do you want to discard changes?</source>
-        <translation type="unfinished"></translation>
+        <translation>Ar norite atmesti pakeitimus?</translation>
     </message>
     <message>
         <location filename="../settingsView/configeditordialog_moc.cpp" line="123"/>
         <source>JSON file is not valid!</source>
-        <translation type="unfinished"></translation>
+        <translation>Netinkamas JSON failas!</translation>
     </message>
 </context>
 <context>
@@ -1249,488 +1276,706 @@ Exclusive Fullscreen - the game will fill your screen and use the selected resol
         <location filename="../modManager/modstate.cpp" line="175"/>
         <location filename="../modManager/modstatemodel.cpp" line="106"/>
         <source>%1 MiB</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 MiB</translation>
     </message>
 </context>
 <context>
     <name>FirstLaunchView</name>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="28"/>
-        <source>Language</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="53"/>
-        <source>Data Migration</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="78"/>
-        <source>Heroes III Data</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="103"/>
-        <source>Mods Preset</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="152"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="101"/>
         <source>Select your language</source>
-        <translation type="unfinished"></translation>
+        <translation>Pasirinkite kalbą</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="198"/>
-        <source>Have a question? Found a bug? Want to help? Join us!</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="209"/>
+        <source>Welcome to VCMI - Open Heroes 3</source>
+        <translation>Sveiki atvykę į „VCMI – Open Heroes 3“</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="278"/>
-        <source>Locate Heroes III data files</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="280"/>
+        <source>What is VCMI?</source>
+        <translation>Kas yra VCMI?</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="330"/>
-        <source>Use offline installer from gog.com</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="289"/>
+        <source>VCMI - Open Heroes 3 is a free and open-source engine for Heroes of Might and Magic III. The name VCMI stands for &lt;b&gt;V&lt;/b&gt;inyar &lt;b&gt;C&lt;/b&gt;allor &lt;b&gt;M&lt;/b&gt;eletyo ar &lt;b&gt;I&lt;/b&gt;ngoleo, meaning New Heroes of Might and Magic. It preserves the classic gameplay while bringing the game to modern devices. Enjoy campaigns, scenarios and custom maps on Windows, macOS, Linux, Android and iOS with modern resolution support, interface improvements, AI opponents and extensive modding. Create your own scenarios with the included map editor. Play solo or share a device in hot-seat mode. Online multiplayer works across supported platforms.</source>
+        <translation>„VCMI – Open Heroes 3“ yra nemokamas atvirojo kodo žaidimo „Heroes of Might and Magic III“ variklis. VCMI yra pavadinimo „&lt;b&gt;V&lt;/b&gt;inyar &lt;b&gt;C&lt;/b&gt;allor &lt;b&gt;M&lt;/b&gt;eletyo ar &lt;b&gt;I&lt;/b&gt;ngoleo“ santrumpa, reiškianti „Naujieji galios ir magijos herojai“. Variklis išsaugo klasikinę žaidimo eigą ir leidžia žaisti šiuolaikiniuose įrenginiuose. Žaiskite kampanijas, scenarijus ir savo sukurtus žemėlapius sistemose „Windows“, „macOS“, „Linux“, „Android“ ir „iOS“. Palaikoma šiuolaikinių ekranų skiriamoji geba, patobulinta sąsaja, galima žaisti su DI priešininkais ir plačiai modifikuoti žaidimą. Kurkite scenarijus pridėta žemėlapių rengykle. Žaiskite vieni arba paeiliui viename įrenginyje. Internetu kartu gali žaisti skirtingų palaikomų platformų naudotojai.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="343"/>
-        <source>You can manually copy Maps, Data, and Mp3 folders from the original game directory to the VCMI data directory shown below</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="302"/>
+        <source>What do I need?</source>
+        <translation>Ko man reikia?</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="362"/>
-        <source>Install gog.com files</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="308"/>
+        <source>VCMI does not include the original game. You need data files from Heroes III Complete or Shadow of Death. You can import them from a GOG offline installer or an existing game installation. Heroes III HD Edition cannot be used as the required game data. If you do not have the full game available, you can install the free demo with limited content.</source>
+        <translation>Originalus žaidimas į VCMI neįtrauktas. Reikia „Heroes III Complete“ arba „Shadow of Death“ duomenų failų. Juos galima importuoti iš autonominės GOG diegimo programos arba jau įdiegto žaidimo. „Heroes III HD Edition“ duomenys netinka. Jei neturite viso žaidimo, galite įdiegti nemokamą demonstracinę versiją su ribotu turiniu.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="507"/>
-        <source>No Heroes III data? Download the free demo to try VCMI</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="419"/>
+        <source>Import Heroes III game data</source>
+        <translation>Importuoti „Heroes III“ žaidimo duomenis</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="429"/>
+        <source>Choose where your game files come from.</source>
+        <translation>Pasirinkite žaidimo failų šaltinį.</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="485"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="210"/>
+        <source>Detected Heroes III installation</source>
+        <translation>Rastas įdiegtas „Heroes III“</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="491"/>
+        <source>An installed copy of Heroes III was found on this computer. You can import its game data directly or choose another option below.</source>
+        <translation>Šiame kompiuteryje rastas įdiegtas „Heroes III“. Galite importuoti jo duomenis tiesiogiai arba toliau pasirinkti kitą būdą.</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="501"/>
+        <source>Show detected installation details</source>
+        <translation>Rodyti informaciją apie rastą žaidimą</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="504"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="552"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="600"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="691"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="787"/>
+        <source>?</source>
+        <translation>?</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="523"/>
-        <source>Download Demo</source>
-        <translation type="unfinished"></translation>
+        <source>Use detected installation</source>
+        <translation>Naudoti rastą žaidimą</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="552"/>
-        <source>Your Heroes III data files have been successfully found.</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="533"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="248"/>
+        <source>Existing game installation</source>
+        <translation>Jau įdiegtas žaidimas</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="568"/>
-        <source>If you own Heroes III on gog.com, you can download a backup offline installer from gog.com. VCMI will then import Heroes III data using the offline installer. 
-Offline installer consists of two files: &quot;.exe&quot; and &quot;.bin&quot; - you must download both.</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="539"/>
+        <source>Copy the required files from Heroes III Complete or Shadow of Death.</source>
+        <translation>Nukopijuokite reikiamus failus iš „Heroes III Complete“ arba „Shadow of Death“.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="764"/>
-        <source>Install a translation of Heroes III in your preferred language</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="549"/>
+        <source>Which folder should I select?</source>
+        <translation>Kurį aplanką pasirinkti?</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="831"/>
-        <source>Transfer existing VCMI data</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="571"/>
+        <source>Select game folder</source>
+        <translation>Pasirinkti žaidimo aplanką</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="844"/>
-        <source>VCMI no longer stores its data in the Documents folder, since cloud synchronization services such as OneDrive cause errors when VCMI modifies its files. Existing VCMI data was found in the old location.</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="581"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="283"/>
+        <source>GOG offline installer</source>
+        <translation>Autonominė GOG diegimo programa</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="854"/>
-        <source>Old location</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="587"/>
+        <source>Use the offline backup installer for Heroes III Complete. Select both the .EXE file and its matching .BIN file.</source>
+        <translation>Naudokite atsarginę autonominę „Heroes III Complete“ diegimo programą. Pasirinkite abu failus – .EXE ir jį atitinkantį .BIN.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="871"/>
-        <source>New location</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="597"/>
+        <source>Where to get the GOG offline installer</source>
+        <translation>Kur gauti autonominę GOG diegimo programą</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="888"/>
-        <source>Move data</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="619"/>
+        <source>Select installer files</source>
+        <translation>Pasirinkti diegimo failus</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="905"/>
-        <source>Copy data</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="651"/>
+        <source>Advanced options</source>
+        <translation>Išplėstinės parinktys</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="922"/>
-        <source>Start fresh</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="670"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="181"/>
+        <source>Manual import</source>
+        <translation>Rankinis importavimas</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="929"/>
-        <source>Ignores old data and sets up VCMI from scratch. Old data, including saved games, remains in the Documents folder but will not be used.</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="678"/>
+        <source>Copy the Data, Maps and MP3 folders to a VCMI data folder shown below.</source>
+        <translation>Nukopijuokite aplankus „Data“, „Maps“ ir „MP3“ į vieną iš toliau nurodytų VCMI duomenų aplankų.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="421"/>
-        <source>Installing... %p%</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="688"/>
+        <source>How does manual import work?</source>
+        <translation>Kaip importuoti rankiniu būdu?</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="450"/>
-        <source>If you already have Heroes III files on your device, you can select this directory and VCMI will copy the existing data automatically.</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="710"/>
+        <source>Check for game data</source>
+        <translation>Tikrinti žaidimo duomenis</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="494"/>
-        <source>Copy existing files</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="719"/>
+        <source>VCMI data folders</source>
+        <translation>VCMI duomenų aplankai</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="659"/>
-        <source>Install recommended VCMI Mods</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="735"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="753"/>
+        <source>Open</source>
+        <translation>Atverti</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="706"/>
-        <source>Optionally, you can install additional mods either now, or at any point later, using the VCMI Launcher</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="768"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="317"/>
+        <source>Free demo</source>
+        <translation>Nemokama demonstracinė versija</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="955"/>
-        <source>VCMI Extras</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="774"/>
+        <source>Try VCMI with limited content if you do not have the full game.</source>
+        <translation>Jei neturite viso žaidimo, išbandykite VCMI su ribotu turiniu.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="972"/>
-        <source>A feature-rich expansion that expands gameplay with one alternative unit for each of the 9 standard towns, plus new neutral creatures, creature banks, skills and spells</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="784"/>
+        <source>What is included in the demo?</source>
+        <translation>Kas įtraukta į demonstracinę versiją?</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="977"/>
-        <source>Descend into the underground realm and uncover Casemate — a new faction where mushrooms, stone and rune magic thrive in the dark, created for VCMI</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="971"/>
-        <source>Tides of War</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="976"/>
-        <source>Fallen of the Depth</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="813"/>
-        <source>Finish</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="184"/>
-        <source>VCMI on Github</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="191"/>
-        <source>VCMI on Discord</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="207"/>
-        <source>Thank you for installing VCMI!
-
-Before you can start playing, there are a few more steps to complete.
-
-Please remember that to use VCMI, you must own the original data files for Heroes® of Might and Magic® III: Complete or The Shadow of Death.
-
-Heroes® of Might and Magic® III HD is currently not supported!</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="241"/>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="628"/>
-        <source>Next</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="380"/>
-        <source>Manual Installation</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="393"/>
-        <source>Search again</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="475"/>
-        <source>Heroes III data files</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="312"/>
-        <source>Copy existing data</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="621"/>
         <location filename="../firstLaunch/firstlaunch_moc.ui" line="806"/>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="946"/>
+        <source>Download the demo</source>
+        <translation>Atsisiųsti demonstracinę versiją</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="954"/>
+        <source>Choose recommended mods</source>
+        <translation>Pasirinkti rekomenduojamas modifikacijas</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="964"/>
+        <source>Recommended mods provide translations and compatibility support as well as optional improvements. You can change your selections at any time in the Mods section of VCMI Launcher.</source>
+        <translation>Rekomenduojamos modifikacijos suteikia vertimų, pagerina suderinamumą ir leidžia rinktis papildomus patobulinimus. Pasirinkimus bet kada galite pakeisti VCMI paleidyklės skiltyje „Modifikacijos“.</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1035"/>
+        <source>Heroes III translation</source>
+        <translation>„Heroes III“ vertimas</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1068"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1299"/>
+        <source>Play Heroes III in your preferred language</source>
+        <translation>Žaiskite „Heroes III“ pasirinkta kalba</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1176"/>
+        <source>VCMI - Open Heroes 3 is ready</source>
+        <translation>„VCMI – Open Heroes 3“ paruošta</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1247"/>
+        <source>Your setup is complete</source>
+        <translation>Sąranka baigta</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1253"/>
+        <source>Select Finish to save your choices and open VCMI Launcher. If you selected any recommended mods, the launcher will download them next.</source>
+        <translation>Pasirinkite „Baigti“, kad išsaugotumėte pasirinkimus ir atvertumėte VCMI paleidyklę. Jei pasirinkote rekomenduojamų modifikacijų, paleidyklė jas atsisiųs.</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1266"/>
+        <source>What can I do in the launcher?</source>
+        <translation>Ką galima daryti paleidyklėje?</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1272"/>
+        <source>Use VCMI Launcher to start the game, manage mods and adjust graphics and other settings. You can also import maps, campaigns, mods, saved games, configuration files and Heroes Chronicles.</source>
+        <translation>VCMI paleidyklėje galite paleisti žaidimą, tvarkyti modifikacijas, keisti grafikos ir kitus nustatymus. Taip pat galite importuoti žemėlapius, kampanijas, modifikacijas, išsaugotus žaidimus, konfigūracijos failus ir „Heroes Chronicles“.</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1285"/>
+        <source>Need help or want to get involved?</source>
+        <translation>Reikia pagalbos ar norite prisidėti?</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1297"/>
+        <source>VCMI - Open Heroes 3 is built by an open-source community. Read the documentation or talk to other players if you need help. You can also help improve the project or tell us when something does not work.</source>
+        <translation>„VCMI – Open Heroes 3“ kuria atvirojo kodo bendruomenė. Jei reikia pagalbos, skaitykite dokumentaciją arba pasikalbėkite su kitais žaidėjais. Taip pat galite prisidėti prie projekto tobulinimo arba pranešti, jei kas nors neveikia.</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1309"/>
+        <source>Help and documentation</source>
+        <translation>Pagalba ir dokumentacija</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1326"/>
+        <source>Join us on Discord</source>
+        <translation>Prisijunkite prie mūsų platformoje „Discord“</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1343"/>
+        <source>VCMI on GitHub</source>
+        <translation>VCMI platformoje „GitHub“</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1360"/>
+        <source>Report a bug</source>
+        <translation>Pranešti apie klaidą</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1477"/>
+        <source>Keep your existing VCMI data</source>
+        <translation>Išsaugokite turimus VCMI duomenis</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1490"/>
+        <source>Your saved games, settings and mods from an earlier VCMI installation were found. Choose what to do with them.</source>
+        <translation>Rasti ankstesnės VCMI versijos išsaugoti žaidimai, nustatymai ir modifikacijos. Pasirinkite, ką su jais daryti.</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1516"/>
+        <source>Old location</source>
+        <translation>Ankstesnė vieta</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1533"/>
+        <source>New location</source>
+        <translation>Nauja vieta</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1550"/>
+        <source>Move data</source>
+        <translation>Perkelti duomenis</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1573"/>
+        <source>Copy data</source>
+        <translation>Kopijuoti duomenis</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1596"/>
+        <source>Start fresh</source>
+        <translation>Pradėti iš naujo</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1609"/>
+        <source>Set up VCMI from scratch. Your old data is not used, but is not deleted either.</source>
+        <translation>Nustatykite VCMI iš naujo. Ankstesni duomenys nebus naudojami ir liks neištrinti.</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="635"/>
+        <source>Installing... %p%</source>
+        <translation>Diegiama... %p%</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1200"/>
+        <source>VCMI Extras</source>
+        <translation>VCMI priedai</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1216"/>
+        <source>Tides of War</source>
+        <translation>Karo bangos</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1221"/>
+        <source>Fallen of the Depth</source>
+        <translation>Gelmių puolusieji</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1445"/>
+        <source>Finish</source>
+        <translation>Baigti</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="177"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="384"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="922"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1144"/>
+        <source>Next</source>
+        <translation>Toliau</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="358"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="887"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1112"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1419"/>
+        <location filename="../firstLaunch/firstlaunch_moc.ui" line="1642"/>
         <source>Back</source>
-        <translation type="unfinished"></translation>
+        <translation>Atgal</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="961"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1206"/>
         <source>Horn of the Abyss</source>
-        <translation type="unfinished"></translation>
+        <translation>Bedugnės ragas</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.ui" line="734"/>
-        <source>Heroes III Translation</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="966"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1211"/>
         <source>In The Wake of Gods</source>
-        <translation type="unfinished"></translation>
+        <translation>Dievų pėdomis</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="266"/>
-        <source>Heroes III installation found!</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="266"/>
-        <source>Copy data to VCMI folder?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="613"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="811"/>
         <source>GOG file (*.*)</source>
-        <translation type="unfinished"></translation>
+        <translation>GOG failas (*.*)</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="614"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="812"/>
         <source>File selection</source>
-        <translation type="unfinished"></translation>
+        <translation>Failo pasirinkimas</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="625"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="834"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="823"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1068"/>
         <source>GOG installer</source>
-        <translation type="unfinished"></translation>
+        <translation>GOG diegimo programa</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="718"/>
-        <source>Heroes III: HD Edition files are not supported by VCMI.
-Please select the directory with Heroes III: Complete Edition or Heroes III: Shadow of Death.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="720"/>
-        <source>Unknown or unsupported Heroes III version found.
-Please select the directory with Heroes III: Complete Edition or Heroes III: Shadow of Death.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="641"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="847"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="839"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1086"/>
         <source>GOG data</source>
-        <translation type="unfinished"></translation>
+        <translation>GOG duomenys</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="194"/>
-        <source>Downloading Heroes III Demo...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="304"/>
-        <source>Not available: not enough free space, %1 required.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="307"/>
-        <source>Recommended. Moves all data to the new location instantly.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="308"/>
-        <source>Copies all data to the new location. Old data remains in the Documents folder and can be removed manually.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="313"/>
-        <source>Not available: failed to access old location (%1).</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="326"/>
-        <source>Not available: old location is a link to a folder that can not be accessed. Connect the drive with this folder and restart the launcher.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="328"/>
-        <source>Not available: old and new locations are on different drives.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="330"/>
-        <source>Not available: new location already contains data.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="356"/>
-        <source>Failed to move data</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="356"/>
-        <source>Please close all other VCMI windows and try again. Data that was already moved is in the new location, the rest remains in the old one.
-
-%1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="365"/>
-        <source>Copying data...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="379"/>
-        <source>Failed to copy data</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="379"/>
-        <source>Please make sure that all files in the old location are available and try again. Files that were already copied will not be copied again.
-
-%1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="557"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="755"/>
         <source>Failed to open file: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Nepavyko atverti failo: %1</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="577"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="603"/>
-        <source>You need to select a %1 file!</source>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="169"/>
+        <source>&lt;p&gt;Manual import is intended for game files that you copy into a VCMI data directory yourself.&lt;/p&gt;&lt;ol&gt;&lt;li&gt;Open one of the directories shown below.&lt;/li&gt;&lt;li&gt;Copy the original &lt;b&gt;Data&lt;/b&gt;, &lt;b&gt;Maps&lt;/b&gt; and &lt;b&gt;Mp3&lt;/b&gt; folders into it.&lt;/li&gt;&lt;li&gt;Return here and select &lt;b&gt;Check for game data&lt;/b&gt;.&lt;/li&gt;&lt;/ol&gt;&lt;p&gt;&lt;b&gt;Check for game data&lt;/b&gt; scans the configured VCMI data directories again and verifies that supported Heroes III Complete or Shadow of Death data is available. It does not copy, move or delete any files.&lt;/p&gt;&lt;p&gt;When valid game data is found, the wizard enables &lt;b&gt;Next&lt;/b&gt;.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Rankinis importavimas skirtas žaidimo failams, kuriuos patys nukopijuojate į VCMI duomenų aplanką.&lt;/p&gt;&lt;ol&gt;&lt;li&gt;Atverkite vieną iš toliau nurodytų aplankų.&lt;/li&gt;&lt;li&gt;Nukopijuokite į jį originalius aplankus &lt;b&gt;Data&lt;/b&gt;, &lt;b&gt;Maps&lt;/b&gt; ir &lt;b&gt;Mp3&lt;/b&gt;.&lt;/li&gt;&lt;li&gt;Grįžkite čia ir pasirinkite &lt;b&gt;Tikrinti žaidimo duomenis&lt;/b&gt;.&lt;/li&gt;&lt;/ol&gt;&lt;p&gt;Pasirinkus &lt;b&gt;Tikrinti žaidimo duomenis&lt;/b&gt;, dar kartą peržiūrimi nustatyti VCMI duomenų aplankai ir patikrinama, ar yra palaikomi „Heroes III Complete“ arba „Shadow of Death“ duomenys. Failai nekopijuojami, neperkeliami ir netrinami.&lt;/p&gt;&lt;p&gt;Radęs tinkamus žaidimo duomenis, vediklis įjungia mygtuką &lt;b&gt;Toliau&lt;/b&gt;.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="201"/>
+        <source>&lt;p&gt;VCMI found an installed copy of Heroes III on this computer.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Location&lt;/b&gt;&lt;br&gt;&lt;code&gt;%1&lt;/code&gt;&lt;/p&gt;&lt;p&gt;&lt;b&gt;Source&lt;/b&gt;&lt;br&gt;%2&lt;/p&gt;&lt;p&gt;&lt;b&gt;Game data&lt;/b&gt;&lt;br&gt;%3&lt;/p&gt;&lt;p&gt;When you choose &lt;b&gt;Use detected installation&lt;/b&gt;, VCMI copies the required &lt;b&gt;LOD&lt;/b&gt;, &lt;b&gt;VID&lt;/b&gt; and &lt;b&gt;SND&lt;/b&gt; archives, maps, campaigns and music into the VCMI user data directory. The detected installation and its files are not changed.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;VCMI šiame kompiuteryje rado įdiegtą „Heroes III“.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Vieta&lt;/b&gt;&lt;br&gt;&lt;code&gt;%1&lt;/code&gt;&lt;/p&gt;&lt;p&gt;&lt;b&gt;Šaltinis&lt;/b&gt;&lt;br&gt;%2&lt;/p&gt;&lt;p&gt;&lt;b&gt;Žaidimo duomenys&lt;/b&gt;&lt;br&gt;%3&lt;/p&gt;&lt;p&gt;Pasirinkus &lt;b&gt;Naudoti rastą žaidimą&lt;/b&gt;, VCMI nukopijuos reikiamus &lt;b&gt;LOD&lt;/b&gt;, &lt;b&gt;VID&lt;/b&gt; ir &lt;b&gt;SND&lt;/b&gt; archyvus, žemėlapius, kampanijas ir muziką į VCMI naudotojo duomenų aplanką. Rastas žaidimas ir jo failai liks nepakeisti.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="227"/>
+        <source>&lt;p&gt;Select the main folder of an installed or prepared copy of &lt;b&gt;Heroes III Complete&lt;/b&gt; or &lt;b&gt;Heroes III: The Shadow of Death&lt;/b&gt;. Heroes III HD Edition is not supported.&lt;/p&gt;&lt;p&gt;&lt;b&gt;What the folder must contain&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;b&gt;Data&lt;/b&gt; with the original &lt;b&gt;LOD&lt;/b&gt;, &lt;b&gt;VID&lt;/b&gt; and &lt;b&gt;SND&lt;/b&gt; game archives. A supported installation includes the &lt;code&gt;H3ab*.lod&lt;/code&gt; archives.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Maps&lt;/b&gt; for the original maps and campaigns.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Mp3&lt;/b&gt; for the original music.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;You can select either the main game folder or its &lt;b&gt;Data&lt;/b&gt; folder. If you select &lt;b&gt;Data&lt;/b&gt;, VCMI also imports the neighboring &lt;b&gt;Maps&lt;/b&gt; and &lt;b&gt;Mp3&lt;/b&gt; folders when they are present.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Two-CD editions&lt;/b&gt;&lt;/p&gt;&lt;p&gt;This option cannot import the two raw discs directly. First use the installer on CD 1 to create one game folder. Then open the &lt;code&gt;Heroes3/Data&lt;/code&gt; folder on CD 2 and copy these files into the &lt;b&gt;Data&lt;/b&gt; folder of that installation:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;code&gt;Heroes3.vid&lt;/code&gt;&lt;/li&gt;&lt;li&gt;&lt;code&gt;Heroes3.snd&lt;/code&gt;, renamed to &lt;code&gt;Heroes3-cd2.snd&lt;/code&gt; so it does not overwrite the sound archive from CD 1&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;After both discs have been combined, select the prepared main game folder here.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Pasirinkite įdiegto arba paruošto žaidimo &lt;b&gt;Heroes III Complete&lt;/b&gt; arba &lt;b&gt;Heroes III: The Shadow of Death&lt;/b&gt; pagrindinį aplanką. „Heroes III HD Edition“ nepalaikomas.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Kas turi būti aplanke&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;b&gt;Data&lt;/b&gt; su originaliais žaidimo archyvais &lt;b&gt;LOD&lt;/b&gt;, &lt;b&gt;VID&lt;/b&gt; ir &lt;b&gt;SND&lt;/b&gt;. Palaikomoje versijoje yra archyvai &lt;code&gt;H3ab*.lod&lt;/code&gt;.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Maps&lt;/b&gt; su originaliais žemėlapiais ir kampanijomis.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Mp3&lt;/b&gt; su originalia muzika.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Galite pasirinkti pagrindinį žaidimo aplanką arba jo poaplankį &lt;b&gt;Data&lt;/b&gt;. Pasirinkus &lt;b&gt;Data&lt;/b&gt;, VCMI taip pat importuos šalia esančius aplankus &lt;b&gt;Maps&lt;/b&gt; ir &lt;b&gt;Mp3&lt;/b&gt;, jei juos ras.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Dviejų kompaktinių diskų leidimai&lt;/b&gt;&lt;/p&gt;&lt;p&gt;Šiuo būdu tiesiogiai importuoti abiejų diskų negalima. Pirmiausia naudodami pirmojo disko diegimo programą sukurkite vieną žaidimo aplanką. Tada antrajame diske atverkite aplanką &lt;code&gt;Heroes3/Data&lt;/code&gt; ir nukopijuokite šiuos failus į įdiegto žaidimo aplanką &lt;b&gt;Data&lt;/b&gt;:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;code&gt;Heroes3.vid&lt;/code&gt;&lt;/li&gt;&lt;li&gt;&lt;code&gt;Heroes3.snd&lt;/code&gt;, pervadintą į &lt;code&gt;Heroes3-cd2.snd&lt;/code&gt;, kad neperrašytumėte pirmojo disko garso archyvo&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Sujungę abiejų diskų turinį, čia pasirinkite paruoštą pagrindinį žaidimo aplanką.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="268"/>
+        <source>&lt;p&gt;Use the &lt;b&gt;offline backup installer&lt;/b&gt; for Heroes III Complete. Do not use the GOG Galaxy installer.&lt;/p&gt;&lt;p&gt;If the game is already installed through GOG Galaxy, return to this page and use &lt;b&gt;Existing game installation&lt;/b&gt; instead.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Download the installer&lt;/b&gt;&lt;/p&gt;&lt;p&gt;The links below use the %1 version. They work only when you are signed in to GOG.com in a browser with an account that owns the game.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;a href=&quot;%2installer0&quot;&gt;Download the EXE installer&lt;/a&gt;&lt;/li&gt;&lt;li&gt;&lt;a href=&quot;%2installer1&quot;&gt;Download the BIN data file&lt;/a&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Both files are required. Keep them in the same folder, then select both files using &lt;b&gt;Select installer files&lt;/b&gt;.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Do not own the game?&lt;/b&gt;&lt;/p&gt;&lt;p&gt;You can &lt;a href=&quot;https://www.gog.com/en/game/heroes_of_might_and_magic_3_complete_edition&quot;&gt;buy Heroes of Might and Magic III Complete on GOG.com&lt;/a&gt;.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Naudokite „Heroes III Complete“ &lt;b&gt;autonominę atsarginę diegimo programą&lt;/b&gt;. Nenaudokite „GOG Galaxy“ diegimo programos.&lt;/p&gt;&lt;p&gt;Jei žaidimą jau įdiegėte per „GOG Galaxy“, grįžkite į šį puslapį ir pasirinkite &lt;b&gt;Jau įdiegtas žaidimas&lt;/b&gt;.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Atsisiųskite diegimo programą&lt;/b&gt;&lt;/p&gt;&lt;p&gt;Toliau pateiktos nuorodos skirtos versijai „%1“. Jos veikia tik naršyklėje prisijungus prie GOG.com paskyros, kurioje turite žaidimą.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;a href=&quot;%2installer0&quot;&gt;Atsisiųsti EXE diegimo programą&lt;/a&gt;&lt;/li&gt;&lt;li&gt;&lt;a href=&quot;%2installer1&quot;&gt;Atsisiųsti BIN duomenų failą&lt;/a&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Reikia abiejų failų. Laikykite juos tame pačiame aplanke, tada spustelėkite &lt;b&gt;Pasirinkti diegimo failus&lt;/b&gt; ir pažymėkite abu failus.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Neturite žaidimo?&lt;/b&gt;&lt;/p&gt;&lt;p&gt;Galite &lt;a href=&quot;https://www.gog.com/en/game/heroes_of_might_and_magic_3_complete_edition&quot;&gt;įsigyti „Heroes of Might and Magic III Complete“ svetainėje GOG.com&lt;/a&gt;.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="288"/>
+        <source>Downloading Heroes III demo...</source>
+        <translation>Atsisiunčiama „Heroes III“ demonstracinė versija...</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="299"/>
+        <source>&lt;p&gt;The free demo lets you try VCMI without owning the full version of Heroes III. It uses the official Linux demo released by Loki Software on January 26, 2000 and is based on Heroes of Might and Magic III: The Restoration of Erathia.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Available content&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;One single-player scenario: &lt;b&gt;Dead and Buried&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Limitations&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;No other maps or campaigns are available&lt;/li&gt;&lt;li&gt;The map editor is not available&lt;/li&gt;&lt;li&gt;Multiplayer is not available&lt;/li&gt;&lt;li&gt;High scores are not recorded&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;You can replace the demo data later by importing Heroes III Complete or Shadow of Death. You do not need to reinstall VCMI.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Nemokama demonstracinė versija leidžia išbandyti VCMI neturint visos „Heroes III“ versijos. Naudojama oficiali „Linux“ demonstracinė versija, kurią 2000 m. sausio 26 d. išleido „Loki Software“. Ji pagrįsta žaidimu „Heroes of Might and Magic III: The Restoration of Erathia“.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Turinys&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Vienas scenarijus vienam žaidėjui – &lt;b&gt;Dead and Buried&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Apribojimai&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Nėra kitų žemėlapių ar kampanijų&lt;/li&gt;&lt;li&gt;Negalima naudotis žemėlapių rengykle&lt;/li&gt;&lt;li&gt;Negalima žaisti keliese&lt;/li&gt;&lt;li&gt;Geriausi rezultatai neįrašomi&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Vėliau galite pakeisti demonstracinius duomenis importuodami „Heroes III Complete“ arba „Shadow of Death“. Iš naujo diegti VCMI nereikės.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="332"/>
+        <source>Failed to install demo</source>
+        <translation>Nepavyko įdiegti demonstracinės versijos</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="332"/>
+        <source>The demo could not be downloaded, verified or installed. Check your internet connection and available storage, then try again.</source>
+        <translation>Nepavyko atsisiųsti, patikrinti arba įdiegti demonstracinės versijos. Patikrinkite interneto ryšį ir laisvą vietą įrenginyje, tada bandykite dar kartą.</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="435"/>
+        <source>Recommended. Keeps your saved games, settings and mods. Takes only a moment.</source>
+        <translation>Rekomenduojama. Išsaugoti žaidimai, nustatymai ir modifikacijos išliks. Tai užtruks tik akimirką.</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="436"/>
+        <source>Keeps your saved games, settings and mods. The original files are left where they are.</source>
+        <translation>Išsaugoti žaidimai, nustatymai ir modifikacijos išliks. Originalūs failai liks ankstesnėje vietoje.</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="441"/>
+        <source>Not available: your old data could not be read.</source>
+        <translation>Nepasiekiama. Nepavyko perskaityti ankstesnių duomenų.</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="454"/>
+        <source>Not available: your old data is on a drive that is not connected. Connect it and restart the launcher.</source>
+        <translation>Nepasiekiama. Diskas su ankstesniais duomenimis neprijungtas. Prijunkite jį ir paleiskite paleidyklę iš naujo.</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="457"/>
+        <source>Not available. Use &quot;Copy data&quot; instead.</source>
+        <translation>Nepasiekiama. Pasirinkite „Kopijuoti duomenis“.</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="497"/>
+        <source>Could not move your data</source>
+        <translation>Nepavyko perkelti duomenų</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="497"/>
+        <source>Close all other VCMI windows and try again.</source>
+        <translation>Užverkite visus kitus VCMI langus ir bandykite dar kartą.</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="506"/>
+        <source>Copying your data...</source>
+        <translation>Kopijuojami duomenys...</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="515"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="529"/>
+        <source>Could not copy your data</source>
+        <translation>Nepavyko nukopijuoti duomenų</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="515"/>
+        <source>Not enough free disk space: %1 required.</source>
+        <translation>Diske trūksta laisvos vietos. Reikia %1.</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="529"/>
+        <source>Some files could not be read. Make sure your Documents folder is fully downloaded to this computer, then try again.</source>
+        <translation>Kai kurių failų nepavyko perskaityti. Įsitikinkite, kad visas dokumentų aplankas atsisiųstas į šį kompiuterį, ir bandykite dar kartą.</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="622"/>
+        <source>You are currently using demo game data. Import Heroes III Complete or Shadow of Death to access the full game.</source>
+        <translation>Šiuo metu naudojate demonstracinės versijos duomenis. Norėdami žaisti visą žaidimą, importuokite „Heroes III Complete“ arba „Shadow of Death“.</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="676"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="708"/>
+        <source>Heroes III Complete</source>
+        <translation>Heroes III Complete</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="676"/>
+        <source>Heroes III Complete or Shadow of Death</source>
+        <translation>„Heroes III Complete“ arba „Shadow of Death“</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="681"/>
+        <source>GOG.com</source>
+        <translation>GOG.com</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="684"/>
+        <source>Original retail installation</source>
+        <translation>Originalus mažmeninės prekybos leidimas</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="687"/>
+        <source>Ubisoft Connect</source>
+        <translation>Ubisoft Connect</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="707"/>
+        <source>Steam</source>
+        <translation>Steam</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="775"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="801"/>
+        <source>Select a %1 file.</source>
         <comment>param is file extension</comment>
-        <translation type="unfinished"></translation>
+        <translation>Pasirinkite %1 failą.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="585"/>
-        <source>Unknown installer selected.
-You need to select the offline GOG installer.</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="783"/>
+        <source>The selected file is not a supported installer.
+Select the offline GOG installer.</source>
+        <translation>Pasirinktas failas nėra palaikoma diegimo programa.
+Pasirinkite autonominę GOG diegimo programą.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="597"/>
-        <source>You selected a GOG Galaxy installer. This file does not contain the game. Please download the offline backup game installer instead.</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="795"/>
+        <source>The selected file is a GOG Galaxy installer and does not contain the game. Download the offline backup installer instead.</source>
+        <translation>Pasirinkote „GOG Galaxy“ diegimo programą, kurioje nėra žaidimo. Atsisiųskite autonominę atsarginę diegimo programą.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="626"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="824"/>
         <source>Select the offline GOG installer (.exe)</source>
-        <translation type="unfinished"></translation>
+        <translation>Pasirinkite autonominę GOG diegimo programą (.exe)</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="635"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="837"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="833"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1071"/>
         <source>Invalid file selected</source>
-        <translation type="unfinished"></translation>
+        <translation>Pasirinktas netinkamas failas</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="642"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="840"/>
         <source>Select the offline GOG installer data file: %1</source>
         <comment>param is file name</comment>
-        <translation type="unfinished"></translation>
+        <translation>Pasirinkite autonominės GOG diegimo programos duomenų failą: %1</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="662"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="850"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="860"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1089"/>
         <source>Invalid data file</source>
-        <translation type="unfinished"></translation>
+        <translation>Netinkamas duomenų failas</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="757"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="912"/>
-        <source>Importing Heroes III data...</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="880"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="924"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1143"/>
+        <source>Heroes III data not found</source>
+        <translation>„Heroes III“ duomenų nerasta</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="796"/>
-        <source>Preparing installer...</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="880"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="913"/>
+        <source>No valid Heroes III data was found in the selected folder.
+Select the folder containing your Heroes III installation.</source>
+        <translation>Pasirinktame aplanke nerasta tinkamų „Heroes III“ duomenų.
+Pasirinkite aplanką, kuriame įdiegtas „Heroes III“.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="859"/>
-        <source>Extracting installer...</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="916"/>
+        <source>Heroes III HD Edition files are not supported by VCMI.
+Select the folder containing Heroes III Complete or Shadow of Death.</source>
+        <translation>VCMI nepalaiko „Heroes III HD Edition“ failų.
+Pasirinkite „Heroes III Complete“ arba „Shadow of Death“ aplanką.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="896"/>
-        <source>Extracting error!</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="918"/>
+        <source>An unknown or unsupported version of Heroes III was found.
+Select the folder containing Heroes III Complete or Shadow of Death.</source>
+        <translation>Rasta nežinoma arba nepalaikoma „Heroes III“ versija.
+Pasirinkite „Heroes III Complete“ arba „Shadow of Death“ aplanką.</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="900"/>
-        <source>Hash error!</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="936"/>
+        <source>Failed to replace demo data</source>
+        <translation>Nepavyko pakeisti demonstracinės versijos duomenų</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="904"/>
-        <source>No Heroes III data!</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="904"/>
-        <source>Selected files do not contain Heroes III data!</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="929"/>
-        <source>Scanning selected folder...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="956"/>
-        <source>Adds interface and gameplay improvements such as a better interface for random maps, revisit and search buttons for the adventure map, quick exchange for heroes, bonus and immunity icons, and actions in battle</source>
-        <translation type="unfinished"></translation>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="936"/>
+        <source>VCMI could not remove the existing demo data. Check that the data directory is writable and try again.</source>
+        <translation>VCMI nepavyko pašalinti esamų demonstracinės versijos duomenų. Patikrinkite, ar leidžiama rašyti į duomenų aplanką, ir bandykite dar kartą.</translation>
     </message>
     <message>
         <location filename="../firstLaunch/firstlaunch_moc.cpp" line="962"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="989"/>
+        <source>Failed to import game data</source>
+        <translation>Nepavyko importuoti žaidimo duomenų</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="962"/>
+        <source>VCMI could not create the destination folder. Check that the data directory is writable and try again.</source>
+        <translation>VCMI nepavyko sukurti paskirties aplanko. Patikrinkite, ar leidžiama rašyti į duomenų aplanką, ir bandykite dar kartą.</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="973"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1151"/>
+        <source>Importing Heroes III data...</source>
+        <translation>Importuojami „Heroes III“ duomenys...</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="989"/>
+        <source>VCMI could not copy %1. Check that the source files are accessible, that the data directory is writable and that enough storage space is available.</source>
+        <translation>VCMI nepavyko nukopijuoti „%1“. Patikrinkite, ar pasiekiami pradiniai failai, ar leidžiama rašyti į duomenų aplanką ir ar pakanka vietos.</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1025"/>
+        <source>Preparing installer...</source>
+        <translation>Ruošiama diegimo programa...</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1061"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1079"/>
+        <source>Failed to prepare installer</source>
+        <translation>Nepavyko paruošti diegimo programos</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1061"/>
+        <source>VCMI could not copy the selected installer to its temporary directory. Check that the file is accessible and that enough storage space is available.</source>
+        <translation>VCMI nepavyko nukopijuoti pasirinktos diegimo programos į laikinąjį aplanką. Patikrinkite, ar failas pasiekiamas ir ar pakanka vietos.</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1079"/>
+        <source>VCMI could not copy the selected installer data to its temporary directory. Check that the file is accessible and that enough storage space is available.</source>
+        <translation>VCMI nepavyko nukopijuoti pasirinktų diegimo programos duomenų į laikinąjį aplanką. Patikrinkite, ar failas pasiekiamas ir ar pakanka vietos.</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1098"/>
+        <source>Extracting installer...</source>
+        <translation>Išskleidžiama diegimo programa...</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1135"/>
+        <source>Failed to extract installer</source>
+        <translation>Nepavyko išskleisti diegimo programos</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1139"/>
+        <source>Failed to verify files</source>
+        <translation>Nepavyko patikrinti failų</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1143"/>
+        <source>The selected files do not contain Heroes III data.</source>
+        <translation>Pasirinktuose failuose nėra „Heroes III“ duomenų.</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1194"/>
+        <source>Heroes III Merged Demo</source>
+        <translation>Jungtinė „Heroes III“ demonstracinė versija</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1195"/>
+        <source>Adds support for the Heroes III demo that combines data from the Windows and macOS demos.</source>
+        <translation>Leidžia naudoti „Heroes III“ demonstracinę versiją, kurioje sujungti „Windows“ ir „macOS“ demonstracinių versijų duomenys.</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1201"/>
+        <source>Adds interface and gameplay improvements. These include a better random map interface, revisit and search buttons on the adventure map, quick hero exchange, bonus and immunity icons and additional battle actions</source>
+        <translation>Patobulina sąsają ir žaidimo eigą. Atnaujinama atsitiktinio žemėlapio sąsaja, nuotykių žemėlapyje pridedami pakartotinio apsilankymo ir paieškos mygtukai, galima greitai sukeisti herojus, rodomos premijų ir atsparumo piktogramos, mūšiuose atsiranda papildomų veiksmų</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1299"/>
+        <source>Installs an improved version of your existing Heroes III translation with text corrections, expanded translations and other language improvements.</source>
+        <translation>Įdiegia patobulintą turimo „Heroes III“ vertimo versiją su ištaisytomis klaidomis, papildomais vertimais ir kitais kalbos patobulinimais.</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1168"/>
+        <source>Scanning selected folder...</source>
+        <translation>Tikrinamas pasirinktas aplankas...</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1207"/>
         <source>A polished fan-made expansion that adds Cove, Factory and Bulwark towns, new campaigns, heroes, artifacts, map objects, Interference and Runes skills, balance fixes and new terrains while staying faithful to Heroes III</source>
-        <translation type="unfinished"></translation>
+        <translation>Kruopščiai parengtas gerbėjų papildymas išsaugo „Heroes III“ dvasią ir prideda Įlankos, Gamyklos ir Bastiono miestus, naujas kampanijas, herojus, artefaktus, žemėlapio objektus, trukdymo ir runų įgūdžius, naujus reljefo tipus bei pagerina žaidimo pusiausvyrą</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="967"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1212"/>
         <source>Deepens Heroes III with Commanders, stack experience, stack artifacts, many new hero and commander artifacts, extra progression systems and interactive adventure map objects</source>
-        <translation type="unfinished"></translation>
+        <translation>Praturtina „Heroes III“ vadais, būrių patirtimi ir artefaktais, daugybe naujų herojų ir vadų artefaktų, papildomomis tobulėjimo sistemomis bei interaktyviais nuotykių žemėlapio objektais</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="981"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1217"/>
+        <source>A feature-rich expansion that broadens gameplay with an alternative unit for each of the 9 standard towns, plus new neutral creatures, creature banks, skills and spells</source>
+        <translation>Šis papildymas kiekvienam iš 9 įprastų miestų suteikia po alternatyvų dalinį, taip pat prideda naujų neutralių būtybių, būtybių lobynų, įgūdžių ir burtų</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1222"/>
+        <source>Descend into the underground realm and discover Casemate, a faction that uses mushrooms, stone and rune magic to thrive in the dark</source>
+        <translation>Nusileiskite į požemių karalystę ir atraskite Kazemato frakciją, kuriai tamsoje klestėti padeda grybai, akmuo ir runų magija</translation>
+    </message>
+    <message>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1226"/>
         <source>Tears of Ashan</source>
-        <translation type="unfinished"></translation>
+        <translation>Ašano ašaros</translation>
     </message>
     <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="982"/>
+        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="1227"/>
         <source>A fan-made expansion inspired by Heroes V that adds alternate creature upgrades, Light and Dark Magic, Gating, a higher secondary skill cap and redesigned Conflux gameplay to Heroes III</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="682"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="715"/>
-        <source>Failed to detect valid Heroes III data in chosen directory.
-Please select the directory with installed Heroes III data.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="682"/>
-        <location filename="../firstLaunch/firstlaunch_moc.cpp" line="726"/>
-        <source>Heroes III data not found!</source>
-        <translation type="unfinished"></translation>
+        <translation>„Heroes V“ įkvėptas gerbėjų papildymas suteikia „Heroes III“ alternatyvių būtybių patobulinimų, šviesos ir tamsos magiją bei vartų atvėrimo gebėjimą, padidina antrinių įgūdžių ribą ir pakeičia Santakos frakcijos žaidimo mechaniką</translation>
     </message>
 </context>
 <context>
@@ -1738,37 +1983,37 @@ Please select the directory with installed Heroes III data.</source>
     <message>
         <location filename="../modManager/hdextractor.cpp" line="42"/>
         <source>HD Edition installation found!</source>
-        <translation type="unfinished"></translation>
+        <translation>Rastas įdiegtas „HD Edition“!</translation>
     </message>
     <message>
         <location filename="../modManager/hdextractor.cpp" line="42"/>
         <source>Heroes III HD Edition installation was found. Install HD graphics mod using this installation?</source>
-        <translation type="unfinished"></translation>
+        <translation>Rastas įdiegtas „Heroes III HD Edition“. Ar naudojant jo failus įdiegti HD grafikos modifikaciją?</translation>
     </message>
     <message>
         <location filename="../modManager/hdextractor.cpp" line="49"/>
         <source>Select Directory with HD Edition (Steam folder)</source>
-        <translation type="unfinished"></translation>
+        <translation>Pasirinkite „HD Edition“ aplanką („Steam“ aplanke)</translation>
     </message>
     <message>
         <location filename="../modManager/hdextractor.cpp" line="58"/>
         <source>Invalid folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Netinkamas aplankas</translation>
     </message>
     <message>
         <location filename="../modManager/hdextractor.cpp" line="58"/>
         <source>The selected folder does not contain HOMM3 2.0.exe! Please select the HD Edition installation folder.</source>
-        <translation type="unfinished"></translation>
+        <translation>Pasirinktame aplanke nėra HOMM3 2.0.exe! Pasirinkite „HD Edition“ diegimo aplanką.</translation>
     </message>
     <message>
         <location filename="../modManager/hdextractor.cpp" line="110"/>
         <source>Extraction error</source>
-        <translation type="unfinished"></translation>
+        <translation>Išskleidimo klaida</translation>
     </message>
     <message>
         <location filename="../modManager/hdextractor.cpp" line="110"/>
         <source>Please delete mod and try again! Failed to copy file %1 to %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Pašalinkite modifikaciją ir bandykite dar kartą! Nepavyko nukopijuoti failo „%1“ į „%2“</translation>
     </message>
 </context>
 <context>
@@ -1776,7 +2021,7 @@ Please select the directory with installed Heroes III data.</source>
     <message>
         <location filename="../modManager/imageviewer_moc.ui" line="20"/>
         <source>Image Viewer</source>
-        <translation type="unfinished"></translation>
+        <translation>Paveikslų peržiūros programa</translation>
     </message>
 </context>
 <context>
@@ -1785,17 +2030,18 @@ Please select the directory with installed Heroes III data.</source>
         <location filename="../innoextract.cpp" line="42"/>
         <source>Stream error while extracting files!
 error reason: </source>
-        <translation type="unfinished"></translation>
+        <translation>Išskleidžiant failus įvyko srauto klaida!
+Klaidos priežastis: </translation>
     </message>
     <message>
         <location filename="../innoextract.cpp" line="55"/>
         <source>Not a supported Inno Setup installer!</source>
-        <translation type="unfinished"></translation>
+        <translation>Nepalaikoma „Inno Setup“ diegimo programa!</translation>
     </message>
     <message>
         <location filename="../innoextract.cpp" line="58"/>
         <source>VCMI was compiled without innoextract support, which is needed to extract exe files!</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI sukompiliuota be „innoextract“ palaikymo, kurio reikia EXE failams išskleisti!</translation>
     </message>
     <message numerus="yes">
         <location filename="../innoextract.cpp" line="143"/>
@@ -1803,10 +2049,16 @@ error reason: </source>
 Exe (%n bytes):
 %1</source>
         <comment>param is hash</comment>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Pateiktų failų SHA1 maišos reikšmės:
+Exe (%n baitas):
+%1</numerusform>
+            <numerusform>Pateiktų failų SHA1 maišos reikšmės:
+Exe (%n baitai):
+%1</numerusform>
+            <numerusform>Pateiktų failų SHA1 maišos reikšmės:
+Exe (%n baitų):
+%1</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -1815,10 +2067,16 @@ Exe (%n bytes):
 Bin (%n bytes):
 %1</source>
         <comment>param is hash</comment>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>
+Bin (%n baitas):
+%1</numerusform>
+            <numerusform>
+Bin (%n baitai):
+%1</numerusform>
+            <numerusform>
+Bin (%n baitų):
+%1</numerusform>
         </translation>
     </message>
     <message>
@@ -1826,17 +2084,19 @@ Bin (%n bytes):
         <source>Internal copy process failed. Enough space on device?
 
 %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Vidinis kopijavimas nepavyko. Ar įrenginyje pakanka vietos?
+
+%1</translation>
     </message>
     <message>
         <location filename="../innoextract.cpp" line="157"/>
         <source>Exe</source>
-        <translation type="unfinished"></translation>
+        <translation>Exe</translation>
     </message>
     <message>
         <location filename="../innoextract.cpp" line="157"/>
         <source>Bin</source>
-        <translation type="unfinished"></translation>
+        <translation>Bin</translation>
     </message>
     <message>
         <location filename="../innoextract.cpp" line="166"/>
@@ -1844,7 +2104,10 @@ Bin (%n bytes):
 %1
 
 %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Kalbos nesutampa!
+%1
+
+%2</translation>
     </message>
     <message>
         <location filename="../innoextract.cpp" line="168"/>
@@ -1852,14 +2115,19 @@ Bin (%n bytes):
 %1
 
 %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Atpažintas tik vienas failas! Gal failai sugadinti? Atsisiųskite dar kartą.
+%1
+
+%2</translation>
     </message>
     <message>
         <location filename="../innoextract.cpp" line="174"/>
         <source>Unknown files! Maybe files are corrupted? Please download again.
 
 %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Nežinomi failai! Gal failai sugadinti? Atsisiųskite dar kartą.
+
+%1</translation>
     </message>
 </context>
 <context>
@@ -1867,157 +2135,157 @@ Bin (%n bytes):
     <message>
         <location filename="../languages.cpp" line="23"/>
         <source>Belarusian</source>
-        <translation type="unfinished"></translation>
+        <translation>Baltarusių</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="24"/>
         <source>Bulgarian</source>
-        <translation type="unfinished"></translation>
+        <translation>Bulgarų</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="25"/>
         <source>Czech</source>
-        <translation type="unfinished"></translation>
+        <translation>Čekų</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="26"/>
         <source>Simplified Chinese</source>
-        <translation type="unfinished"></translation>
+        <translation>Kinų (supaprastinti rašmenys)</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="27"/>
         <source>Traditional Chinese</source>
-        <translation type="unfinished"></translation>
+        <translation>Kinų (tradiciniai rašmenys)</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="28"/>
         <source>Dutch</source>
-        <translation type="unfinished"></translation>
+        <translation>Olandų</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="29"/>
         <source>English</source>
-        <translation type="unfinished"></translation>
+        <translation>Anglų</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="30"/>
         <source>Faroese</source>
-        <translation type="unfinished"></translation>
+        <translation>Farerų</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="31"/>
         <source>Filipino</source>
-        <translation type="unfinished"></translation>
+        <translation>Filipiniečių</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="32"/>
         <source>Finnish</source>
-        <translation type="unfinished"></translation>
+        <translation>Suomių</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="33"/>
         <source>French</source>
-        <translation type="unfinished"></translation>
+        <translation>Prancūzų</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="34"/>
         <source>German</source>
-        <translation type="unfinished"></translation>
+        <translation>Vokiečių</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="35"/>
         <source>Greek</source>
-        <translation type="unfinished"></translation>
+        <translation>Graikų</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="36"/>
         <source>Hungarian</source>
-        <translation type="unfinished"></translation>
+        <translation>Vengrų</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="37"/>
         <source>Italian</source>
-        <translation type="unfinished"></translation>
+        <translation>Italų</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="38"/>
         <source>Japanese</source>
-        <translation type="unfinished"></translation>
+        <translation>Japonų</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="39"/>
         <source>Korean</source>
-        <translation type="unfinished"></translation>
+        <translation>Korėjiečių</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="40"/>
         <source>Latvian</source>
-        <translation type="unfinished"></translation>
+        <translation>Latvių</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="41"/>
         <source>Lithuanian</source>
-        <translation type="unfinished"></translation>
+        <translation>Lietuvių</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="42"/>
         <source>Norwegian</source>
-        <translation type="unfinished"></translation>
+        <translation>Norvegų</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="43"/>
         <source>Polish</source>
-        <translation type="unfinished"></translation>
+        <translation>Lenkų</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="44"/>
         <source>Portuguese</source>
-        <translation type="unfinished"></translation>
+        <translation>Portugalų</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="45"/>
         <source>Romanian</source>
-        <translation type="unfinished"></translation>
+        <translation>Rumunų</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="46"/>
         <source>Russian</source>
-        <translation type="unfinished"></translation>
+        <translation>Rusų</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="47"/>
         <source>Serbian</source>
-        <translation type="unfinished"></translation>
+        <translation>Serbų</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="48"/>
         <source>Spanish</source>
-        <translation type="unfinished"></translation>
+        <translation>Ispanų</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="49"/>
         <source>Swedish</source>
-        <translation type="unfinished"></translation>
+        <translation>Švedų</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="50"/>
         <source>Turkish</source>
-        <translation type="unfinished"></translation>
+        <translation>Turkų</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="51"/>
         <source>Ukrainian</source>
-        <translation type="unfinished"></translation>
+        <translation>Ukrainiečių</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="52"/>
         <source>Vietnamese</source>
-        <translation type="unfinished"></translation>
+        <translation>Vietnamiečių</translation>
     </message>
     <message>
         <location filename="../languages.cpp" line="74"/>
         <source>Auto (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation>Automatiškai (%1)</translation>
     </message>
 </context>
 <context>
@@ -2025,47 +2293,47 @@ Bin (%n bytes):
     <message>
         <location filename="../mainwindow_moc.ui" line="20"/>
         <source>VCMI Launcher</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI paleidyklė</translation>
     </message>
     <message>
         <location filename="../mainwindow_moc.ui" line="153"/>
         <source>Settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Nustatymai</translation>
     </message>
     <message>
         <location filename="../mainwindow_moc.ui" line="199"/>
         <source>Help</source>
-        <translation type="unfinished"></translation>
+        <translation>Pagalba</translation>
     </message>
     <message>
         <location filename="../mainwindow_moc.ui" line="61"/>
         <source>Game</source>
-        <translation type="unfinished"></translation>
+        <translation>Žaidimas</translation>
     </message>
     <message>
         <location filename="../mainwindow_moc.ui" line="107"/>
         <source>Mods</source>
-        <translation type="unfinished"></translation>
+        <translation>Modifikacijos</translation>
     </message>
     <message>
-        <location filename="../mainwindow_moc.cpp" line="54"/>
+        <location filename="../mainwindow_moc.cpp" line="55"/>
         <source>Error starting executable</source>
-        <translation type="unfinished"></translation>
+        <translation>Klaida paleidžiant vykdomąjį failą</translation>
     </message>
     <message>
-        <location filename="../mainwindow_moc.cpp" line="470"/>
+        <location filename="../mainwindow_moc.cpp" line="472"/>
         <source>mod archive</source>
-        <translation type="unfinished"></translation>
+        <translation>modifikacijos archyvas</translation>
     </message>
     <message>
-        <location filename="../mainwindow_moc.cpp" line="481"/>
+        <location filename="../mainwindow_moc.cpp" line="483"/>
         <source>Replace config file?</source>
-        <translation type="unfinished"></translation>
+        <translation>Pakeisti konfigūracijos failą?</translation>
     </message>
     <message>
-        <location filename="../mainwindow_moc.cpp" line="481"/>
+        <location filename="../mainwindow_moc.cpp" line="483"/>
         <source>Do you want to replace %1?</source>
-        <translation type="unfinished"></translation>
+        <translation>Ar norite pakeisti „%1“?</translation>
     </message>
 </context>
 <context>
@@ -2073,12 +2341,12 @@ Bin (%n bytes):
     <message>
         <location filename="../modManager/modstateitemmodel_moc.cpp" line="196"/>
         <source>Name</source>
-        <translation type="unfinished"></translation>
+        <translation>Vardas</translation>
     </message>
     <message>
         <location filename="../modManager/modstateitemmodel_moc.cpp" line="199"/>
         <source>Type</source>
-        <translation type="unfinished"></translation>
+        <translation>Tipas</translation>
     </message>
 </context>
 <context>
@@ -2086,94 +2354,95 @@ Bin (%n bytes):
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="222"/>
         <source>Can not uninstall submod</source>
-        <translation type="unfinished"></translation>
+        <translation>Negalima pašalinti modifikacijos dalies atskirai</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="225"/>
         <source>Mod is not installed</source>
-        <translation type="unfinished"></translation>
+        <translation>Modifikacija neįdiegta</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="238"/>
         <source>Mod is not located in user data directory and can not be managed by launcher</source>
-        <translation type="unfinished"></translation>
+        <translation>Modifikacija yra už naudotojo duomenų aplanko ribų, todėl paleidyklė negali jos tvarkyti</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="242"/>
         <source>Mod directory is a git repository and can not be managed by launcher</source>
-        <translation type="unfinished"></translation>
+        <translation>Modifikacijos aplankas yra „Git“ saugykla, todėl paleidyklė negali jo tvarkyti</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="260"/>
         <source>Mod is already enabled</source>
-        <translation type="unfinished"></translation>
+        <translation>Modifikacija jau įjungta</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="263"/>
         <location filename="../modManager/modstatecontroller.cpp" line="289"/>
         <source>Mod must be installed first</source>
-        <translation type="unfinished"></translation>
+        <translation>Pirmiausia reikia įdiegti modifikaciją</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="267"/>
         <source>Mod is not compatible, please update VCMI and check the latest mod revisions</source>
-        <translation type="unfinished"></translation>
+        <translation>Modifikacija nesuderinama. Atnaujinkite VCMI ir patikrinkite naujausias modifikacijos versijas</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="270"/>
         <source>Can not enable translation mod for a different language!</source>
-        <translation type="unfinished"></translation>
+        <translation>Negalima įjungti kitos kalbos vertimo modifikacijos!</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="275"/>
         <source>Required mod %1 is missing</source>
-        <translation type="unfinished"></translation>
+        <translation>Trūksta būtinos modifikacijos „%1“</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="286"/>
         <source>Mod is already disabled</source>
-        <translation type="unfinished"></translation>
+        <translation>Modifikacija jau išjungta</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="319"/>
         <source>Mod archive is missing</source>
-        <translation type="unfinished"></translation>
+        <translation>Trūksta modifikacijos archyvo</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="324"/>
         <source>Mod archive is invalid or corrupted</source>
-        <translation type="unfinished"></translation>
+        <translation>Modifikacijos archyvas netinkamas arba sugadintas</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="332"/>
         <source>Failed to remove directory %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Nepavyko pašalinti aplanko „%1“</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="335"/>
         <source>Failed to create directory %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Nepavyko sukurti aplanko „%1“</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="367"/>
         <source>Failed to extract mod data</source>
-        <translation type="unfinished"></translation>
+        <translation>Nepavyko išskleisti modifikacijos duomenų</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="374"/>
         <source>Failed to replace directory %1. Close all applications that may be using it, such as file explorer, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Nepavyko pakeisti aplanko „%1“. Užverkite visas programas, kurios gali jį naudoti, pvz., failų naršyklę, ir bandykite dar kartą.</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="401"/>
         <source>Mod data was not found</source>
-        <translation type="unfinished"></translation>
+        <translation>Modifikacijos duomenų nerasta</translation>
     </message>
     <message>
         <location filename="../modManager/modstatecontroller.cpp" line="405"/>
         <source>Mod is located in a protected directory, please remove it manually:
 </source>
-        <translation type="unfinished"></translation>
+        <translation>Modifikacija yra apsaugotame aplanke. Pašalinkite ją rankiniu būdu:
+</translation>
     </message>
 </context>
 <context>
@@ -2181,118 +2450,118 @@ Bin (%n bytes):
     <message>
         <location filename="../modManager/modstateitemmodel_moc.cpp" line="37"/>
         <source>Translation</source>
-        <translation type="unfinished"></translation>
+        <translation>Vertimas</translation>
     </message>
     <message>
         <location filename="../modManager/modstateitemmodel_moc.cpp" line="38"/>
         <source>Town</source>
-        <translation type="unfinished"></translation>
+        <translation>Miestas</translation>
     </message>
     <message>
         <location filename="../modManager/modstateitemmodel_moc.cpp" line="39"/>
         <source>Test</source>
-        <translation type="unfinished"></translation>
+        <translation>Bandymas</translation>
     </message>
     <message>
         <location filename="../modManager/modstateitemmodel_moc.cpp" line="40"/>
         <source>Templates</source>
-        <translation type="unfinished"></translation>
+        <translation>Šablonai</translation>
     </message>
     <message>
         <location filename="../modManager/modstateitemmodel_moc.cpp" line="41"/>
         <source>Spells</source>
-        <translation type="unfinished"></translation>
+        <translation>Burtai</translation>
     </message>
     <message>
         <location filename="../modManager/modstateitemmodel_moc.cpp" line="42"/>
         <source>Music</source>
-        <translation type="unfinished"></translation>
+        <translation>Muzika</translation>
     </message>
     <message>
         <location filename="../modManager/modstateitemmodel_moc.cpp" line="43"/>
         <source>Maps</source>
-        <translation type="unfinished"></translation>
+        <translation>Žemėlapiai</translation>
     </message>
     <message>
         <location filename="../modManager/modstateitemmodel_moc.cpp" line="44"/>
         <source>Sounds</source>
-        <translation type="unfinished"></translation>
+        <translation>Garsai</translation>
     </message>
     <message>
         <location filename="../modManager/modstateitemmodel_moc.cpp" line="45"/>
         <source>Skills</source>
-        <translation type="unfinished"></translation>
+        <translation>Įgūdžiai</translation>
     </message>
     <message>
         <location filename="../modManager/modstateitemmodel_moc.cpp" line="46"/>
         <location filename="../modManager/modstateitemmodel_moc.cpp" line="64"/>
         <source>Other</source>
-        <translation type="unfinished"></translation>
+        <translation>Kita</translation>
     </message>
     <message>
         <location filename="../modManager/modstateitemmodel_moc.cpp" line="47"/>
         <source>Objects</source>
-        <translation type="unfinished"></translation>
+        <translation>Objektai</translation>
     </message>
     <message>
         <location filename="../modManager/modstateitemmodel_moc.cpp" line="48"/>
         <source>Mechanics</source>
-        <translation type="unfinished"></translation>
+        <translation>Žaidimo mechanika</translation>
     </message>
     <message>
         <location filename="../modManager/modstateitemmodel_moc.cpp" line="49"/>
         <source>Interface</source>
-        <translation type="unfinished"></translation>
+        <translation>Sąsaja</translation>
     </message>
     <message>
         <location filename="../modManager/modstateitemmodel_moc.cpp" line="50"/>
         <source>Heroes</source>
-        <translation type="unfinished"></translation>
+        <translation>Herojai</translation>
     </message>
     <message>
         <location filename="../modManager/modstateitemmodel_moc.cpp" line="51"/>
         <source>Graphical</source>
-        <translation type="unfinished"></translation>
+        <translation>Grafika</translation>
     </message>
     <message>
         <location filename="../modManager/modstateitemmodel_moc.cpp" line="52"/>
         <source>Expansion</source>
-        <translation type="unfinished"></translation>
+        <translation>Papildymas</translation>
     </message>
     <message>
         <location filename="../modManager/modstateitemmodel_moc.cpp" line="53"/>
         <source>Creatures</source>
-        <translation type="unfinished"></translation>
+        <translation>Būtybės</translation>
     </message>
     <message>
         <location filename="../modManager/modstateitemmodel_moc.cpp" line="54"/>
         <source>Compatibility</source>
-        <translation type="unfinished"></translation>
+        <translation>Suderinamumas</translation>
     </message>
     <message>
         <location filename="../modManager/modstateitemmodel_moc.cpp" line="55"/>
         <source>Campaigns</source>
-        <translation type="unfinished"></translation>
+        <translation>Kampanijos</translation>
     </message>
     <message>
         <location filename="../modManager/modstateitemmodel_moc.cpp" line="56"/>
         <source>Artifacts</source>
-        <translation type="unfinished"></translation>
+        <translation>Artefaktai</translation>
     </message>
     <message>
         <location filename="../modManager/modstateitemmodel_moc.cpp" line="57"/>
         <source>AI</source>
-        <translation type="unfinished"></translation>
+        <translation>DI</translation>
     </message>
     <message>
         <location filename="../modManager/modstateitemmodel_moc.cpp" line="58"/>
         <source>Resources</source>
-        <translation type="unfinished"></translation>
+        <translation>Ištekliai</translation>
     </message>
     <message>
         <location filename="../modManager/modstateitemmodel_moc.cpp" line="59"/>
         <source>Demo</source>
-        <translation type="unfinished"></translation>
+        <translation>Demonstracinė versija</translation>
     </message>
 </context>
 <context>
@@ -2300,29 +2569,30 @@ Bin (%n bytes):
     <message>
         <location filename="../main.cpp" line="158"/>
         <source>Error starting executable</source>
-        <translation type="unfinished"></translation>
+        <translation>Klaida paleidžiant vykdomąjį failą</translation>
     </message>
     <message>
         <location filename="../main.cpp" line="159"/>
         <source>Failed to start %1
 Reason: %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Nepavyko paleisti „%1“
+Priežastis: %2</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1402"/>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1421"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1444"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1463"/>
         <source>Import failed</source>
-        <translation type="unfinished"></translation>
+        <translation>Importuoti nepavyko</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1402"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1444"/>
         <source>Failed to import save %1 from %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Nepavyko importuoti išsaugoto žaidimo „%1“ iš „%2“</translation>
     </message>
     <message>
-        <location filename="../modManager/cmodlistview_moc.cpp" line="1421"/>
+        <location filename="../modManager/cmodlistview_moc.cpp" line="1463"/>
         <source>Failed to import save file %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Nepavyko importuoti išsaugoto žaidimo failo „%1“</translation>
     </message>
 </context>
 <context>
@@ -2330,32 +2600,32 @@ Reason: %2</source>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="654"/>
         <source>Import from Clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation>Importuoti iš iškarpinės</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="673"/>
         <source>Rename Current Preset</source>
-        <translation type="unfinished"></translation>
+        <translation>Pervadinti dabartinį rinkinį</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="587"/>
         <source>Create New Preset</source>
-        <translation type="unfinished"></translation>
+        <translation>Sukurti naują rinkinį</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="568"/>
         <source>Export to Clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation>Eksportuoti į iškarpinę</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="622"/>
         <source>Delete Current Preset</source>
-        <translation type="unfinished"></translation>
+        <translation>Ištrinti dabartinį rinkinį</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="119"/>
         <source>Unsupported or corrupted game data detected!</source>
-        <translation type="unfinished"></translation>
+        <translation>Aptikta nepalaikomų arba sugadintų žaidimo duomenų!</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="141"/>
@@ -2370,204 +2640,211 @@ Reason: %2</source>
         <location filename="../startGame/StartGameTab.ui" line="527"/>
         <location filename="../startGame/StartGameTab.ui" line="779"/>
         <source>?</source>
-        <translation type="unfinished"></translation>
+        <translation>?</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="239"/>
         <source>Install Translation</source>
-        <translation type="unfinished"></translation>
+        <translation>Įdiegti vertimą</translation>
+    </message>
+    <message>
+        <location filename="../startGame/StartGameTab.ui" line="318"/>
+        <source>Install full game</source>
+        <translation>Įdiegti visą žaidimą</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="448"/>
         <source>No soundtrack detected!</source>
-        <translation type="unfinished"></translation>
+        <translation>Garso takelis nerastas!</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="258"/>
         <source>Armaggedon&apos;s Blade campaigns are missing!</source>
-        <translation type="unfinished"></translation>
+        <translation>Trūksta „Armageddon’s Blade“ kampanijų!</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="350"/>
         <source>No video files detected!</source>
-        <translation type="unfinished"></translation>
+        <translation>Vaizdo failų nerasta!</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="489"/>
         <source>Activate Translation</source>
-        <translation type="unfinished"></translation>
+        <translation>Įjungti vertimą</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="372"/>
         <source>Import files</source>
-        <translation type="unfinished"></translation>
+        <translation>Importuoti failus</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="258"/>
+        <location filename="../startGame/StartGameTab.cpp" line="259"/>
         <source>You are using the latest version</source>
-        <translation type="unfinished"></translation>
+        <translation>Naudojate naujausią versiją</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="37"/>
         <source>Game Data Files</source>
-        <translation type="unfinished"></translation>
+        <translation>Žaidimo duomenų failai</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="55"/>
         <source>Mod Preset</source>
-        <translation type="unfinished"></translation>
+        <translation>Modifikacijų rinkinys</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="280"/>
         <source>Install HD Edition (Steam)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../startGame/StartGameTab.ui" line="318"/>
-        <source>Install game</source>
-        <translation type="unfinished"></translation>
+        <translation>Įdiegti „HD Edition“ („Steam“)</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="714"/>
-        <location filename="../startGame/StartGameTab.cpp" line="246"/>
-        <location filename="../startGame/StartGameTab.cpp" line="252"/>
-        <location filename="../startGame/StartGameTab.cpp" line="257"/>
-        <location filename="../startGame/StartGameTab.cpp" line="262"/>
+        <location filename="../startGame/StartGameTab.cpp" line="247"/>
+        <location filename="../startGame/StartGameTab.cpp" line="253"/>
+        <location filename="../startGame/StartGameTab.cpp" line="258"/>
+        <location filename="../startGame/StartGameTab.cpp" line="263"/>
         <source>Check for Updates</source>
-        <translation type="unfinished"></translation>
+        <translation>Tikrinti, ar yra naujinimų</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="815"/>
         <source>Resume</source>
-        <translation type="unfinished"></translation>
+        <translation>Tęsti</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="876"/>
         <source>Play</source>
-        <translation type="unfinished"></translation>
+        <translation>Žaisti</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.ui" line="843"/>
         <source>Editor</source>
-        <translation type="unfinished"></translation>
+        <translation>Rengyklė</translation>
     </message>
     <message numerus="yes">
-        <location filename="../startGame/StartGameTab.cpp" line="214"/>
+        <location filename="../startGame/StartGameTab.cpp" line="215"/>
         <source>Update %n mods</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Atnaujinti %n modifikaciją</numerusform>
+            <numerusform>Atnaujinti %n modifikacijas</numerusform>
+            <numerusform>Atnaujinti %n modifikacijų</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../startGame/StartGameTab.cpp" line="218"/>
+        <location filename="../startGame/StartGameTab.cpp" line="219"/>
         <source>Heroes Chronicles:
 %n/%1 installed</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Herojų kronikos:
+įdiegta %n/%1</numerusform>
+            <numerusform>Herojų kronikos:
+įdiegta %n/%1</numerusform>
+            <numerusform>Herojų kronikos:
+įdiegta %n/%1</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="320"/>
+        <location filename="../startGame/StartGameTab.cpp" line="321"/>
         <source>Select files (configs, mods, saves, maps, campaigns, gog files) to install...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../startGame/StartGameTab.cpp" line="329"/>
-        <source>Install Heroes III</source>
-        <translation type="unfinished"></translation>
+        <translation>Pasirinkite diegiamus failus (konfigūracijas, modifikacijas, išsaugotus žaidimus, žemėlapius, kampanijas, GOG failus)...</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="330"/>
-        <source>This will remove all demo game data (Data, Maps, Mp3, Video folders) and restart the setup wizard. Are you sure?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../startGame/StartGameTab.cpp" line="307"/>
-        <source>All supported files</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../startGame/StartGameTab.cpp" line="249"/>
-        <source>Checking for Updates...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../startGame/StartGameTab.cpp" line="253"/>
-        <source>Could not check for updates</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../startGame/StartGameTab.cpp" line="263"/>
-        <source>Update to %1 Available</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../startGame/StartGameTab.cpp" line="289"/>
-        <source>VCMI could not contact the update server. Make sure that you are connected to the internet and try again later.</source>
-        <translation type="unfinished"></translation>
+        <source>Install Heroes III</source>
+        <translation>Įdiegti „Heroes III“</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="308"/>
-        <source>Maps</source>
-        <translation type="unfinished"></translation>
+        <source>All supported files</source>
+        <translation>Visi palaikomi failai</translation>
+    </message>
+    <message>
+        <location filename="../startGame/StartGameTab.cpp" line="250"/>
+        <source>Checking for Updates...</source>
+        <translation>Ieškoma naujinimų...</translation>
+    </message>
+    <message>
+        <location filename="../startGame/StartGameTab.cpp" line="254"/>
+        <source>Could not check for updates</source>
+        <translation>Nepavyko patikrinti, ar yra naujinimų</translation>
+    </message>
+    <message>
+        <location filename="../startGame/StartGameTab.cpp" line="264"/>
+        <source>Update to %1 Available</source>
+        <translation>Galima atnaujinti į versiją %1</translation>
+    </message>
+    <message>
+        <location filename="../startGame/StartGameTab.cpp" line="290"/>
+        <source>VCMI could not contact the update server. Make sure that you are connected to the internet and try again later.</source>
+        <translation>VCMI nepavyko susisiekti su naujinimų serveriu. Patikrinkite interneto ryšį ir bandykite vėliau.</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="309"/>
-        <source>Campaigns</source>
-        <translation type="unfinished"></translation>
+        <source>Maps</source>
+        <translation>Žemėlapiai</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="310"/>
-        <source>Saves</source>
-        <translation type="unfinished"></translation>
+        <source>Campaigns</source>
+        <translation>Kampanijos</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="311"/>
-        <source>Configs</source>
-        <translation type="unfinished"></translation>
+        <source>Saves</source>
+        <translation>Išsaugoti žaidimai</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="312"/>
-        <source>Mods</source>
-        <translation type="unfinished"></translation>
+        <source>Configs</source>
+        <translation>Konfigūracijos</translation>
     </message>
     <message>
         <location filename="../startGame/StartGameTab.cpp" line="313"/>
+        <source>Mods</source>
+        <translation>Modifikacijos</translation>
+    </message>
+    <message>
+        <location filename="../startGame/StartGameTab.cpp" line="314"/>
         <source>Gog files</source>
-        <translation type="unfinished"></translation>
+        <translation>GOG failai</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="316"/>
+        <location filename="../startGame/StartGameTab.cpp" line="317"/>
         <source>All files (*.*)</source>
-        <translation type="unfinished"></translation>
+        <translation>Visi failai (*.*)</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="364"/>
-        <location filename="../startGame/StartGameTab.cpp" line="399"/>
+        <location filename="../startGame/StartGameTab.cpp" line="331"/>
+        <source>VCMI will reopen the game data import page so you can replace the demo with Heroes III Complete or Shadow of Death. Your current demo will remain available until full game data is imported.
+
+Do you want to continue?</source>
+        <translation>VCMI vėl atvers žaidimo duomenų importavimo puslapį, kad galėtumėte pakeisti demonstracinę versiją žaidimu „Heroes III Complete“ arba „Shadow of Death“. Kol neimportuosite viso žaidimo duomenų, demonstracinė versija liks prieinama.
+
+Ar norite tęsti?</translation>
+    </message>
+    <message>
+        <location filename="../startGame/StartGameTab.cpp" line="358"/>
+        <location filename="../startGame/StartGameTab.cpp" line="393"/>
         <source>Preparing selected files for import...</source>
-        <translation type="unfinished"></translation>
+        <translation>Pasirinkti failai ruošiami importuoti...</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="369"/>
+        <location filename="../startGame/StartGameTab.cpp" line="363"/>
         <source>Preparing selected files for import... %1/%2</source>
-        <translation type="unfinished"></translation>
+        <translation>Pasirinkti failai ruošiami importuoti... %1/%2</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="390"/>
+        <location filename="../startGame/StartGameTab.cpp" line="384"/>
         <source>Import failed</source>
-        <translation type="unfinished"></translation>
+        <translation>Importuoti nepavyko</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="390"/>
+        <location filename="../startGame/StartGameTab.cpp" line="384"/>
         <source>Failed to prepare file for import: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Nepavyko paruošti failo importuoti: %1</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="458"/>
+        <location filename="../startGame/StartGameTab.cpp" line="452"/>
         <source>This option allows you to import additional data files into your VCMI installation. At the moment, following options are supported:
 
  - Heroes III Maps (.h3m or .vmap).
@@ -2578,87 +2855,109 @@ Reason: %2</source>
  - VCMI save files (.vsgm1)
  - VCMI configuration files (.json)
 </source>
-        <translation type="unfinished"></translation>
+        <translation>Ši parinktis leidžia importuoti papildomus duomenų failus į VCMI. Šiuo metu palaikomi šie failai:
+
+ - „Heroes III“ žemėlapiai (.h3m arba .vmap).
+ - „Heroes III“ kampanijos (.h3c arba .vcmp).
+ - „Heroes III Chronicles“ autonominė atsarginė diegimo programa iš GOG.com (.exe).
+ - VCMI modifikacijos ZIP formatu (.zip)
+ - VCMI išsaugotų žaidimų ZIP archyvas (.zip)
+ - VCMI išsaugotų žaidimų failai (.vsgm1)
+ - VCMI konfigūracijos failai (.json)
+</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="475"/>
+        <location filename="../startGame/StartGameTab.cpp" line="469"/>
         <source>Your Heroes III version uses different language. VCMI provides translations of the game into various languages that you can use. Use this option to automatically install such translation to your language.</source>
-        <translation type="unfinished"></translation>
+        <translation>Jūsų „Heroes III“ versija yra kita kalba. VCMI siūlo žaidimo vertimų į įvairias kalbas. Pasirinkę šią parinktį automatiškai įdiegsite vertimą į savo kalbą.</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="485"/>
+        <location filename="../startGame/StartGameTab.cpp" line="479"/>
         <source>Translation of Heroes III into your language is installed, but has been turned off. Use this option to enable it.</source>
-        <translation type="unfinished"></translation>
+        <translation>„Heroes III“ vertimas į jūsų kalbą įdiegtas, bet išjungtas. Pasirinkite šią parinktį, kad jį įjungtumėte.</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="495"/>
+        <location filename="../startGame/StartGameTab.cpp" line="489"/>
         <source>A new version of some of the mods that you have installed is now available in mod repository. Use this option to automatically update all your mods to latest version.
 
 WARNING: In some cases, updated versions of mods may not be compatible with your existing saves. You may want to postpone mod update until you finish any of your ongoing games.</source>
-        <translation type="unfinished"></translation>
+        <translation>Modifikacijų saugykloje yra naujesnių kai kurių įdiegtų modifikacijų versijų. Pasirinkę šią parinktį automatiškai atnaujinsite visas modifikacijas iki naujausių versijų.
+
+DĖMESIO! Atnaujintos modifikacijos kartais gali būti nesuderinamos su išsaugotais žaidimais. Galite atidėti naujinimą, kol baigsite pradėtus žaidimus.</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="507"/>
+        <location filename="../startGame/StartGameTab.cpp" line="501"/>
         <source>If you own Heroes Chronicles on gog.com, you can use offline backup installers provided by gog to import Heroes Chronicles data into VCMI as custom campaigns.
 To import Heroes Chronicles, download offline backup installer of each chronicle that you wish to install, select &apos;Import files&apos; option and select downloaded file. This will generate and install mod for VCMI that contains imported chronicles.</source>
-        <translation type="unfinished"></translation>
+        <translation>Jei turite „Heroes Chronicles“ svetainėje GOG.com, naudodami GOG autonomines atsargines diegimo programas galite importuoti „Heroes Chronicles“ duomenis į VCMI kaip pasirinktines kampanijas.
+Atsisiųskite kiekvienos norimos kronikos autonominę atsarginę diegimo programą, pasirinkite „Importuoti failus“ ir nurodykite atsisiųstą failą. Bus sukurta ir įdiegta VCMI modifikacija su importuotomis kronikomis.</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="520"/>
+        <location filename="../startGame/StartGameTab.cpp" line="514"/>
         <source>VCMI has detected that Heroes III music files are missing from your installation. VCMI will run, but in-game music will not be available.
 
 To resolve this problem, please copy missing mp3 files from Heroes III to VCMI data files directory manually or reinstall VCMI and re-import Heroes III data files.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI aptiko, kad trūksta „Heroes III“ muzikos failų. VCMI veiks, tačiau žaidime nebus muzikos.
+
+Nukopijuokite trūkstamus MP3 failus iš „Heroes III“ į VCMI duomenų aplanką rankiniu būdu arba iš naujo įdiekite VCMI ir vėl importuokite „Heroes III“ duomenų failus.</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="531"/>
+        <location filename="../startGame/StartGameTab.cpp" line="525"/>
         <source>VCMI has detected that Heroes III video files are missing from your installation. VCMI will run, but in-game cutscenes will not be available.
 
 To resolve this problem, please copy VIDEO.VID file from Heroes III to VCMI data files directory manually or reinstall VCMI and re-import Heroes III data files.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI aptiko, kad trūksta „Heroes III“ vaizdo failų. VCMI veiks, tačiau žaidime nebus rodomi vaizdo intarpai.
+
+Nukopijuokite failą VIDEO.VID iš „Heroes III“ į VCMI duomenų aplanką rankiniu būdu arba iš naujo įdiekite VCMI ir vėl importuokite „Heroes III“ duomenų failus.</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="542"/>
+        <location filename="../startGame/StartGameTab.cpp" line="536"/>
         <source>VCMI has detected that some of Heroes III data files are missing from your installation. You may attempt to run VCMI, but game may not work as expected or crash.
 
 To resolve this problem, please reinstall game and reimport data files using supported version of Heroes III. VCMI requires Heroes III: Shadow of Death or Complete Edition to run, which you can get (for example) from gog.com.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI aptiko, kad trūksta kai kurių „Heroes III“ duomenų failų. Galite bandyti paleisti VCMI, tačiau žaidimas gali veikti netinkamai arba netikėtai išsijungti.
+
+Iš naujo įdiekite žaidimą ir vėl importuokite palaikomos „Heroes III“ versijos duomenų failus. VCMI reikia „Heroes III: Shadow of Death“ arba „Complete Edition“. Juos galite įsigyti, pavyzdžiui, svetainėje GOG.com.</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="553"/>
+        <location filename="../startGame/StartGameTab.cpp" line="547"/>
         <source>VCMI has detected that some of Heroes III: Armageddon&apos;s Blade data files are missing from your installation. VCMI will work, but Armageddon&apos;s Blade campaigns will not be available.
 
 To resolve this problem, please copy missing data files from Heroes III to VCMI data files directory manually or reinstall VCMI and re-import Heroes III data files.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI aptiko, kad trūksta kai kurių „Heroes III: Armageddon’s Blade“ duomenų failų. VCMI veiks, tačiau „Armageddon’s Blade“ kampanijos bus neprieinamos.
+
+Nukopijuokite trūkstamus duomenų failus iš „Heroes III“ į VCMI duomenų aplanką rankiniu būdu arba iš naujo įdiekite VCMI ir vėl importuokite „Heroes III“ duomenų failus.</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="564"/>
+        <location filename="../startGame/StartGameTab.cpp" line="558"/>
         <source>To improve graphics quality in VCMI, you can install files from the official Heroes III HD version on Steam.Select the Heroes HD folder from Steam.
 
 After installation, you need to set the upscaling filter to x2 or higher in order to actually see the HD graphics.</source>
-        <translation type="unfinished"></translation>
+        <translation>Norėdami pagerinti VCMI grafikos kokybę, galite įdiegti oficialios „Heroes III HD“ versijos failus iš „Steam“. Pasirinkite „Heroes HD“ aplanką iš „Steam“.
+
+Kad matytumėte HD grafiką, įdiegę nustatykite bent x2 didinimo filtrą.</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="603"/>
-        <location filename="../startGame/StartGameTab.cpp" line="612"/>
+        <location filename="../startGame/StartGameTab.cpp" line="597"/>
+        <location filename="../startGame/StartGameTab.cpp" line="606"/>
         <source>Preset import failed</source>
-        <translation type="unfinished"></translation>
+        <translation>Nepavyko importuoti rinkinio</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="603"/>
-        <location filename="../startGame/StartGameTab.cpp" line="612"/>
+        <location filename="../startGame/StartGameTab.cpp" line="597"/>
+        <location filename="../startGame/StartGameTab.cpp" line="606"/>
         <source>Failed to import preset - data in clipboard does not looks like mod preset!</source>
-        <translation type="unfinished"></translation>
+        <translation>Nepavyko importuoti rinkinio – iškarpinės duomenys nepanašūs į modifikacijų rinkinį!</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="628"/>
+        <location filename="../startGame/StartGameTab.cpp" line="622"/>
         <source>Enter preset name:</source>
-        <translation type="unfinished"></translation>
+        <translation>Įveskite rinkinio pavadinimą:</translation>
     </message>
     <message>
-        <location filename="../startGame/StartGameTab.cpp" line="671"/>
+        <location filename="../startGame/StartGameTab.cpp" line="668"/>
         <source>Rename preset &apos;%1&apos; to:</source>
-        <translation type="unfinished"></translation>
+        <translation>Naujas rinkinio „%1“ pavadinimas:</translation>
     </message>
 </context>
 <context>
@@ -2666,23 +2965,23 @@ After installation, you need to set the upscaling filter to x2 or higher in orde
     <message>
         <location filename="../updates/UpdateInstaller.cpp" line="100"/>
         <source>Downloaded file has size %1 instead of %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Atsisiųsto failo dydis yra %1, nors turėtų būti %2</translation>
     </message>
     <message>
         <location filename="../updates/UpdateInstaller.cpp" line="107"/>
         <source>Downloaded file is damaged</source>
-        <translation type="unfinished"></translation>
+        <translation>Atsisiųstas failas sugadintas</translation>
     </message>
     <message>
         <location filename="../updates/UpdateInstaller.cpp" line="118"/>
         <location filename="../updates/UpdateInstaller.cpp" line="144"/>
         <source>VCMI installation was not found</source>
-        <translation type="unfinished"></translation>
+        <translation>Įdiegtos VCMI programos nerasta</translation>
     </message>
     <message>
         <location filename="../updates/UpdateInstaller.cpp" line="138"/>
         <source>Failed to start the installer</source>
-        <translation type="unfinished"></translation>
+        <translation>Nepavyko paleisti diegimo programos</translation>
     </message>
 </context>
 <context>
@@ -2690,112 +2989,112 @@ After installation, you need to set the upscaling filter to x2 or higher in orde
     <message>
         <location filename="../updates/UpdateView.ui" line="50"/>
         <source>Changelog</source>
-        <translation type="unfinished"></translation>
+        <translation>Pakeitimų žurnalas</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.ui" line="92"/>
         <source>Back</source>
-        <translation type="unfinished"></translation>
+        <translation>Atgal</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.ui" line="112"/>
         <source>Full Changelog</source>
-        <translation type="unfinished"></translation>
+        <translation>Visas pakeitimų žurnalas</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="60"/>
         <source>VCMI %1 is available. You have %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>Jau yra VCMI %1. Jūsų versija – %2.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="83"/>
         <source>Download Update</source>
-        <translation type="unfinished"></translation>
+        <translation>Atsisiųsti naujinį</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="75"/>
         <source>Your browser will download the update as a ZIP archive. Close VCMI, then extract the archive into your VCMI folder, replacing existing files.</source>
-        <translation type="unfinished"></translation>
+        <translation>Naršyklė atsisiųs naujinį kaip ZIP archyvą. Užverkite VCMI ir išskleiskite archyvą į VCMI aplanką pakeisdami esamus failus.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="70"/>
         <source>VCMI will download the update, close and install it. Windows may ask for permission to make changes.</source>
-        <translation type="unfinished"></translation>
+        <translation>VCMI atsisiųs naujinį, užsidarys ir įdiegs naujinį. „Windows“ gali paprašyti leidimo atlikti pakeitimus.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="71"/>
         <source>Cancel</source>
-        <translation type="unfinished"></translation>
+        <translation>Atšaukti</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="71"/>
         <source>Install Update</source>
-        <translation type="unfinished"></translation>
+        <translation>Įdiegti naujinį</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="77"/>
         <source>Your browser will download the update as an APK file. Open it to install the update over the current version. Android may ask you to allow your browser to install apps.</source>
-        <translation type="unfinished"></translation>
+        <translation>Naršyklė atsisiųs naujinį kaip APK failą. Atverkite jį, kad atnaujintumėte dabartinę versiją. „Android“ gali paprašyti leisti naršyklei diegti programas.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="79"/>
         <source>Your browser will download a disk image. Close VCMI, open it and replace your current VCMI app with the one inside.</source>
-        <translation type="unfinished"></translation>
+        <translation>Naršyklė atsisiųs disko atvaizdą. Užverkite VCMI, atverkite atvaizdą ir pakeiskite dabartinę VCMI programą jame esančia versija.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="81"/>
         <source>Your browser will download the update as an AppImage. Allow it to run as a program, for example with &apos;chmod +x&apos;, and start it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Naršyklė atsisiųs naujinį kaip „AppImage“ failą. Suteikite jam vykdymo teisę, pvz., komanda „chmod +x“, ir paleiskite.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="87"/>
         <source>Open Store</source>
-        <translation type="unfinished"></translation>
+        <translation>Atverti parduotuvę</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="91"/>
         <source>Update VCMI in Google Play. Google Play releases updates gradually, so the new version may take a few days to appear there.</source>
-        <translation type="unfinished"></translation>
+        <translation>Atnaujinkite VCMI parduotuvėje „Google Play“. Naujiniai platinami palaipsniui, todėl nauja versija gali pasirodyti tik po kelių dienų.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="96"/>
         <source>Update VCMI in your F-Droid app. F-Droid builds new versions itself, so the update may take a few days to appear there.</source>
-        <translation type="unfinished"></translation>
+        <translation>Atnaujinkite VCMI programėlėje „F-Droid“. „F-Droid“ savarankiškai kompiliuoja naujas versijas, todėl naujinys gali pasirodyti tik po kelių dienų.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="100"/>
         <source>Update VCMI in the TestFlight app. New versions may take a few days to appear there.</source>
-        <translation type="unfinished"></translation>
+        <translation>Atnaujinkite VCMI programėlėje „TestFlight“. Naujos versijos joje gali pasirodyti tik po kelių dienų.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="105"/>
         <source>Update VCMI in your software center or with &apos;flatpak update eu.vcmi.VCMI&apos;. New versions may take a few days to appear on Flathub.</source>
-        <translation type="unfinished"></translation>
+        <translation>Atnaujinkite VCMI programinės įrangos centre arba komanda „flatpak update eu.vcmi.VCMI“. Naujos versijos platformoje „Flathub“ gali pasirodyti tik po kelių dienų.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="110"/>
         <source>Update VCMI with the package manager of your distribution. Some distributions take a long time to ship new versions.</source>
-        <translation type="unfinished"></translation>
+        <translation>Atnaujinkite VCMI naudodami savo distribucijos paketų tvarkytuvę. Kai kurios distribucijos naujas versijas pateikia gerokai vėliau.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="112"/>
         <source>Update VCMI the same way you installed it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Atnaujinkite VCMI tuo pačiu būdu, kuriuo ją įdiegėte.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="114"/>
         <source>Open Download Page</source>
-        <translation type="unfinished"></translation>
+        <translation>Atverti atsisiuntimo puslapį</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="122"/>
         <source>Your saves, settings and mods are kept.</source>
-        <translation type="unfinished"></translation>
+        <translation>Išsaugoti žaidimai, nustatymai ir modifikacijos išliks.</translation>
     </message>
     <message>
         <location filename="../updates/UpdateView.cpp" line="124"/>
         <source>Failed to install the update: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Nepavyko įdiegti naujinio: %1</translation>
     </message>
 </context>
 </TS>

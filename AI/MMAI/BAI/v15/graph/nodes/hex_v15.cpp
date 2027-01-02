@@ -94,7 +94,9 @@ void Hex::setMoatFlags(const CObstacleInstance * obstacle, bool isGateOpen, Batt
 
 		case CObstacleInstance::SPELL_CREATED:
 		{
-			const auto * spell = SpellID(obstacle->ID).toSpell();
+			// scripts may also place obstacles that belong to no spell
+			const SpellID spellID(obstacle->ID);
+			const auto * spell = spellID.hasValue() ? spellID.toSpell() : nullptr;
 
 			// XXX: can't compare SpellID because there is no constant for tower moat
 			// => compare string identifiers
@@ -104,7 +106,7 @@ void Hex::setMoatFlags(const CObstacleInstance * obstacle, bool isGateOpen, Batt
 			// Ideally, a "damaging" property of the spell or obstacle would be
 			// enough and we wouldn't need to check exactly what obstacle this is,
 			// but there seems to be no easy way to obtain such information
-			if(spell->identifier == "landMine" || spell->identifier == "towerMoat")
+			if(spell && (spell->identifier == "landMine" || spell->identifier == "towerMoat"))
 			{
 				const auto * so = dynamic_cast<const SpellCreatedObstacle *>(obstacle);
 				if(side == so->casterSide)

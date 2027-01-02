@@ -215,6 +215,19 @@ TEST_F(RangedActionTest, firstAidTentWithoutTargetSkipsTurnWhenNoneIsWounded)
 	EXPECT_TRUE(act(BattleAction::makeHeal(tent)));
 }
 
+TEST_F(RangedActionTest, firstAidTentSkipsTurnAutomaticallyWhenNoneIsWounded)
+{
+	startGame();
+	startBattle();
+
+	const CStack * tent = addStack(BattleSide::ATTACKER, CreatureID(CreatureID::FIRST_AID_TENT), BattleHex(2, 8), 1);
+	addStack(BattleSide::ATTACKER, CreatureID(pikeman), shooterHex, stackCount);
+
+	const auto action = AutomaticActions::chooseAction(*battle(), *tent, *gameHandler->randomizer);
+	ASSERT_TRUE(action.has_value());
+	EXPECT_EQ(action->actionType, BattleActionID::SKIP_TURN);
+}
+
 TEST_F(RangedActionTest, catapultShootsAtWalls)
 {
 	startGame();

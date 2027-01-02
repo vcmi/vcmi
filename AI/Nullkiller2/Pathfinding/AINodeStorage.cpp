@@ -9,6 +9,7 @@
 */
 #include "StdInc.h"
 #include "AINodeStorage.h"
+#include "../Engine/NullkillerSharedState.h"
 
 #include "../../../lib/battle/CombatValue.h"
 #include "../../../lib/CCreatureHandler.h"
@@ -50,6 +51,7 @@ AIPathNodePool::AIPathNodePool(const int3 sizes, const size_t capacity)
 	: sizes(sizes)
 	, capacity(capacity)
 	, tiles(static_cast<size_t>(sizes.x) * sizes.y * sizes.z)
+	, accessibility(tiles.size() * EPathfindingLayer::NUM_LAYERS)
 {
 }
 
@@ -69,18 +71,29 @@ AIPathNodePool::TileNodes & AIPathNodePool::getCurrentTile(const int3 & tile)
 	return result;
 }
 
-bool AIPathNodePool::beginGeneration()
+void AIPathNodePool::beginGeneration()
 {
 	nodes.clear();
 
 	++generation;
 	if(generation != 0)
-		return false;
+		return;
 
 	for(auto & tile : tiles)
 		tile.generation = 0;
+	for(auto & info : accessibility)
+		info.generation = 0;
 	generation = 1;
-	return true;
+}
+
+AIPathNodePool::AccessibilityInfo & AIPathNodePool::getAccessibility(const int3 & tile, EPathfindingLayer layer)
+{
+	return accessibility[tileIndex(tile) * EPathfindingLayer::NUM_LAYERS + layer.getNum()];
+}
+
+bool AIPathNodePool::fits(const int3 & mapSize, size_t nodesPerTile) const
+{
+	return sizes == mapSize && capacity == nodesPerTile;
 }
 
 AIPathNode * AIPathNodePool::allocate(const int3 & tile)
@@ -144,10 +157,8 @@ int AINodeStorage::getBucketSize() const
 AINodeStorage::AINodeStorage(Nullkiller * aiNk, const int3 & sizes)
 	: sizes(sizes)
 	, aiNk(aiNk)
-	, nodes(sizes, aiNk->settings->getPathfinderBucketSize() * aiNk->settings->getPathfinderBucketsCount())
+	, nodes(aiNk->sharedState->getNodePool(sizes, aiNk->settings->getPathfinderBucketSize() * aiNk->settings->getPathfinderBucketsCount()))
 {
-	accessibility = std::make_unique<boost::multi_array<AccessibilityInfo, 4>>(
-		boost::extents[sizes.z][sizes.x][sizes.y][EPathfindingLayer::NUM_LAYERS]);
 }
 
 AINodeStorage::~AINodeStorage() = default;
@@ -158,11 +169,7 @@ void AINodeStorage::initialize(const PathfinderOptions & options, const IGameInf
 		return;
 
 	heroChain.clear();
-	if(nodes.beginGeneration())
-	{
-		for(auto * info = accessibility->data(); info != accessibility->data() + accessibility->num_elements(); ++info)
-			info->generation = 0;
-	}
+	nodes->beginGeneration();
 
 	this->gameInfo = &gameInfo;
 	playerTeam = gameInfo.getPlayerTeam(aiNk->playerID);
@@ -174,8 +181,8 @@ EPathAccessibility AINodeStorage::getAccessibility(
 	const int3 & pos,
 	const EPathfindingLayer layer) const
 {
-	auto & info = (*accessibility)[pos.z][pos.x][pos.y][layer.getNum()];
-	if(info.generation == nodes.getGeneration())
+	auto & info = nodes->getAccessibility(pos, layer);
+	if(info.generation == nodes->getGeneration())
 		return info.value;
 
 	const TerrainTile * tile = gameInfo->getTile(pos);
@@ -214,7 +221,7 @@ EPathAccessibility AINodeStorage::getAccessibility(
 		}
 	}
 
-	info.generation = nodes.getGeneration();
+	info.generation = nodes->getGeneration();
 	return info.value;
 }
 
@@ -223,7 +230,7 @@ void AINodeStorage::clear()
 	actors.clear();
 	committedTiles.clear();
 	dimensionDoorCapabilities.clear();
-	specialTerrainTiles = aiNk->cc->getSpecialTerrainTiles();
+	dimensionDoorLandings.clear();
 	heroChainPass = EHeroChainPass::INITIAL;
 	heroChainTurn = 0;
 	heroChainMaxTurns = 1;
@@ -233,8 +240,7 @@ void AINodeStorage::clear()
 
 bool AINodeStorage::isSpellLevelBlockedAt(const CGHeroInstance * hero, const spells::Spell * spell, const int3 & tile) const
 {
-	const auto terrain = specialTerrainTiles.find(tile);
-	return hero->isSpellLevelBlockedOn(spell, terrain == specialTerrainTiles.end() ? BattleField::NONE : terrain->second);
+	return hero->isSpellLevelBlockedOn(spell, aiNk->cc->getSpecialTerrain(tile));
 }
 
 std::optional<AIPathNode *> AINodeStorage::getOrCreateNode(
@@ -250,7 +256,7 @@ std::optional<AIPathNode *> AINodeStorage::getOrCreateNode(
 		return std::nullopt;
 	}
 
-	const auto & chains = nodes.get(pos);
+	const auto & chains = nodes->get(pos);
 	for(AIPathNode * node : chains)
 	{
 		if(node->actor == actor && node->layer == layer)
@@ -263,7 +269,7 @@ std::optional<AIPathNode *> AINodeStorage::getOrCreateNode(
 		return std::nullopt;
 	}
 
-	AIPathNode * node = nodes.allocate(pos);
+	AIPathNode * node = nodes->allocate(pos);
 	if(!node)
 	{
 		aiNk->pathfinderTurnStorageMisses.fetch_add(1);
@@ -271,7 +277,7 @@ std::optional<AIPathNode *> AINodeStorage::getOrCreateNode(
 	}
 
 	node->reset(layer, getAccessibility(pos, layer));
-	node->version = nodes.getGeneration();
+	node->version = nodes->getGeneration();
 	node->actor = actor;
 	return node;
 
@@ -306,7 +312,6 @@ std::vector<CGPathNode *> AINodeStorage::getInitialNodes()
 		}
 
 		AIPathNode * initialNode = allocated.value();
-		initialNode->pq = nullptr;
 		initialNode->turns = actor->initialTurn;
 		initialNode->moveRemains = actor->initialMovement;
 		initialNode->danger = 0;
@@ -353,8 +358,12 @@ void AINodeStorage::commit(CDestinationNodeInfo & destination, const PathNodeInf
 			&& (!isTeleport || source.isInitialPosition)
 			&& !isWhirlpoolProtected(*dstNode->actor);
 
+		// last SAIL node must stay in the path, its tile is checked in LayerTransitionRule
+		const bool leavesBoat = destination.action == EPathNodeAction::DISEMBARK;
+
 		if(srcNode->specialAction
 			|| srcNode->chainOther
+			|| leavesBoat
 			|| entersUnprotectedWhirlpool)
 		{
 			// there is some action on source tile which should be performed before we can bypass it
@@ -775,6 +784,10 @@ void HeroChainCalculationTask::calculateHeroChain(
 			continue;
 		}
 
+		// tile is occupied by the carrier until the exchange, so a boat can not be summoned or built here
+		if(node->action == EPathNodeAction::EMBARK && node->specialAction)
+			continue;
+
 		if(node->turns > heroChainTurn
 			|| (node->action == EPathNodeAction::UNKNOWN && node->actor->hero)
 			|| (node->actor->chainMask & srcNode->actor->chainMask) != 0)
@@ -1050,6 +1063,8 @@ void AINodeStorage::setHeroes(HeroMap<HeroRole> heroes)
 
 		playerID = actor->hero->tempOwner;
 
+		// filled here, before paths are checked in parallel, which only reads it
+		getDimensionDoorCapabilities(actor->hero);
 		actors.push_back(actor);
 	}
 }
@@ -1211,10 +1226,25 @@ const std::vector<AINodeStorage::DimensionDoorCapability> & AINodeStorage::getDi
 		capability.manaCost = hero->getSpellCost(spell);
 		capability.castsLimit = mechanics.getCastsLimit(hero, mapSize);
 		capability.castsAlreadyPerformed = mechanics.getCastsAlreadyPerformed(hero);
+		capability.blockedOutsideSpecialTerrain = hero->isSpellLevelBlockedOn(spell, BattleField::NONE);
 		capabilities.push_back(capability);
 	});
 
 	return dimensionDoorCapabilities.emplace(hero, std::move(capabilities)).first->second;
+}
+
+const std::vector<AINodeStorage::DimensionDoorCapability> * AINodeStorage::findDimensionDoorCapabilities(const CGHeroInstance * hero) const
+{
+	auto existing = dimensionDoorCapabilities.find(hero);
+	return existing != dimensionDoorCapabilities.end() ? &existing->second : nullptr;
+}
+
+bool AINodeStorage::isSpellLevelBlockedAt(const CGHeroInstance * hero, const DimensionDoorCapability & capability, const int3 & tile) const
+{
+	const BattleField terrain = aiNk->cc->getSpecialTerrain(tile);
+	return terrain == BattleField::NONE
+		? capability.blockedOutsideSpecialTerrain
+		: hero->isSpellLevelBlockedOn(capability.spell, terrain);
 }
 
 std::optional<AINodeStorage::DimensionDoorSpellPlan> AINodeStorage::getDimensionDoorSpellPlan(
@@ -1232,7 +1262,7 @@ std::optional<AINodeStorage::DimensionDoorSpellPlan> AINodeStorage::getDimension
 	const int plannedDimensionDoorCasts = plannedSourceTurn == source.node->turns ? srcNode->dimensionDoorCasts : 0;
 	const int castsAlreadyPerformed = plannedSourceTurn == 0 ? capability.castsAlreadyPerformed : 0;
 
-	if(isSpellLevelBlockedAt(hero, capability.spell, source.coord))
+	if(isSpellLevelBlockedAt(hero, capability, source.coord))
 		return std::nullopt;
 
 	if(!AIPathfinding::hasDimensionDoorActionResources({
@@ -1274,38 +1304,109 @@ void AINodeStorage::calculateDimensionDoorTeleportationsForSpell(
 {
 	const auto * hero = srcNode->actor->hero;
 	const int3 mapSize = aiNk->cc->getMapSize();
-	const int minX = std::max(0, source.node->coord.x - plan.effect->getRangeX());
-	const int maxX = std::min(mapSize.x - 1, source.node->coord.x + plan.effect->getRangeX());
-	const int minY = std::max(0, source.node->coord.y - plan.effect->getRangeY());
-	const int maxY = std::min(mapSize.y - 1, source.node->coord.y + plan.effect->getRangeY());
+	const int3 & from = source.node->coord;
+	const int rangeX = plan.effect->getRangeX();
+	const int rangeY = plan.effect->getRangeY();
+	const auto & landings = getDimensionDoorLandings(plan.effect, *source.tile);
 
-	for(int x = minX; x <= maxX; ++x)
+	auto tryLanding = [&](int x, int y)
 	{
-		for(int y = minY; y <= maxY; ++y)
-		{
-			const int3 destination(x, y, source.node->coord.z);
+		const int3 destination(x, y, from.z);
+		if(destination == from || !landings[(static_cast<size_t>(from.z) * mapSize.x + x) * mapSize.y + y])
+			return;
 
-			if(!isDimensionDoorDestinationValid(source, hero, destination, plan))
-				continue;
-
-			auto landing = getDimensionDoorLandingInfo(srcNode, hero, destination);
-
-			if(!landing.canLand)
-				continue;
-
+		auto landing = getDimensionDoorLandingInfo(srcNode, hero, destination);
+		if(landing.canLand)
 			addDimensionDoorTeleportation(neighbours, source, srcNode, destination, plan, landing);
-		}
+	};
+
+	const int minX = std::max(0, from.x - rangeX);
+	const int maxX = std::min(mapSize.x - 1, from.x + rangeX);
+	const int minY = std::max(0, from.y - rangeY);
+	const int maxY = std::min(mapSize.y - 1, from.y + rangeY);
+
+	const auto * covering = findDimensionDoorCoveringNeighbour(source, srcNode, plan);
+	if(!covering)
+	{
+		for(int x = minX; x <= maxX; ++x)
+			for(int y = minY; y <= maxY; ++y)
+				tryLanding(x, y);
+		return;
 	}
+
+	// the neighbour offered all landings in range of both tiles at a lower cost, only the leading edge is new
+	const int3 step = from - covering->coord;
+	const int edgeX = from.x + step.x * rangeX;
+	const int edgeY = from.y + step.y * rangeY;
+
+	if(step.x != 0 && edgeX >= 0 && edgeX < mapSize.x)
+		for(int y = minY; y <= maxY; ++y)
+			tryLanding(edgeX, y);
+
+	if(step.y != 0 && edgeY >= 0 && edgeY < mapSize.y)
+		for(int x = minX; x <= maxX; ++x)
+			if(step.x == 0 || x != edgeX)
+				tryLanding(x, edgeY);
 }
 
-bool AINodeStorage::isDimensionDoorDestinationValid(
+const AIPathNode * AINodeStorage::findDimensionDoorCoveringNeighbour(
 	const PathNodeInfo & source,
-	const CGHeroInstance * hero,
-	const int3 & destination,
+	const AIPathNode * srcNode,
 	const DimensionDoorSpellPlan & plan) const
 {
-	return destination != source.node->coord
-		&& plan.effect->isValidTargetFrom(aiNk->cc.get(), hero, source.node->coord, destination);
+	// a node continued on the next day has the casts of a new day, which no neighbour of the previous day had
+	if(plan.plannedSourceTurn != source.node->turns)
+		return nullptr;
+
+	// orthogonal neighbours first, they leave one row or column to check instead of two
+	static const std::array<int3, 8> directions = {
+		int3(1, 0, 0), int3(-1, 0, 0), int3(0, 1, 0), int3(0, -1, 0),
+		int3(1, 1, 0), int3(1, -1, 0), int3(-1, 1, 0), int3(-1, -1, 0)
+	};
+
+	for(const int3 & direction : directions)
+	{
+		const int3 tile = source.node->coord + direction;
+		if(!aiNk->cc->isInTheMap(tile) || aiNk->cc->getSpecialTerrain(tile) != BattleField::NONE)
+			continue;
+
+		for(const AIPathNode * node : nodes->get(tile))
+		{
+			// a fight, a cast or a layer change on the way may have allowed landings the neighbour did not have
+			if(node->version == nodes->getGeneration()
+				&& node->locked
+				&& node->actor == srcNode->actor
+				&& node->layer == source.node->layer
+				&& node->turns == source.node->turns
+				&& node->moveRemains > 0
+				&& node->getCost() <= srcNode->getCost()
+				&& node->armyLoss == srcNode->armyLoss
+				&& node->manaCost == srcNode->manaCost
+				&& node->dimensionDoorCasts == srcNode->dimensionDoorCasts)
+			{
+				return node;
+			}
+		}
+	}
+
+	return nullptr;
+}
+
+const std::vector<bool> & AINodeStorage::getDimensionDoorLandings(const DimensionDoorEffect * effect, const TerrainTile & source)
+{
+	auto & landings = dimensionDoorLandings[{effect, source.isWater()}];
+	if(!landings.empty())
+		return landings;
+
+	const int3 mapSize = aiNk->cc->getMapSize();
+	landings.resize(static_cast<size_t>(mapSize.x) * mapSize.y * mapSize.z);
+	int3 tile;
+	for(tile.z = 0; tile.z < mapSize.z; ++tile.z)
+		for(tile.x = 0; tile.x < mapSize.x; ++tile.x)
+			for(tile.y = 0; tile.y < mapSize.y; ++tile.y)
+				landings[(static_cast<size_t>(tile.z) * mapSize.x + tile.x) * mapSize.y + tile.y] = effect->canLandOn(source, *aiNk->cc->getTileUnchecked(tile));
+
+	return landings;
 }
 
 AINodeStorage::DimensionDoorLandingInfo AINodeStorage::getDimensionDoorLandingInfo(
@@ -1422,6 +1523,7 @@ struct TownPortalFinder
 			if(aiNode->actor->baseActor != actor
 				|| node->layer != EPathfindingLayer::LAND
 				|| node->moveRemains < movementNeeded
+				|| aiNode->manaCost + hero->getSpellCost(townPortal) > hero->mana
 				|| nodeStorage->isSpellLevelBlockedAt(hero, townPortal, node->coord))
 			{
 				continue;
@@ -1470,6 +1572,7 @@ struct TownPortalFinder
 				DO_NOT_SAVE_TO_COMMITTED_TILES);
 
 			node->theNodeBefore = bestNode;
+			node->manaCost += hero->getSpellCost(townPortal);
 			node->addSpecialAction(std::make_shared<AIPathfinding::TownPortalAction>(targetTown, spellID));
 		}
 
@@ -1570,7 +1673,7 @@ void AINodeStorage::calculateTownPortalTeleportations(std::vector<CGPathNode *> 
 			maskMap[basicActor->hero] = basicActor->chainMask;
 	}
 
-	std::ranges::sort(initialNodes, NodeComparer<CGPathNode>());
+	std::ranges::sort(initialNodes, std::ranges::greater(), &CGPathNode::getCost);
 
 	std::vector<const ChainActor *> actorsVector(actorsOfInitial.begin(), actorsOfInitial.end());
 	tbb::concurrent_vector<CGPathNode *> output;
@@ -1720,10 +1823,10 @@ bool AINodeStorage::isOtherChainBetter(
 
 bool AINodeStorage::isTileAccessible(const HeroPtr & heroPtr, const int3 & pos, const EPathfindingLayer layer) const
 {
-	const auto & chains = nodes.get(pos);
+	const auto & chains = nodes->get(pos);
 	for(const AIPathNode * node : chains)
 	{
-		if(node->version == nodes.getGeneration()
+		if(node->version == nodes->getGeneration()
 			&& node->layer == layer
 			&& node->action != EPathNodeAction::UNKNOWN
 			&& node->actor
@@ -1741,15 +1844,15 @@ bool AINodeStorage::hasCurrentNodes(const int3 & pos) const
 	if(pos.x < 0 || pos.x >= sizes.x || pos.y < 0 || pos.y >= sizes.y || pos.z < 0 || pos.z >= sizes.z)
 		return false;
 
-	return !nodes.get(pos).empty();
+	return !nodes->get(pos).empty();
 }
 
 void AINodeStorage::calculateChainInfo(std::vector<AIPath> & paths, const int3 & pos, const bool isOnLand) const
 {
 	const auto layer = isOnLand ? EPathfindingLayer::LAND : EPathfindingLayer::SAIL;
-	for(const AIPathNode * node : nodes.get(pos))
+	for(const AIPathNode * node : nodes->get(pos))
 	{
-		if(node->version != nodes.getGeneration() || node->layer != layer)
+		if(node->version != nodes->getGeneration() || node->layer != layer)
 			continue;
 
 		AIPath & path = paths.emplace_back();
@@ -1765,11 +1868,11 @@ void AINodeStorage::calculatePathSummaries(
 {
 	summaries.clear();
 	const auto layer = isOnLand ? EPathfindingLayer::LAND : EPathfindingLayer::SAIL;
-	const auto & chains = nodes.get(pos);
+	const auto & chains = nodes->get(pos);
 
 	for(const AIPathNode * node : chains)
 	{
-		if(node->version != nodes.getGeneration()
+		if(node->version != nodes->getGeneration()
 			|| node->layer != layer
 			|| node->action == EPathNodeAction::UNKNOWN
 			|| !node->actor
@@ -1798,16 +1901,72 @@ void AINodeStorage::calculatePathSummaries(
 		summary.targetHero = node->actor->hero;
 		summary.cost = node->getCost();
 		summary.exchangeCount = node->actor->actorExchangeCount;
-		summary.generation = nodes.getGeneration();
+		summary.generation = nodes->getGeneration();
 		summary.stableOrder = node->storageOrder;
 	}
+}
+
+void AINodeStorage::calculateTileReach(std::vector<AITileReach> & result, const int3 & pos, const bool isOnLand) const
+{
+	const auto layer = isOnLand ? EPathfindingLayer::LAND : EPathfindingLayer::SAIL;
+	for(const AIPathNode * node : nodes->get(pos))
+	{
+		if(node->version != nodes->getGeneration() || node->layer != layer)
+			continue;
+
+		if(auto reach = calculateTileReach(node))
+			result.push_back(*reach);
+	}
+}
+
+// Same outcome as calculatePathInfo() followed by AIPath::getFirstBlockedAction(), but evaluates
+// danger only in the rare case where calculatePathInfo() would use it to reject the path
+std::optional<AITileReach> AINodeStorage::calculateTileReach(const AIPathNode * node) const
+{
+	if(node->action == EPathNodeAction::UNKNOWN || !node->actor || !node->actor->hero)
+		return std::nullopt;
+
+	if(!HeroPtr(node->actor->hero, aiNk->cc.get()).isVerified(false))
+		return std::nullopt;
+
+	for(const AIPathNode * current = node; current != nullptr && current->actor->hero; current = getAINode(current->theNodeBefore))
+	{
+		// exchanges need the full reconstruction; without them the chain mask is constant and can not conflict
+		if(current->chainOther)
+		{
+			AIPath path;
+			if(!calculatePathInfo(path, node) || path.getFirstBlockedAction())
+				return std::nullopt;
+			return AITileReach{node->actor, path.movementCost(), path.turn()};
+		}
+
+		if(current->specialAction)
+		{
+			const auto * source = current->theNodeBefore ? getAINode(current->theNodeBefore) : current;
+			if(!current->specialAction->canAct(aiNk, source))
+				return std::nullopt;
+		}
+	}
+
+	// calculatePathInfo() rejects a dangerous path that ends with a hero staying on the same tile
+	const auto * previousNode = node->theNodeBefore ? getAINode(node->theNodeBefore) : nullptr;
+	if(previousNode && previousNode->coord == node->coord && previousNode->actor->hero == node->actor->hero)
+	{
+		for(const AIPathNode * current = node; current != nullptr && current->actor->hero; current = getAINode(current->theNodeBefore))
+		{
+			if(aiNk->dangerEvaluator->evaluateDanger(current->coord, node->actor->hero, !node->actor->allowBattle) > 0)
+				return std::nullopt;
+		}
+	}
+
+	return AITileReach{node->actor, node->getCost(), node->turns};
 }
 
 bool AINodeStorage::calculatePathInfo(AIPath & path, const AIPathSummary & summary) const
 {
 	if(!summary.node
-		|| summary.generation != nodes.getGeneration()
-		|| summary.node->version != nodes.getGeneration()
+		|| summary.generation != nodes->getGeneration()
+		|| summary.node->version != nodes->getGeneration()
 		|| summary.node->storageOrder != summary.stableOrder)
 	{
 		return false;

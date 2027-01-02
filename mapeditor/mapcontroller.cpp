@@ -622,7 +622,7 @@ bool MapController::canPlaceGrail(const CGObjectInstance * grailObj, QString & e
 
 	//find all objects of such type
 	int objCounter = 0;
-	for(auto o : _map->objects)
+	for(const auto * o : _map->getObjects())
 	{
 		if(o->ID == grailObj->ID && o->subID == grailObj->subID)
 		{

@@ -113,9 +113,6 @@ private:
 	/// dim interface if some windows opened
 	void dim(Canvas & to);
 
-	/// exits disembark mode
-	void exitDisembarkMode();
-
 	/// performs disembark to specified location
 	void performDisembark(const int3 & destTarget);
 
@@ -145,6 +142,9 @@ protected:
 
 public:
 	AdventureMapInterface();
+
+	/// Returns player whose turn info bar should show, or invalid player if there is none
+	PlayerColor getEnemyTurnPlayer() const { return enemyTurnPlayerID; }
 
 	/// Provides access to the shortcut/action registry (callbacks + enabled states)
 	AdventureMapShortcuts & getAdventureShortcuts() const { return *shortcuts; }
@@ -196,6 +196,9 @@ public:
 	/// Called when map audio should be resume, opposite to onPaused
 	void onAudioResumed();
 
+	/// Called when someone else stopped all audio, to play again what is expected at the moment
+	void onAudioStoppedExternally();
+
 	/// Requests to display provided information inside infobox
 	void showInfoBoxMessage(const std::vector<Component> & components, std::string message, int timer);
 
@@ -239,6 +242,8 @@ public:
 
 	/// called by shortcut handler to enter disembark mode
 	void enterDisembarkMode();
+	/// exits disembark mode
+	void exitDisembarkMode();
 };
 
 extern std::shared_ptr<AdventureMapInterface> adventureInt;

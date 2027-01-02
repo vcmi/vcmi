@@ -46,6 +46,7 @@ if(IOS)
 	)
 elseif(ANDROID)
 	list(APPEND launcher_SRCS
+		android/androidutils.cpp
 		prepare_android.cpp
 	)
 endif()
@@ -87,6 +88,11 @@ if(IOS)
 	list(APPEND launcher_HEADERS
 		ios/revealdirectoryinfiles.h
 		ios/selectdirectory.h
+	)
+elseif(ANDROID)
+	list(APPEND launcher_HEADERS
+		android/androidutils.h
+		android/qtcompat.h
 	)
 endif()
 
@@ -187,7 +193,9 @@ endif()
 # to always look for includes there:
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
-if(ANDROID)
+if(QT_VERSION_MAJOR GREATER_EQUAL 6)
+	qt_add_executable(vcmilauncher WIN32 ${launcher_QM} ${launcher_ICON})
+elseif(ANDROID)
 	add_library(vcmilauncher SHARED ${launcher_QM})
 elseif(ENABLE_SINGLE_APP_BUILD)
 	add_library(vcmilauncher OBJECT ${launcher_QM})
@@ -254,14 +262,6 @@ if(WIN32)
 			OUTPUT_NAME "VCMI_launcher"
 			PROJECT_LABEL "VCMI_launcher"
 	)
-
-	# FIXME: Can't to get CMP0020 working with Vcpkg and CMake 3.8.2
-	# So far I tried:
-	# - cmake_minimum_required set to 2.8.11 globally and in this file
-	# - cmake_policy in all possible places
-	# - used NO_POLICY_SCOPE to make sure no other parts reset policies
-	# Still nothing worked, warning kept appearing and WinMain didn't link automatically
-	target_link_libraries(vcmilauncher Qt${QT_VERSION_MAJOR}::WinMain)
 endif()
 
 if(APPLE)
@@ -270,8 +270,12 @@ if(APPLE)
 endif()
 
 if(ANDROID)
-	target_link_libraries(vcmilauncher vcmiclient)
-	target_link_libraries(vcmilauncher Qt${QT_VERSION_MAJOR}::AndroidExtras)
+	target_link_libraries(vcmilauncher PRIVATE vcmiclient)
+	if(QT_VERSION_MAJOR GREATER_EQUAL 6)
+		target_link_libraries(vcmilauncher PRIVATE Qt${QT_VERSION_MAJOR}::CorePrivate)
+	else()
+		target_link_libraries(vcmilauncher PRIVATE Qt5::AndroidExtras)
+	endif()
 endif()
 
 # the launcher queries SDL for displays and rendering drivers. the lookup is repeated
@@ -279,18 +283,18 @@ endif()
 # on mobile the launcher shares its process with the client, so it needs the headers too.
 if(ENABLE_SDL3)
 	find_package(SDL3 REQUIRED)
-	target_link_libraries(vcmilauncher ${SDL3_CORE_TARGET})
+	target_link_libraries(vcmilauncher PRIVATE ${SDL3_CORE_TARGET})
 	target_compile_definitions(vcmilauncher PRIVATE VCMI_SDL3)
 elseif(NOT ANDROID AND NOT IOS)
 	find_package(SDL2 REQUIRED)
-	target_link_libraries(vcmilauncher SDL2::SDL2)
+	target_link_libraries(vcmilauncher PRIVATE SDL2::SDL2)
 endif()
 
 if(ENABLE_STATIC_LIBS OR NOT (ENABLE_EDITOR AND ENABLE_LAUNCHER))
 	target_compile_definitions(vcmilauncher PRIVATE VCMIQT_STATIC)
 endif()
 
-target_link_libraries(vcmilauncher vcmi vcmiqt Qt${QT_VERSION_MAJOR}::Widgets)
+target_link_libraries(vcmilauncher PRIVATE vcmi vcmiqt Qt${QT_VERSION_MAJOR}::Widgets)
 target_include_directories(vcmilauncher
 	PUBLIC	${CMAKE_CURRENT_SOURCE_DIR}
 )
@@ -301,13 +305,14 @@ endif()
 vcmi_set_output_dir(vcmilauncher "")
 enable_pch(vcmilauncher)
 
+# TODO: change for all platforms
 if(ANDROID AND ENABLE_SINGLE_APP_BUILD AND ENABLE_EDITOR)
-	target_link_libraries(vcmilauncher vcmieditor)
+	target_link_libraries(vcmilauncher PRIVATE vcmieditor)
 endif()
 
 if(ENABLE_INNOEXTRACT)
 	target_compile_definitions(vcmilauncher PRIVATE ENABLE_INNOEXTRACT)
-	target_link_libraries(vcmilauncher innoextract)
+	target_link_libraries(vcmilauncher PRIVATE innoextract)
 endif()
 
 if(ENABLE_DISCORD)
@@ -315,7 +320,7 @@ if(ENABLE_DISCORD)
 endif()
 
 if(IOS)
-	target_link_libraries(vcmilauncher
+	target_link_libraries(vcmilauncher PRIVATE
 		iOS_utils
 		"-framework UniformTypeIdentifiers"
 	)
@@ -325,12 +330,26 @@ if(IOS)
 		file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/QIOSIntegrationPlugin.h
 			"#include <QtPlugin>\nQ_IMPORT_PLUGIN(QIOSIntegrationPlugin)"
 		)
-		target_link_libraries(vcmilauncher
+		target_link_libraries(vcmilauncher PRIVATE
 			Qt${QT_VERSION_MAJOR}::QIOSIntegrationPlugin
 			qt::QIOSIntegrationPlugin
 		)
 	endif()
 elseif(ANDROID)
+	if(QT_VERSION_MAJOR GREATER_EQUAL 6)
+		set(androidQtBuildDir "${CMAKE_CURRENT_BINARY_DIR}/android-build")
+		set_target_properties(vcmilauncher
+			PROPERTIES
+				QT_ANDROID_PACKAGE_SOURCE_DIR ${ANDROID_PACKAGE_SOURCE_DIR}
+				QT_ANDROID_TARGET_SDK_VERSION ${ANDROID_TARGET_SDK_VERSION}
+		)
+	else()
+		set(androidQtBuildDir "${CMAKE_BINARY_DIR}/android-build")
+		set_target_properties(vcmilauncher PROPERTIES
+			LIBRARY_OUTPUT_DIRECTORY "${androidQtBuildDir}/${LIB_DIR}"
+		)
+	endif()
+
 	add_custom_target(android_deploy ALL
 		COMMAND ${CMAKE_COMMAND} --install "${CMAKE_BINARY_DIR}" --config "$<CONFIG>" --prefix "${androidQtBuildDir}"
 		COMMAND_EXPAND_LISTS

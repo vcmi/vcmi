@@ -19,6 +19,7 @@
 #include "lib/gameState/QuestInfo.h"
 #include "lib/mapObjects/CGHeroInstance.h"
 #include "lib/mapObjects/Quest.h"
+#include "lib/networkPacks/PacksForClient.h"
 
 namespace
 {
@@ -95,4 +96,44 @@ TEST_F(Nullkiller2_AIUtility, knownUnmetQuestGuardIsNotVisitable)
 	gameState()->players.at(PLAYER).quests.push_back(guard->getQuestIdentity());
 
 	EXPECT_FALSE(NK2AI::shouldVisit(gateway->nullkiller.get(), hero, guard));
+}
+
+// exchanging armies with the hero on the object uses up a pass and grants nothing, and is repeated by every other hero
+TEST_F(Nullkiller2_AIUtility, objectUnderOwnHeroIsNotVisitableByOthers)
+{
+	const int3 stonePos(10, 5, 0);
+	TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
+	builder
+		.size(36, false)
+		.playerActive(PLAYER)
+		.playerActive(PlayerColor(1))
+		.terrainOverlay(stonePos, Obj::LEARNING_STONE)
+		.hero(HERO_POS, HeroTypeID(0), PLAYER)
+		.hero({20, 20, 0}, HeroTypeID(1), PLAYER)
+		.hero({30, 30, 0}, HeroTypeID(2), PlayerColor(1));
+	ASSERT_NO_FATAL_FAILURE(startWithMap(std::move(builder)));
+
+	const auto * hero = findHeroAt(HERO_POS);
+	const auto * other = findHeroAt({20, 20, 0});
+	const auto * stone = findObjectAt(stonePos);
+	ASSERT_NE(hero, nullptr);
+	ASSERT_NE(other, nullptr);
+	ASSERT_NE(stone, nullptr);
+	revealMap(PLAYER);
+
+	const auto callback = makeCallback(PLAYER);
+	auto gateway = std::make_unique<NK2AI::AIGateway>();
+	gateway->initGameInterface(std::shared_ptr<Environment>(), callback);
+	EXPECT_TRUE(NK2AI::shouldVisit(gateway->nullkiller.get(), hero, stone));
+
+	TryMoveHero move;
+	move.id = other->id;
+	move.result = TryMoveHero::TELEPORTATION;
+	move.start = other->anchorPos();
+	move.end = other->convertFromVisitablePos(stonePos);
+	apply(move);
+	ASSERT_EQ(other->visitablePos(), stonePos);
+
+	EXPECT_FALSE(NK2AI::shouldVisit(gateway->nullkiller.get(), hero, stone));
+	EXPECT_TRUE(NK2AI::shouldVisit(gateway->nullkiller.get(), other, stone));
 }

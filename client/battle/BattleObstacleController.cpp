@@ -52,11 +52,11 @@ void BattleObstacleController::loadObstacleImage(const CObstacleInstance & oi)
 	if (oi.obstacleType == CObstacleInstance::ABSOLUTE_OBSTACLE)
 	{
 		// obstacle uses single bitmap image for animations
-		obstacleImages[oi.uniqueID] = ENGINE->renderHandler().loadImage(animationName.toType<EResType::IMAGE>(), EImageBlitMode::SIMPLE);
+		obstacleImages[oi.uniqueID] = ENGINE->renderHandler().loadImage(animationName.toType<EResType::IMAGE>(), EImageBlitMode::WITH_SHADOW);
 	}
 	else
 	{
-		obstacleAnimations[oi.uniqueID] = ENGINE->renderHandler().loadAnimation(animationName, EImageBlitMode::SIMPLE);
+		obstacleAnimations[oi.uniqueID] = ENGINE->renderHandler().loadAnimation(animationName, EImageBlitMode::WITH_SHADOW);
 		obstacleImages[oi.uniqueID] = obstacleAnimations[oi.uniqueID]->getImage(0);
 	}
 
@@ -80,7 +80,7 @@ void BattleObstacleController::obstacleRemoved(const ObstacleChanges & oi)
 
 		if(!animationPath.empty())
 		{
-			auto animation = ENGINE->renderHandler().loadAnimation(animationPath, EImageBlitMode::SIMPLE);
+			auto animation = ENGINE->renderHandler().loadAnimation(animationPath, EImageBlitMode::WITH_SHADOW);
 			auto first = animation->getImage(0, 0);
 			if(first)
 			{
@@ -130,10 +130,8 @@ void BattleObstacleController::obstacleRemoved(const ObstacleChanges & oi)
 
 void BattleObstacleController::obstaclePlaced(const std::shared_ptr<const CObstacleInstance> & oi)
 {
-	auto side = owner.getBattle()->playerToSide(owner.curInt->playerID);
-
 	// second animation from the same spell - enqueue it
-	if(oi->visibleForSide(side, owner.getBattle()->battleHasNativeStack(side)))
+	if(owner.getBattle()->battleIsObstacleVisibleForSide(*oi, owner.getBattle()->battleGetMySide()))
 		obstaclePlacementQueue.push_back(oi);
 
 	placeNextObstacle();
@@ -147,7 +145,7 @@ void BattleObstacleController::placeNextObstacle()
 	auto oi = obstaclePlacementQueue.front();
 	obstaclePlacementQueue.erase(obstaclePlacementQueue.begin());
 
-	auto animation = ENGINE->renderHandler().loadAnimation(oi->getAppearAnimation(), EImageBlitMode::SIMPLE);
+	auto animation = ENGINE->renderHandler().loadAnimation(oi->getAppearAnimation(), EImageBlitMode::WITH_SHADOW);
 	auto first = animation->getImage(0, 0);
 	if(!first)
 	{

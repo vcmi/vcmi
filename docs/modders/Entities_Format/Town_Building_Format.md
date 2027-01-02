@@ -194,7 +194,7 @@ These are just a couple of examples of what can be done in VCMI. See vcmi config
 	// Bonuses provided by this special building if this building or any of its upgrades are constructed in town
 	"bonuses" : [ BONUS_FORMAT ]
 	
-	// If set to true, this building will not automatically activate on new day or on entering town and needs to be activated manually on click
+	// If set to true, this building will not automatically activate on entering town or opening town screen and needs to be activated manually on click
 	// Note that such building can only be activated by visiting hero, and not by garrisoned hero.
 	"manualHeroVisit" : false,
 	
@@ -253,6 +253,8 @@ Following HotA buildings can be used as unique building for a town. Functionalit
 #### Custom buildings
 
 In addition to above, it is possible to use same format as [Rewardable](../Map_Objects/Rewardable.md) map objects for town buildings. In order to do that, configuration of a rewardable object must be placed into `configuration` json node in building config.
+
+Buildings without `manualHeroVisit` are visited automatically whenever a hero enters the town. Such buildings may omit `onEmptyMessage` and `onVisitedMessage` (or leave them empty), in which case visits that grant nothing are silent, for example when hero does not pass reward limiters, or has already received reward this week.
 
 ### Town Structure node
 

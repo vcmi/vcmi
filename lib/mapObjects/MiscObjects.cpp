@@ -88,7 +88,8 @@ void CGMine::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance *
 
 	if(relations == PlayerRelations::SAME_PLAYER) //we're visiting our mine
 	{
-		gameEvents.showGarrisonDialog(id, h->id, MetaString());
+		if(LIBRARY->getGameDataMode() != GameLibrary::GameDataMode::DEMO_ROE)
+			gameEvents.showGarrisonDialog(id, h->id, MetaString());
 		return;
 	}
 	else if (relations == PlayerRelations::ALLIES)//ally
@@ -756,7 +757,7 @@ bool CGWhirlpool::isProtected(const CGHeroInstance * h, const CCreatureSet & arm
 {
 	return h->hasBonusOfType(BonusType::WHIRLPOOL_PROTECTION)
 		|| (army.stacksCount() == 1 && army.Slots().begin()->second->getCount() == 1)
-		|| (army.stacksCount() == 0 && h->getCommander() && h->getCommander()->alive);
+		|| army.stacksCount() == 0;
 }
 
 const CArtifactInstance * CGArtifact::getArtifactInstance() const
@@ -842,7 +843,7 @@ MetaString CGArtifact::getPopupText(PlayerColor player) const
 {
 	if (settings["general"]["enableUiEnhancements"].Bool())
 	{
-		// spell scroll description carries a placeholder for the spell name that must be erased
+		// spell scroll description carries a placeholder for the spell name, which is not known yet
 		if (getArtifactType() == ArtifactID::SPELL_SCROLL)
 		{
 			std::string description = getArtifactType().toEntity(LIBRARY)->getDescriptionTranslated();

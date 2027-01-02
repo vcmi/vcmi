@@ -121,7 +121,8 @@ public class VcmiSDLActivity extends SDLActivity
         super.onDestroy();
 
         finishAffinity();
-        System.exit(0);
+        // System.exit would run static destructors while the game thread may still be running, since SDL waits for it only for 1s
+        android.os.Process.killProcess(android.os.Process.myPid());
     }
 
 

@@ -214,7 +214,8 @@
 				"allowPortrait",
 				"asyncUpscaling",
 				"useHdTextures",
-				"assetCacheSize"
+				"assetCacheSize",
+				"upscaleShadows"
 			],
 			"properties" : {
 				"resolution" : {
@@ -333,6 +334,11 @@
 					"type" : "number",
 					"description" : "Memory budget in MiB for cached images and def files; 0 derives it from system RAM",
 					"default" : 0
+				},
+				"upscaleShadows" : {
+					"type" : "boolean",
+					"description" : "SDL3 client only. When disabled, shadows are drawn stretched from their original size, which takes less memory. Applies to images loaded after the change, restart to apply it to all images",
+					"default" : false
 				}
 			}
 		},

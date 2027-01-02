@@ -93,18 +93,12 @@ bool DimensionDoorEffect::isValidTargetFrom(const IGameInfoCallback * cb, const 
 	if(!curr)
 		return false;
 
-	if(exposeFow)
-	{
-		if(!dest->isClear(curr))
-			return false;
-	}
-	else
-	{
-		if(dest->blocked())
-			return false;
-	}
+	return canLandOn(*curr, *dest);
+}
 
-	return true;
+bool DimensionDoorEffect::canLandOn(const TerrainTile & source, const TerrainTile & destination) const
+{
+	return exposeFow ? destination.isClear(&source) : !destination.blocked();
 }
 
 bool DimensionDoorEffect::canHeroStandOn(const CGHeroInstance * hero, const TerrainTile & destination)

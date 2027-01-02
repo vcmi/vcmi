@@ -505,35 +505,26 @@ const TerrainTile * CGameInfoCallback::tryGetTile(int3 tile) const
 
 const TerrainTile * CGameInfoCallback::getTileUnchecked(int3 tile) const
 {
-	if (isInTheMap(tile))
-		return &gameState().getMap().getTile(tile);
+	// pathfinder calls it for every neighbour of every node
+	const CMap & map = gameState().getMap();
+	if (map.isInTheMap(tile))
+		return &map.getTile(tile);
 
 	return nullptr;
 }
 
-std::map<int3, BattleField> CGameInfoCallback::getSpecialTerrainTiles() const
+BattleField CGameInfoCallback::getSpecialTerrain(int3 tile) const
 {
-	std::map<int3, BattleField> result;
+	const CMap & map = gameState().getMap();
+	if(!map.isInTheMap(tile))
+		return BattleField::NONE;
 
-	// same order as CGameState::getSpecialTerrainAt - first patch that covers a tile wins
-	for(const auto * patch : gameState().getMap().getObjects<CGTerrainPatch>())
-	{
-		const BattleField terrain = patch->getBattlefield();
-		if(terrain == BattleField::NONE)
-			continue;
+	// most tiles have no special terrain, and visibility is the expensive check
+	const BattleField terrain = map.getSpecialTerrain(tile);
+	if(terrain == BattleField::NONE || !isVisible(tile))
+		return BattleField::NONE;
 
-		for(int fy = 0; fy < patch->getHeight(); ++fy)
-		{
-			for(int fx = 0; fx < patch->getWidth(); ++fx)
-			{
-				const int3 tile = patch->anchorPos() - int3(fx, fy, 0);
-				if(isVisible(tile) && patch->coveringAt(tile))
-					result.emplace(tile, terrain);
-			}
-		}
-	}
-
-	return result;
+	return terrain;
 }
 
 EDiggingStatus CGameInfoCallback::getTileDigStatus(int3 tile) const

@@ -97,6 +97,11 @@ void AdventureMapInterface::onAudioResumed()
 	mapAudio->onAudioResumed();
 }
 
+void AdventureMapInterface::onAudioStoppedExternally()
+{
+	mapAudio->onAudioStoppedExternally();
+}
+
 void AdventureMapInterface::onAudioPaused()
 {
 	mapAudio->onAudioPaused();
@@ -374,10 +379,6 @@ void AdventureMapInterface::keyPressed(EShortcut key)
 		}
 	}
 
-	if (key == EShortcut::GLOBAL_CANCEL && spellBeingCasted)
-		hotkeyAbortCastingMode();
-	if (key == EShortcut::GLOBAL_CANCEL && getState() == EAdventureState::DISEMBARKING)
-		exitDisembarkMode();
 	//fake mouse use to trigger onTileHovered()
 	ENGINE->fakeMouseMove();
 }
@@ -405,11 +406,18 @@ void AdventureMapInterface::onSelectionChanged(const CArmedInstance *sel)
 	if (centerView)
 		centerOnObject(sel);
 
+	// player can not select anything during AI turn, but selection also changes when selected hero or town is lost
+	if(getState() == EAdventureState::AI_PLAYER_TURN)
+		widget->getInfoBar()->showSelection();
+	else if(sel->ID == Obj::TOWN)
+		widget->getInfoBar()->showTownSelection(dynamic_cast<const CGTownInstance*>(sel));
+	else
+		widget->getInfoBar()->showHeroSelection(dynamic_cast<const CGHeroInstance*>(sel));
+
 	if(sel->ID==Obj::TOWN)
 	{
 		auto town = dynamic_cast<const CGTownInstance*>(sel);
 
-		widget->getInfoBar()->showTownSelection(town);
 		widget->getTownList()->updateWidget();
 		widget->getTownList()->select(town);
 		widget->getHeroList()->select(nullptr);
@@ -419,7 +427,8 @@ void AdventureMapInterface::onSelectionChanged(const CArmedInstance *sel)
 	{
 		auto hero = dynamic_cast<const CGHeroInstance*>(sel);
 
-		widget->getInfoBar()->showHeroSelection(hero);
+		// in hotseat, list may still contain heroes of previous player, and selecting one would replace selection of this player
+		widget->getHeroList()->updateWidget();
 		widget->getHeroList()->select(hero);
 		widget->getTownList()->select(nullptr);
 
@@ -488,9 +497,15 @@ EAdventureState AdventureMapInterface::getState() const
 
 void AdventureMapInterface::setState(EAdventureState state)
 {
+	const bool leavesWorldView = getState() == EAdventureState::WORLD_VIEW && state != EAdventureState::WORLD_VIEW;
+
 	shortcuts->setState(state);
 	adjustActiveness();
 	widget->updateActiveState();
+
+	// background of info bar that is shown again covers date in resource bar
+	if(leavesWorldView)
+		ENGINE->windows().totalRedraw();
 }
 
 void AdventureMapInterface::adjustActiveness()
@@ -500,6 +515,8 @@ void AdventureMapInterface::adjustActiveness()
 
 	widget->setInputEnabled(widgetMustBeActive);
 	widget->getMapView()->setInputEnabled(mapViewMustBeActive);
+	// disabled input also blocks timers, which would freeze progress of enemy turn
+	widget->getInfoBar()->setInputEnabled(widgetMustBeActive || (isActive() && getState() == EAdventureState::AI_PLAYER_TURN));
 }
 
 void AdventureMapInterface::onCurrentPlayerChanged(PlayerColor playerID)
@@ -897,8 +914,8 @@ void AdventureMapInterface::onTileHovered(const int3 &targetPosition)
 		case EPathNodeAction::EMBARK:
 			{
 				const CGBoat * boat = dynamic_cast<const CGBoat*>(objAtTile);
-				assert(boat);
-				ENGINE->cursor().set(boat->layer == EPathfindingLayer::AVIATE ? cursorAviate[turns] : cursorSail[turns]);
+				// older saves may have another hero on top of the boat
+				ENGINE->cursor().set(boat && boat->layer == EPathfindingLayer::AVIATE ? cursorAviate[turns] : cursorSail[turns]);
 			}
 			break;
 
@@ -915,7 +932,7 @@ void AdventureMapInterface::onTileHovered(const int3 &targetPosition)
 
 void AdventureMapInterface::showMoveDetailsInStatusbar(const CGHeroInstance & hero, const CGPathNode & pathNode)
 {
-	const int maxMovementPointsAtStartOfLastTurn = pathNode.turns > 0 ? hero.getTurnInfo(0)->getMaxMovePoints(pathNode.layer) : hero.movementPointsRemaining();
+	const int maxMovementPointsAtStartOfLastTurn = pathNode.turns > 0 ? hero.getTurnInfo(pathNode.turns)->getMaxMovePoints(pathNode.layer) : hero.movementPointsRemaining();
 	const int movementPointsLastTurnCost = maxMovementPointsAtStartOfLastTurn - pathNode.moveRemains;
 	const int remainingPointsAfterMove = pathNode.moveRemains;
 
@@ -925,7 +942,7 @@ void AdventureMapInterface::showMoveDetailsInStatusbar(const CGHeroInstance & he
 		auto turnInfo = hero.getTurnInfo(i);
 		if (pathNode.layer == EPathfindingLayer::SAIL)
 			totalMovementCost += turnInfo->getMovePointsLimitWater();
-		if (pathNode.layer == EPathfindingLayer::AVIATE)
+		else if (pathNode.layer == EPathfindingLayer::AVIATE)
 			totalMovementCost += turnInfo->getMovePointsLimitAir();
 		else
 			totalMovementCost += turnInfo->getMovePointsLimitLand();
@@ -1124,10 +1141,7 @@ void AdventureMapInterface::onScreenResize()
 	widget->updateActiveState();
 	widget->getMinimap()->setAIRadar(getState() == EAdventureState::AI_PLAYER_TURN || getState() == EAdventureState::HOTSEAT_WAIT);
 
-	if(enemyTurnPlayerID.isValidPlayer())
-		widget->getInfoBar()->startEnemyTurn(enemyTurnPlayerID);
-	else
-		widget->getInfoBar()->showSelection();
+	widget->getInfoBar()->showSelection();
 
 	adjustActiveness();
 

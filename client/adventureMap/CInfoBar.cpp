@@ -21,6 +21,8 @@
 #include "../widgets/MiscWidgets.h"
 #include "../windows/InfoWindows.h"
 #include "../CPlayerInterface.h"
+#include "../Client.h"
+#include "../CServerHandler.h"
 #include "../PlayerLocalState.h"
 #include "../GameEngine.h"
 #include "../GameInstance.h"
@@ -31,6 +33,7 @@
 #include "../../lib/CConfigHandler.h"
 #include "../../lib/GameLibrary.h"
 #include "../../lib/callback/CCallback.h"
+#include "../../lib/gameState/CGameState.h"
 #include "../../lib/texts/CGeneralTextHandler.h"
 #include "../../lib/mapObjects/CGHeroInstance.h"
 #include "../../lib/entities/hero/CHero.h"
@@ -125,12 +128,42 @@ AnimationPath CInfoBar::VisibleDateInfo::getNewDayName()
 }
 
 CInfoBar::VisibleEnemyTurnInfo::VisibleEnemyTurnInfo(PlayerColor player)
+	: player(player)
 {
 	OBJECT_CONSTRUCTION;
 	background = std::make_shared<CPicture>(ImagePath::builtin("ADSTATNX"));
 	banner = std::make_shared<CAnimImage>(AnimationPath::builtin("CREST58"), player.getNum(), 0, 20, 51);
 	sand = std::make_shared<CShowableAnim>(99, 51, AnimationPath::builtin("HOURSAND"), 0, 100); // H3 uses around 100 ms per frame
-	glass = std::make_shared<CShowableAnim>(99, 51, AnimationPath::builtin("HOURGLAS"), CShowableAnim::PLAY_ONCE, 1000); // H3 scales this nicely for AI turn duration, don't have anything like that in vcmi
+	glass = std::make_shared<CAnimImage>(AnimationPath::builtin("HOURGLAS"), 0, 0, 99, 51);
+	forceRefresh.push_back(glass); // drawn over animated sand
+	updateProgress();
+	addUsedEvents(TIME);
+}
+
+void CInfoBar::VisibleEnemyTurnInfo::updateProgress()
+{
+	const auto & gameState = GAME->server().client->gameState();
+
+	// without heroes all movement points would count as used, even if player recruits a hero later
+	if(gameState.getHeroes(player).empty())
+		return;
+
+	const int framesCount = glass->size();
+	const int usedPercent = 100 - gameState.getRemainingMovementPercent(player);
+
+	// progress must not decrease, e.g. when player recruits a new hero
+	vstd::amax(glassFrame, std::min(framesCount - 1, usedPercent * framesCount / 100));
+	glass->setFrame(glassFrame);
+}
+
+void CInfoBar::VisibleEnemyTurnInfo::tick(uint32_t msPassed)
+{
+	updateDelay += msPassed;
+	if(updateDelay < 100)
+		return;
+
+	updateDelay = 0;
+	updateProgress();
 }
 
 CInfoBar::VisibleGameStatusInfo::VisibleGameStatusInfo()
@@ -272,6 +305,16 @@ void CInfoBar::reset()
 void CInfoBar::showSelection()
 {
 	OBJECT_CONSTRUCTION;
+
+	// keep showing enemy turn, unless player has selected a hero or town
+	const PlayerColor enemy = adventureInt ? adventureInt->getEnemyTurnPlayer() : PlayerColor();
+	if(enemy.isValidPlayer() && state != EState::HERO && state != EState::TOWN)
+	{
+		if(state != EState::AITURN)
+			startEnemyTurn(enemy);
+		return;
+	}
+
 	if(GAME->interface()->localState->getCurrentHero())
 	{
 		showHeroSelection(GAME->interface()->localState->getCurrentHero());

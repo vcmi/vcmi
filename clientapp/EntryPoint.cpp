@@ -44,6 +44,11 @@
 #include <boost/program_options.hpp>
 #include <vstd/StringUtils.h>
 
+#ifdef VCMI_WINDOWS
+#include <windows.h>
+#include <shellapi.h>
+#endif
+
 #ifdef VCMI_SDL3
 // SDL_main.h is header-only in SDL3 and emits the platform entry point here.
 // When VCMI supplies its own wmain() below, SDL must not generate one.
@@ -71,7 +76,8 @@
 #endif
 #endif
 
-#if __MINGW32__
+// SDL3 requires the main macro to redirect main to SDL_main.
+#if defined(__MINGW32__) && !defined(VCMI_SDL3)
 #undef main
 #endif
 
@@ -98,6 +104,20 @@ static void init(GameLibrary & library)
 	//ClientCommandManager commandController;
 	//commandController.processCommand("translate maps", false);
 }
+
+#ifdef VCMI_WINDOWS
+/// Arguments after program name, in UTF-8. Narrow argv uses ANSI codepage, which can not hold every map name
+static std::vector<std::string> getCommandLineArguments()
+{
+	int count = 0;
+	LPWSTR * arguments = CommandLineToArgvW(GetCommandLineW(), &count);
+	std::vector<std::string> result;
+	for(int i = 1; i < count; ++i)
+		result.push_back(TextOperations::filesystemPathToUtf8(arguments[i]));
+	LocalFree(arguments);
+	return result;
+}
+#endif
 
 static void prog_version()
 {
@@ -154,7 +174,7 @@ int main(int argc, char * argv[])
 		("testmap", po::value<std::string>(), "")
 		("testsave", po::value<std::string>(), "")
 		("logLocation", po::value<std::string>(), "new location for log files")
-		("spectate,s", "enable spectator interface for AI-only games")
+		("spectate,s", "enable spectator interface for AI-only games, implies --onlyAI")
 		("spectate-ignore-hero", "wont follow heroes on adventure map")
 		("spectate-hero-speed", po::value<int>(), "hero movement speed on adventure map")
 		("spectate-battle-speed", po::value<int>(), "battle animation speed for spectator")
@@ -175,7 +195,11 @@ int main(int argc, char * argv[])
 	{
 		try
 		{
+#ifdef VCMI_WINDOWS
+			po::store(po::command_line_parser(getCommandLineArguments()).options(opts).style(po_style::unix_style|po_style::case_insensitive).run(), vm);
+#else
 			po::store(po::parse_command_line(argc, argv, opts, po_style::unix_style|po_style::case_insensitive), vm);
+#endif
 		}
 		catch(boost::program_options::error &e)
 		{
@@ -211,7 +235,7 @@ int main(int argc, char * argv[])
 	setThreadNameLoggingOnly("MainGUI");
 	boost::filesystem::path logPath = VCMIDirs::get().userLogsPath() / "VCMI_Client_log.txt";
 	if(vm.count("logLocation"))
-		logPath = vm["logLocation"].as<std::string>() + "/VCMI_Client_log.txt";
+		logPath = TextOperations::Utf8TofilesystemPath(vm["logLocation"].as<std::string>()) / "VCMI_Client_log.txt";
 
 #ifndef VCMI_IOS
 
@@ -279,6 +303,7 @@ int main(int argc, char * argv[])
 	else if(vm.count("spectate"))
 	{
 		session["spectate"].Bool() = true;
+		session["onlyai"].Bool() = true; // spectator interface can not coexist with interface of a local human player
 		session["spectate-ignore-hero"].Bool() = vm.count("spectate-ignore-hero");
 		session["spectate-skip-battle"].Bool() = vm.count("spectate-skip-battle");
 		session["spectate-skip-battle-result"].Bool() = vm.count("spectate-skip-battle-result");
@@ -325,6 +350,57 @@ int main(int argc, char * argv[])
 
 		if (ENGINE)
 			ENGINE->setEngineUser(GAME.get());
+
+		// GAME already runs network thread - failed initialization must stop it too, not leave it to static destruction
+		const auto & cleanupEngine = [&logConfigurator]()
+		{
+			if(settings["session"]["headless"].Bool() && GAME->server().client)
+				GAME->server().endGameplay();
+
+			if(ENGINE)
+			{
+				//aquire interfaceMutex to prevent undefined behavior on vstd::makeUnlockGuard(ENGINE->interfaceMutex)
+				std::scoped_lock interfaceLock(ENGINE->interfaceMutex);
+				GAME->server().endNetwork();
+			}
+			else
+			{
+				GAME->server().endNetwork();
+			}
+
+			if(!settings["session"]["headless"].Bool())
+			{
+				if(GAME->server().client)
+					GAME->server().endGameplay();
+
+				if (ENGINE)
+					ENGINE->windows().clear();
+			}
+
+			GAME.reset();
+
+			if(!settings["session"]["headless"].Bool())
+			{
+				CMessage::dispose();
+				delete graphics;
+				graphics = nullptr;
+			}
+
+			if(ENGINE)
+			{
+				// must be executed before reset - since unique_ptr resets pointer to null before calling destructor
+				ENGINE->async().wait();
+
+				ENGINE.reset();
+			}
+
+			setGameLibrary(nullptr);
+			logConfigurator.deconfigure();
+
+			std::cout << "Ending...\n";
+		};
+
+		auto onExit = vstd::makeScopeGuard(cleanupEngine);
 	
 #ifndef VCMI_NO_THREADED_LOAD
 		//we can properly play intro only in the main thread, so we have to move loading to the separate thread
@@ -415,55 +491,6 @@ int main(int argc, char * argv[])
 			}
 		};
 
-		const auto & cleanupEngine = [&logConfigurator]()
-		{
-			if(settings["session"]["headless"].Bool() && GAME->server().client)
-				GAME->server().endGameplay();
-
-			if(ENGINE)
-			{
-				//aquire interfaceMutex to prevent undefined behavior on vstd::makeUnlockGuard(ENGINE->interfaceMutex)
-				std::scoped_lock interfaceLock(ENGINE->interfaceMutex);
-				GAME->server().endNetwork();
-			}
-			else
-			{
-				GAME->server().endNetwork();
-			}
-
-			if(!settings["session"]["headless"].Bool())
-			{
-				if(GAME->server().client)
-					GAME->server().endGameplay();
-
-				if (ENGINE)
-					ENGINE->windows().clear();
-			}
-
-			GAME.reset();
-
-			if(!settings["session"]["headless"].Bool())
-			{
-				CMessage::dispose();
-				delete graphics;
-				graphics = nullptr;
-			}
-
-			if(ENGINE)
-			{
-				// must be executed before reset - since unique_ptr resets pointer to null before calling destructor
-				ENGINE->async().wait();
-
-				ENGINE.reset();
-			}
-
-			setGameLibrary(nullptr);
-			logConfigurator.deconfigure();
-
-			std::cout << "Ending...\n";
-		};
-
-		auto onExit = vstd::makeScopeGuard(cleanupEngine);
 		runMainLoop();
 	}
 	catch (const GameShutdownException &)

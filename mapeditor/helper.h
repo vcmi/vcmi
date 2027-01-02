@@ -42,6 +42,8 @@ private:
 namespace Helper
 {
 	void decorateDialog(QDialog * dialog);
+	/// Shows a top-level editor window. On Android it is fullscreen and includes the display cutout area.
+	void showEditorWindow(QWidget * window);
 	bool getAnswerAboutUnsavedChanges(QWidget * widget, bool unsaved);
 
 	std::unique_ptr<CMap> openMapInternal(const QString &, IGameInfoCallback *);

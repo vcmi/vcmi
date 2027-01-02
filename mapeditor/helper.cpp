@@ -108,6 +108,17 @@ void Helper::decorateDialog(QDialog * dialog)
 #endif
 }
 
+void Helper::showEditorWindow(QWidget * window)
+{
+#ifdef VCMI_ANDROID
+	// Qt 6 keeps the layout out of the display cutout unless the window is fullscreen and ignores the safe area
+	window->setAttribute(Qt::WA_ContentsMarginsRespectsSafeArea, false);
+	window->showFullScreen();
+#else
+	window->show();
+#endif
+}
+
 bool Helper::getAnswerAboutUnsavedChanges(QWidget * widget, bool unsaved)
 {
 	if(!unsaved)

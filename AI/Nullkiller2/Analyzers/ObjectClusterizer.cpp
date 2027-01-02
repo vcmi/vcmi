@@ -203,7 +203,7 @@ std::optional<const CGObjectInstance *> ObjectClusterizer::getBlocker(const AIPa
 
 	auto danger = aiNk->dangerEvaluator->evaluateDanger(blocker);
 
-	if(danger > 0 && blocker->isBlockedVisitable() && isObjectRemovable(blocker))
+	if(danger > 0 && blocker->isBlockedVisitable() && isObjectRemovable(aiNk, blocker))
 	{
 		return blocker;
 	}
@@ -293,7 +293,7 @@ void ObjectClusterizer::onObjectRemoved(ObjectInstanceID id)
 
 bool ObjectClusterizer::shouldVisitObject(const CGObjectInstance * obj) const
 {
-	if(isObjectRemovable(obj))
+	if(isObjectRemovable(aiNk, obj))
 	{
 		return true;
 	}

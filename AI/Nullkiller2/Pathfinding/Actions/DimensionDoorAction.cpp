@@ -62,8 +62,31 @@ namespace NK2AI::AIPathfinding
 	{
 		const auto * hero = source->actor->hero;
 		const auto * spell = usedSpell.toSpell();
+		const auto & storage = aiNk->pathfinder->getStorage();
 
-		if(!hero || !spell || aiNk->pathfinder->getStorage()->isSpellLevelBlockedAt(hero, spell, source->coord))
+		if(!hero || !spell)
+			return false;
+
+		// bonus queries behind the uncached checks are the main cost of checking paths with a cast
+		if(const auto * capabilities = storage->findDimensionDoorCapabilities(hero))
+		{
+			const auto capability = std::ranges::find(*capabilities, spell, &AINodeStorage::DimensionDoorCapability::spell);
+			return capability != capabilities->end()
+				&& !storage->isSpellLevelBlockedAt(hero, *capability, source->coord)
+				&& hasDimensionDoorActionResources({
+					hero,
+					spell,
+					manaCost,
+					source->manaCost,
+					plannedSourceMoveRemains,
+					movementPointsRequired,
+					capability->castsLimit,
+					plannedSourceTurn == 0 ? capability->castsAlreadyPerformed : 0,
+					plannedDimensionDoorCasts
+				});
+		}
+
+		if(storage->isSpellLevelBlockedAt(hero, spell, source->coord))
 			return false;
 
 		const auto & mechanics = spell->getAdventureMechanics();

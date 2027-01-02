@@ -427,10 +427,18 @@ void BattleInterface::spellCast(const BattleSpellCast * sc)
 				});
 			}
 
-			addToAnimationStage(EAnimationEvents::BEFORE_HIT, [this, casterStack, targetedTile, spell]()
+			std::vector<const CStack *> animatedCasters = { casterStack };
+			for(auto unitID : sc->supportingCasters)
+				if(const CStack * supporter = getBattle()->battleGetStackByID(unitID))
+					animatedCasters.push_back(supporter);
+
+			addToAnimationStage(EAnimationEvents::BEFORE_HIT, [this, animatedCasters, targetedTile, spell]()
 			{
-				stacksController->addNewAnim(new CastAnimation(*this, casterStack, targetedTile, getBattle()->battleGetStackByPos(targetedTile), spell));
-				displaySpellCast(spell, casterStack->getPosition());
+				for(const CStack * caster : animatedCasters)
+				{
+					stacksController->addNewAnim(new CastAnimation(*this, caster, targetedTile, getBattle()->battleGetStackByPos(targetedTile), spell));
+					displaySpellCast(spell, caster->getPosition());
+				}
 			});
 		}
 		else
@@ -814,13 +822,14 @@ void BattleInterface::startAutofighting()
 		auto ai = curInt->autofightingAI;
 
 		// keep UI responsive while AI is thinking, same as in CPlayerInterface::activeStack
-		interfaceLock.unlock();
-
-		if(auto tacticsDist = battle->battleGetTacticDist())
-			ai->yourTacticPhase(battleID, tacticsDist);
-		else if(const auto * unit = battle->battleActiveUnit(); unit && unit->unitOwner() == curInt->playerID)
-			ai->activeStack(battleID, battle->battleGetStackByID(unit->unitId()));
-		// otherwise enemy is acting, AI will be activated via CPlayerInterface::activeStack
+		GAME->server().runBattleAIUnlocked([&]()
+		{
+			if(auto tacticsDist = battle->battleGetTacticDist())
+				ai->yourTacticPhase(battleID, tacticsDist);
+			else if(const auto * unit = battle->battleActiveUnit(); unit && battle->battleGetOwner(unit) == curInt->playerID)
+				ai->activeStack(battleID, battle->battleGetStackByID(unit->unitId()));
+			// otherwise enemy is acting, AI will be activated via CPlayerInterface::activeStack
+		});
 	};
 
 	GAME->server().getNetworkHandler().post(task);

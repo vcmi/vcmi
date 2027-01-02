@@ -40,7 +40,7 @@ CScenarioInfoScreen::CScenarioInfoScreen()
 
 	card = std::make_shared<InfoCard>();
 	opt = std::make_shared<OptionsTab>();
-	opt->recActions = UPDATE | SHOWALL;
+	opt->recActions = ALL_ACTIONS;
 	opt->recreate();
 	card->changeSelection();
 

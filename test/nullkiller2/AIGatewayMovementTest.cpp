@@ -361,3 +361,14 @@ TEST_F(Nullkiller2_AIGateway, replansWhenWhirlpoolSendsHeroToUnplannedExit)
 	EXPECT_THROW(moveHeroTo(BEHIND_WALL), NK2AI::stalePlanException);
 	EXPECT_EQ(hero->visitablePos(), int3(8, 4, 0));
 }
+
+/// Hero can be left without army, e.g. in saves where commander died after winning a battle alone.
+/// Planner must not look for the weakest stack to lose in whirlpool
+TEST_F(Nullkiller2_AIGateway, plansWhirlpoolRouteForHeroWithoutArmy)
+{
+	startWhirlpoolGame(1);
+	hero->eraseStack(SlotID(0));
+	ASSERT_EQ(hero->stacksCount(), 0);
+
+	EXPECT_FALSE(plannedPaths(BEHIND_WALL).empty());
+}

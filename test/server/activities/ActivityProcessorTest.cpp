@@ -23,6 +23,7 @@
 #include "lib/mapObjects/CGCreature.h"
 #include "lib/networkPacks/StackLocation.h"
 #include "lib/mapObjects/CGPandoraBox.h"
+#include "lib/mapObjects/army/CCommanderInstance.h"
 #include "lib/mapObjects/Quest.h"
 #include "lib/mapObjects/CGTownInstance.h"
 #include "lib/mapObjects/TownBuildingInstance.h"
@@ -33,6 +34,7 @@
 #include "lib/mapping/CMapEvent.h"
 #include "lib/GameLibrary.h"
 #include "lib/CSkillHandler.h"
+#include "lib/entities/ResourceTypeHandler.h"
 
 namespace
 {
@@ -1041,6 +1043,47 @@ TEST_F(MapObjectVisitTest, unguardedVisitFinishesAndLeavesNothingOnTheStack)
 	EXPECT_EQ(gameHandler.activities->topActivity(player), nullptr);
 }
 
+TEST_F(MapObjectVisitTest, finishedScriptedQuestIsNotRunAgainOnNextVisit)
+{
+	const PlayerColor player(0);
+	TinyH3M::TinyH3MBuilder builder(EMapFormat::HOTA);
+	builder.size(36, false)
+		.playerActive(player)
+		.hero(int3(5, 5, 0), HeroTypeID(0), player)
+		.seerHutMulti(int3(6, 5, 0), {
+			{TinyH3M::TinyH3MBuilder::missionScripted(7), TinyH3M::TinyH3MBuilder::rewardNothing()},
+			{TinyH3M::TinyH3MBuilder::missionLevel(50), TinyH3M::TinyH3MBuilder::rewardNothing()},
+		})
+		.withScript(R"lua(
+local Map = {}
+
+function Map:questEvents_7(game, server, object, hero)
+	server:giveResource(hero:getOwner(), LIBRARY:getResourceByName("gold"), 100)
+	server:finishQuestOrRemoveObject(object)
+end
+
+return Map
+)lua");
+	startWithMap(std::move(builder));
+
+	auto * hero = findHeroByOwner(player);
+	auto * hut = findFirst<SeerHut>();
+	ASSERT_NE(hero, nullptr);
+	ASSERT_NE(hut, nullptr);
+
+	GameHandlerTestServer server(gameState(), player);
+	CGameHandler gameHandler(server, gameState());
+	const auto goldBefore = gameState()->getPlayerState(player)->resources[GameResID::GOLD];
+
+	gameHandler.objectVisited(hut, hero);
+	ASSERT_EQ(gameState()->getPlayerState(player)->resources[GameResID::GOLD], goldBefore + 100);
+
+	// next quest must become active without a new day
+	gameHandler.objectVisited(hut, hero);
+	EXPECT_EQ(gameState()->getPlayerState(player)->resources[GameResID::GOLD], goldBefore + 100);
+	EXPECT_EQ(hut->getActiveQuest()->missionKind, EQuestMission::LEVEL);
+}
+
 TEST_F(MapObjectVisitTest, visitResumesAndCompletesAfterTheDialogItStarted)
 {
 	const PlayerColor player(0);
@@ -1482,6 +1525,98 @@ TEST_F(LevelUpActivityTest, severalLevelsAreAskedAboutByOneRoutineThatStaysOnThe
 	EXPECT_EQ(gameHandler.activities->topActivity(player), nullptr);
 }
 
+TEST_F(LevelUpActivityTest, scriptQuestionAfterExperienceWaitsForLevelUps)
+{
+	const PlayerColor player(0);
+	TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
+	builder.size(36, false)
+		.playerActive(player)
+		.hero(int3(5, 5, 0), HeroTypeID(0), player)
+		.pandora(int3(6, 5, 0))
+		.withScript(R"lua(
+local Map = {}
+
+function Map:onVisit(game, server, object, hero)
+	local player = hero:getOwner()
+	server:giveExperience(hero, 100000)
+	server:showQuestion{
+		text = {append = {"question"}},
+		onYes = function() server:giveResource(player, LIBRARY:getResourceByName("gold"), 100) end,
+	}
+end
+
+return Map
+)lua");
+	startWithMap(std::move(builder));
+
+	auto * hero = findHeroByOwner(player);
+	auto * pandora = findFirst<CGPandoraBox>();
+	ASSERT_NE(hero, nullptr);
+	ASSERT_NE(pandora, nullptr);
+	pandora->heroVisitScriptHandler = "onVisit";
+
+	GameHandlerTestServer server(gameState(), player);
+	CGameHandler gameHandler(server, gameState());
+	const auto goldBefore = gameState()->getPlayerState(player)->resources[GameResID::GOLD];
+
+	gameHandler.objectVisited(pandora, hero);
+
+	int levelUps = 0;
+	auto pending = gameHandler.activities->topActivity(player);
+	while(pending && pending->getType() == ActivityType::HeroLevelUpDialog)
+	{
+		ASSERT_EQ(gameHandler.activities->submitReply(pending->getActiveQuestionID(), player, 0), ReplyOutcome::Accepted);
+		ASSERT_LT(++levelUps, 50);
+		pending = gameHandler.activities->topActivity(player);
+	}
+	EXPECT_GT(levelUps, 0);
+
+	ASSERT_NE(pending, nullptr) << "question of the script must be asked once the level-ups are done";
+	ASSERT_EQ(gameHandler.activities->submitReply(pending->getActiveQuestionID(), player, 1), ReplyOutcome::Accepted);
+	EXPECT_EQ(gameState()->getPlayerState(player)->resources[GameResID::GOLD], goldBefore + 100);
+	EXPECT_EQ(gameHandler.activities->topActivity(player), nullptr);
+}
+
+TEST_F(LevelUpActivityTest, experienceForHeroOfAnotherPlayerDoesNotPauseScript)
+{
+	const PlayerColor player(0);
+	const PlayerColor otherPlayer(1);
+	TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
+	builder.size(36, false)
+		.playerActive(player)
+		.playerActive(otherPlayer)
+		.hero(int3(5, 5, 0), HeroTypeID(0), player)
+		.hero(int3(15, 15, 0), HeroTypeID(1), otherPlayer)
+		.pandora(int3(6, 5, 0))
+		.withScript(R"lua(
+local Map = {}
+
+function Map:onVisit(game, server, object, hero)
+	server:giveExperience(game:getHeroByType(LIBRARY:getHeroTypeByName("valeska")), 100000)
+	server:giveResource(hero:getOwner(), LIBRARY:getResourceByName("gold"), 100)
+end
+
+return Map
+)lua");
+	startWithMap(std::move(builder));
+
+	auto * hero = findHeroByOwner(player);
+	auto * pandora = findFirst<CGPandoraBox>();
+	ASSERT_NE(hero, nullptr);
+	ASSERT_NE(pandora, nullptr);
+	pandora->heroVisitScriptHandler = "onVisit";
+
+	GameHandlerTestServer server(gameState(), player);
+	CGameHandler gameHandler(server, gameState());
+	const auto goldBefore = gameState()->getPlayerState(player)->resources[GameResID::GOLD];
+
+	gameHandler.objectVisited(pandora, hero);
+
+	EXPECT_NE(gameHandler.activities->topActivity(otherPlayer), nullptr) << "the other player chooses skills of the new levels";
+	EXPECT_EQ(gameState()->getPlayerState(player)->resources[GameResID::GOLD], goldBefore + 100);
+	EXPECT_EQ(gameHandler.activities->topActivity(player), nullptr);
+}
+
 TEST_F(LevelUpActivityTest, answerNamingASupersededQuestionIsIgnored)
 {
 	const PlayerColor player(0);
@@ -1660,9 +1795,8 @@ TEST_F(ActivityProcessorTest, settle_completesALongRunOfDeferredWork)
 {
 	const PlayerColor player(1);
 
-	// A turn start visits every town of a player, each visit running a routine over several
-	// buildings. All of it lands in a single settle(), so the round limit must not act as
-	// a budget for legitimate work.
+	// All activities that are added at once are processed in a single settle(), so the round
+	// limit must be high enough for a long sequence of them.
 	constexpr int deferredItems = 60;
 	std::vector<std::shared_ptr<TestRoutine>> queued;
 
@@ -2016,39 +2150,158 @@ TEST_F(MapObjectVisitTest, aTownEntryLeavesOneVisitIdentifyingTheObjectAndTheHer
 	EXPECT_EQ(gameHandler.getVisitingHero(town), nullptr);
 }
 
-TEST_F(MapObjectVisitTest, turnStartVisitsWaitForThePlayerToAcceptTheTurn)
+TEST_F(MapObjectVisitTest, townIsVisitedOnRequestAndNotOnTurnStart)
 {
 	const PlayerColor player(0);
 	TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
 	builder.size(36, false)
 		.playerActive(player)
-		.town(int3(8, 8, 0), FactionID(5), player)  // Dungeon
+		.town(int3(8, 8, 0), FactionID(0), player)  // Castle
 		.hero(int3(6, 8, 0), HeroTypeID(0), player); // the town entrance
 	startWithMap(std::move(builder));
 
+	auto * hero = findHeroByOwner(player);
 	auto * town = findFirst<CGTownInstance>();
 	ASSERT_NE(town, nullptr);
-	ASSERT_EQ(town->getVisitingHero(), findHeroByOwner(player));
+	ASSERT_EQ(town->getVisitingHero(), hero);
+	town->addBuilding(BuildingID::SPECIAL_2); // Stables
 
-	// The Battle Scholar Academy grants experience, so the turn-start visit stops on a level-up
-	ASSERT_TRUE(town->rewardableBuildings.count(BuildingID::SPECIAL_4));
-	town->addBuilding(BuildingID::SPECIAL_4);
+	GameHandlerTestServer server(gameState(), player);
+	CGameHandler gameHandler(server, gameState());
+	ASSERT_TRUE(gameHandler.garrisonSwap(town->id));
+	const int movementBefore = hero->movementPointsLimit();
+
+	gameHandler.activities->addActivity(std::make_shared<TurnStartRoutine>(&gameHandler, player, nullptr));
+	EXPECT_EQ(hero->movementPointsLimit(), movementBefore);
+
+	EXPECT_TRUE(gameHandler.visitTown(town->id, player));
+	EXPECT_EQ(hero->movementPointsLimit(), movementBefore + 400);
+	EXPECT_EQ(gameHandler.activities->topActivity(player), nullptr);
+
+	EXPECT_FALSE(gameHandler.visitTown(town->id, PlayerColor(1)));
+}
+
+TEST_F(MapObjectVisitTest, cartographerCanBeRevisitedAfterVisitWithoutEnoughGold)
+{
+	const PlayerColor player(0);
+	TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
+	builder.size(36, false)
+		.playerActive(player)
+		.hero(int3(5, 5, 0), HeroTypeID(0), player);
+	startWithMap(std::move(builder));
+
+	auto * hero = findHeroByOwner(player);
+	GameHandlerTestServer server(gameState(), player);
+	CGameHandler gameHandler(server, gameState());
+	auto & resources = gameState()->getPlayerState(player)->resources;
+
+	auto created = gameHandler.createNewObject(int3(10, 10, 0), Obj::CARTOGRAPHER, 1);
+	gameHandler.newObject(created, PlayerColor::NEUTRAL);
+	const auto * cartographer = gameState()->getObjInstance(created->id);
+
+	resources[GameResID::GOLD] = 0;
+	gameHandler.objectVisited(cartographer, hero);
+	EXPECT_EQ(gameHandler.activities->topActivity(player), nullptr);
+	EXPECT_FALSE(cartographer->wasVisited(player));
+
+	resources[GameResID::GOLD] = 1000;
+	gameHandler.objectVisited(cartographer, hero);
+	auto offer = gameHandler.activities->topActivity(player);
+	ASSERT_NE(offer, nullptr) << "maps were not offered";
+	ASSERT_EQ(gameHandler.activities->submitReply(offer->getActiveQuestionID(), player, 1), ReplyOutcome::Accepted);
+	EXPECT_EQ(resources[GameResID::GOLD], 0);
+	EXPECT_TRUE(cartographer->wasVisited(player));
+}
+
+TEST_F(MapObjectVisitTest, commanderResurrectionIsOfferedOnlyWhenAffordable)
+{
+	const PlayerColor player(0);
+	TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
+	builder.size(36, false)
+		.playerActive(player)
+		.town(int3(8, 8, 0), FactionID(0), player)
+		.hero(int3(6, 8, 0), HeroTypeID(0), player);
+	overrideSettingBeforeInit(EGameSettings::MODULE_COMMANDERS, true);
+	startWithMap(std::move(builder));
+
+	auto * hero = findHeroByOwner(player);
+	auto * town = findFirst<CGTownInstance>();
+	ASSERT_EQ(town->getVisitingHero(), hero);
+	ASSERT_NE(hero->getCommander(), nullptr);
+
+	GameHandlerTestServer server(gameState(), player);
+	CGameHandler gameHandler(server, gameState());
+	auto & resources = gameState()->getPlayerState(player)->resources;
+
+	SetCommanderProperty death;
+	death.heroid = hero->id;
+	death.which = SetCommanderProperty::ALIVE;
+	death.amount = 0;
+	gameHandler.sendAndApply(death);
+
+	const auto refusalsShown = [&server]()
+	{
+		const auto refusal = MetaString::createFromTextID("vcmi.commander.insufficientResources");
+		return std::ranges::count_if(server.infoWindows, [&refusal](const InfoWindow & window){ return window.text == refusal; });
+	};
+
+	resources = TResources();
+	EXPECT_TRUE(gameHandler.visitTown(town->id, player));
+	EXPECT_EQ(gameHandler.activities->topActivity(player), nullptr);
+	EXPECT_EQ(refusalsShown(), 0);
+
+	// Lack of resources is reported only when hero enters the town
+	gameHandler.stopHeroVisitCastle(town, hero);
+	gameHandler.objectVisited(town, hero);
+	EXPECT_EQ(gameHandler.activities->topActivity(player), nullptr);
+	EXPECT_EQ(refusalsShown(), 1);
+
+	for(const auto & resource : LIBRARY->resourceTypeHandler->getAllObjects())
+		resources[resource] = 100000;
+
+	// Refusal does not prevent the offer from being made on the next visit
+	for(int answer : {0, 1})
+	{
+		EXPECT_FALSE(hero->getCommander()->alive);
+		EXPECT_TRUE(gameHandler.visitTown(town->id, player));
+		auto offer = gameHandler.activities->topActivity(player);
+		ASSERT_NE(offer, nullptr);
+		ASSERT_EQ(offer->getType(), ActivityType::BlockingDialog);
+		ASSERT_EQ(gameHandler.activities->submitReply(offer->getActiveQuestionID(), player, answer), ReplyOutcome::Accepted);
+	}
+	EXPECT_TRUE(hero->getCommander()->alive);
+	EXPECT_EQ(gameHandler.activities->topActivity(player), nullptr);
+}
+
+TEST_F(MapObjectVisitTest, turnStartWaitsForAQuestionLeftFromThePreviousTurn)
+{
+	const PlayerColor player(0);
+	TinyH3M::TinyH3MBuilder builder(EMapFormat::SOD);
+	builder.size(36, false)
+		.playerActive(player)
+		.playerActive(PlayerColor(1)) // an opponent, so that the victory check run when the player becomes idle does not end the game
+		.hero(int3(5, 5, 0), HeroTypeID(0), player)
+		.hero(int3(20, 20, 0), HeroTypeID(1), PlayerColor(1));
+	startWithMap(std::move(builder));
 
 	GameHandlerTestServer server(gameState(), player);
 	CGameHandler gameHandler(server, gameState());
 
-	auto pause = std::make_shared<TimerPauseActivity>(&gameHandler, player);
-	const auto questionID = pause->askQuestion();
-	gameHandler.activities->addActivity(std::make_shared<TurnStartRoutine>(&gameHandler, player, pause));
+	// e.g. a level-up from a defensive battle during the enemy turn
+	auto leftover = std::make_shared<TestDialogActivity>(&gameHandler, player, ActivityType::HeroLevelUpDialog);
+	gameHandler.activities->addActivity(leftover);
 
-	// Accepting the turn comes first - the academy level-up must not overtake it
-	EXPECT_EQ(gameHandler.activities->topActivity(player), pause);
+	auto turnStart = std::make_shared<TestActivity>(&gameHandler, player, ActivityType::MapObjectVisit);
+	gameHandler.activities->addActivityWhenIdle(turnStart);
 
-	ASSERT_EQ(gameHandler.activities->submitReply(questionID, player, 0), ReplyOutcome::Accepted);
+	// Above the question it would have to be answered first, while the client shows questions in order
+	EXPECT_EQ(gameHandler.activities->topActivity(player), leftover);
+	EXPECT_EQ(turnStart->onAddedCalls, 0);
 
-	auto levelUp = gameHandler.activities->topActivity(player);
-	ASSERT_NE(levelUp, nullptr) << "the turn-start visit never ran";
-	EXPECT_EQ(levelUp->getType(), ActivityType::HeroLevelUpDialog);
+	ASSERT_EQ(gameHandler.activities->submitReply(leftover->getActiveQuestionID(), player, 0), ReplyOutcome::Accepted);
+
+	EXPECT_EQ(gameHandler.activities->topActivity(player), turnStart);
+	EXPECT_EQ(turnStart->onAddedCalls, 1);
 }
 
 TEST_F(MapObjectVisitTest, aSeerHutOffersItsNextQuestOnlyAfterTheRewardLevelUp)
@@ -2456,8 +2709,7 @@ TEST_F(MapObjectVisitTest, turnStartEventsRunOnceThePlayerAcceptedTheTurn)
 		.hero(int3(5, 5, 0), HeroTypeID(0), player);
 	startWithMap(std::move(builder));
 
-	// A scenario event of the day. It runs from the turn start routine, so it must wait
-	// for the pause just like the visits do.
+	// A scenario event of the day. Must be handled only after the pause is over.
 	CMapEvent event;
 	event.players.insert(player);
 	event.humanAffected = true;

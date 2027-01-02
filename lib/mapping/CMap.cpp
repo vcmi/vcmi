@@ -158,9 +158,31 @@ void CMapEvent::serializeJson(JsonSerializeFormat & handler)
 	handler.serializeInt("firstOccurrence", firstOccurrence);
 	handler.serializeInt("nextOccurrence", nextOccurrence);
 	resources.serializeJson(handler, "resources");
+	handler.serializeString("scriptHandler", scriptHandler);
+	affectedDifficulties.serializeJson(handler, "affectedDifficulties");
 
-	auto deletedObjects = handler.enterArray("deletedObjectsInstances");
-	deletedObjects.serializeArray(deletedObjectsInstances);
+	// stored by instance name, since ids of objects change when objects deleted in the editor are dropped on saving
+	std::vector<std::string> names;
+	if(handler.saving)
+	{
+		for(const auto & id : deletedObjectsInstances)
+			if(auto name = handler.encodeInstance(id.getNum()); !name.empty())
+				names.push_back(name);
+	}
+	else
+	{
+		// maps saved by 1.8.0 and older store ids
+		auto deletedObjects = handler.enterArray("deletedObjectsInstances");
+		deletedObjects.serializeArray(deletedObjectsInstances);
+	}
+
+	auto deletedObjects = handler.enterArray("deletedObjects");
+	deletedObjects.syncSize(names);
+	for(size_t i = 0; i < names.size(); ++i)
+		deletedObjects.serializeString(i, names[i]);
+
+	if(!handler.saving)
+		deletedObjectsNames = names;
 }
 
 void CCastleEvent::serializeJson(JsonSerializeFormat & handler)
@@ -262,6 +284,22 @@ CMap::~CMap()
 bool CMap::isHoleAt(const int3 & pos) const
 {
 	return holePositions.contains(pos);
+}
+
+bool CMap::canEverDigAt(const int3 & pos) const
+{
+	if(!isInTheMap(pos))
+		return false;
+
+	const TerrainTile & tile = getTile(pos);
+	if(tile.isWater() || !tile.getTerrain()->isPassable())
+		return false;
+
+	// visitable objects, such as resources or monsters, might be removed later. Obstacles stay forever
+	return std::ranges::all_of(tile.blockingObjects, [&tile](const ObjectInstanceID & id)
+	{
+		return vstd::contains(tile.visitableObjects, id);
+	});
 }
 
 void CMap::hideObject(CGObjectInstance * obj)
@@ -678,6 +716,9 @@ void CMap::addNewObject(std::shared_ptr<CGObjectInstance> obj)
 	instanceNames[obj->instanceName] = obj;
 	showObject(obj.get());
 
+	if(!specialTerrain.empty() && dynamic_cast<const CGTerrainPatch *>(obj.get()))
+		calculateSpecialTerrain();
+
 	//TODO: how about defeated heroes recruited again?
 
 	obj->afterAddToMap(this);
@@ -754,6 +795,9 @@ std::shared_ptr<CGObjectInstance> CMap::removeObject(ObjectInstanceID oldObject)
 
 	//TODO: Clean artifact instances (mostly worn by hero?) and quests related to this object
 	//This causes crash with undo/redo in editor
+
+	if(!specialTerrain.empty() && dynamic_cast<const CGTerrainPatch *>(obj.get()))
+		calculateSpecialTerrain();
 
 	return obj;
 }
@@ -908,6 +952,30 @@ void CMap::unbanHero(const HeroTypeID & id)
 	allowedHeroes.insert(id);
 }
 
+void CMap::calculateSpecialTerrain()
+{
+	specialTerrain = MapTilesStorage<BattleField>(int3(width, height, levels()));
+	std::fill(specialTerrain.begin(), specialTerrain.end(), BattleField::NONE);
+
+	// first patch that covers a tile wins
+	for(const auto & object : objects)
+	{
+		const auto * patch = dynamic_cast<const CGTerrainPatch *>(object.get());
+		if(!patch || patch->getBattlefield() == BattleField::NONE)
+			continue;
+
+		for(int fy = 0; fy < patch->getHeight(); ++fy)
+		{
+			for(int fx = 0; fx < patch->getWidth(); ++fx)
+			{
+				const int3 tile = patch->anchorPos() - int3(fx, fy, 0);
+				if(isInTheMap(tile) && patch->coveringAt(tile) && specialTerrain[tile] == BattleField::NONE)
+					specialTerrain[tile] = patch->getBattlefield();
+			}
+		}
+	}
+}
+
 void CMap::initTerrain()
 {
 	terrain = MapTilesStorage<TerrainTile>(int3(width, height, levels()));
@@ -921,8 +989,11 @@ void CMap::addLevel(const MapLayerId & layerType)
 	mapLayers.push_back(layerType);
 
 	int newLevel = levels() - 1;
-	getEditManager()->getTerrainSelection().selectRange(MapRect(int3(0, 0, newLevel), width, height));
-	getEditManager()->drawTerrain(layerType.toEntity(LIBRARY)->getDefaultTerrain(), 0, &CRandomGenerator::getDefault());
+	CTerrainSelection newTiles(this);
+	newTiles.selectRange(MapRect(int3(0, 0, newLevel), width, height));
+
+	// bypasses the undo stack: new tiles have no valid previous terrain that undo could restore
+	CDrawTerrainOperation(this, newTiles, layerType.toEntity(LIBRARY)->getDefaultTerrain(), 0, &CRandomGenerator::getDefault()).execute();
 
 	// newly appended tiles start default-constructed, which is not a valid "no guard" sentinel
 	calculateGuardingGreaturePositions();

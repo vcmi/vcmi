@@ -138,6 +138,11 @@ CInfoWindow::CInfoWindow()
 	ID = QuestionID(-1);
 }
 
+bool CInfoWindow::awaitsAnswer() const
+{
+	return ID != QuestionID::NONE;
+}
+
 void CInfoWindow::close()
 {
 	WindowBase::close();

@@ -82,21 +82,30 @@ CPathfinder::CPathfinder(const IGameInfoCallback & gameInfo, std::shared_ptr<Pat
 
 void CPathfinder::push(CGPathNode * node)
 {
-	if(node && !node->inPQ())
-	{
-		node->pq = &this->pq;
-		auto handle = pq.push(node);
-		node->pqHandle = handle;
-	}
+	if(!node || (node->queued && !node->costChanged))
+		return;
+
+	pq.push(QueueEntry{node->getCost(), node});
+	node->queued = true;
+	node->costChanged = false;
 }
 
 CGPathNode * CPathfinder::topAndPop()
 {
-	auto * node = pq.top();
+	while(!pq.empty())
+	{
+		const QueueEntry entry = pq.top();
+		pq.pop();
 
-	pq.pop();
-	node->pq = nullptr;
-	return node;
+		// stale entry: the node was queued again with another cost, or was already taken from the queue
+		if(!entry.node->queued || entry.cost != entry.node->getCost())
+			continue;
+
+		entry.node->queued = false;
+		return entry.node;
+	}
+
+	return nullptr;
 }
 
 void CPathfinder::calculatePaths()
@@ -120,15 +129,14 @@ void CPathfinder::calculatePaths()
 		if(hlp->isHeroPatrolLocked())
 			continue;
 
-		pq.push(initialNode);
+		push(initialNode);
 	}
 
 	std::vector<CGPathNode *> neighbourNodes;
 
-	while(!pq.empty())
+	while(auto * node = topAndPop())
 	{
 		counter++;
-		auto * node = topAndPop();
 
 		source.setNode(gameInfo, node);
 		source.node->locked = true;
@@ -194,8 +202,13 @@ void CPathfinder::calculatePaths()
 						break;
 				}
 
-				if(!destination.blocked)
+				// a rule may lower the cost of a queued node before another one blocks it
+				if(!destination.blocked || destination.node->queued)
 					push(destination.node);
+
+				// destination.node can be replaced after the neighbour was committed, e.g. by a node for fighting the guards
+				if(neighbour != destination.node && neighbour->queued)
+					push(neighbour);
 
 			} //neighbours loop
 		}
@@ -231,7 +244,7 @@ void CPathfinder::calculatePaths()
 				destination.action = getTeleportDestAction();
 				config->nodeStorage->commit(destination, source);
 
-				if(destination.node->action == EPathNodeAction::TELEPORT_NORMAL)
+				if(destination.node->action == EPathNodeAction::TELEPORT_NORMAL || destination.node->queued)
 					push(destination.node);
 			}
 		}
@@ -607,13 +620,14 @@ void CPathfinderHelper::getNeighbours(
 		int3(-1, -1, +0),	int3(0, -1, +0),	int3(+1, -1, +0)
 	};
 
+	// pathfinding runs on the whole game state, so tiles are only checked against map bounds
 	for(const auto & dir : dirs)
 	{
 		const int3 destCoord = srcCoord + dir;
-		if(!gameInfo.isInTheMap(destCoord))
+		const TerrainTile * destTile = gameInfo.getTileUnchecked(destCoord);
+		if(!destTile)
 			continue;
 
-		const TerrainTile * destTile = gameInfo.getTile(destCoord);
 		const TerrainType * destTerrain = destTile->getTerrain();
 		if(!destTerrain->isPassable())
 			continue;
@@ -623,7 +637,7 @@ void CPathfinderHelper::getNeighbours(
 		{
 			const int3 horizontalNeighbour = srcCoord + int3{dir.x, 0, 0};
 			const int3 verticalNeighbour = srcCoord + int3{0, dir.y, 0};
-			if(gameInfo.getTile(horizontalNeighbour)->isLand() || gameInfo.getTile(verticalNeighbour)->isLand())
+			if(gameInfo.getTileUnchecked(horizontalNeighbour)->isLand() || gameInfo.getTileUnchecked(verticalNeighbour)->isLand())
 				continue;
 		}
 
@@ -683,13 +697,20 @@ int CPathfinderHelper::getMovementCost(
 		if(srcTile->hasFavorableWinds())
 			movementCost = static_cast<int>(movementCost * 2.0 / 3);
 	}
+	else if(isWaterLayer && ti->hasWaterWalking())
+		movementCost = static_cast<int>(movementCost * (100.0 + ti->getWaterWalkingValue()) / 100.0);
 	else if(isAirLayer)
 	{
 		int baseCost = gameInfo.getSettings().getInteger(EGameSettings::HEROES_MOVEMENT_COST_BASE);
-		vstd::amin(movementCost, baseCost + ti->getFlyingMovementValue());
+		const int flyingCost = baseCost + ti->getFlyingMovementValue();
+		const bool isObstacle = dstTile->isWater() || (dstTile->blocked() && !dstTile->visitable());
+
+		// flying penalty applies only to tiles that can not be walked on, other tiles use the lower of two costs
+		if(isObstacle)
+			movementCost = flyingCost;
+		else
+			vstd::amin(movementCost, flyingCost);
 	}
-	else if(isWaterLayer && ti->hasWaterWalking())
-		movementCost = static_cast<int>(movementCost * (100.0 + ti->getWaterWalkingValue()) / 100.0);
 	else if(isAviateLayer)
 	{
 		int baseCost = gameInfo.getSettings().getInteger(EGameSettings::HEROES_MOVEMENT_COST_BASE);

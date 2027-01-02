@@ -496,13 +496,12 @@ void AdventureMapWidget::updateActiveStateChildren(CIntObject * widget)
 				container->setEnabled(!shortcuts->optionInWorldView());
 
 			const auto & mapLayers = GAME->interface()->cb->getMapHeader()->mapLayers;
-			MapLayerId currentLayer = mapLayers.at(shortcuts->optionMapLevel());
 
 			int mapLevelNext = (shortcuts->optionMapLevel() + 1) % GAME->interface()->cb->getMapHeader()->levels();
 			MapLayerId nextLayer = mapLayers.at(mapLevelNext);
 
 			if (container->disableCondition == "mapLayerSurface")
-				container->setEnabled(currentLayer == MapLayerId::SURFACE);
+				container->setEnabled(nextLayer == MapLayerId::UNDERGROUND);
 			else if (container->disableCondition == "mapLayerUnderground")
 				container->setEnabled(nextLayer == MapLayerId::SURFACE);
 			else if (container->disableCondition == "mapLayerOther")

@@ -1,3 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    </resources>
+    <string name="server_name">VCMI Ambætari</string>
+    <string name="notification_channel_running">Koyrir í bakgrundini</string>
+    <string name="notification_quit">Gevast</string>
+    <string name="data_folder_name">VCMI Dátur</string>
+    <string name="quit_title">Sløkkja fyri VCMI</string>
+    <string name="shortcut_play">Spæla VCMI</string>
+    <string name="quit_message">Ert tú vísur í at tú vilt gevast við spælinum? Framgongd sum ikki er goymd blívur burtur.</string>
+    <string name="shortcut_editor">Opna VCMI kortskapara</string>
+    <string name="notification_permission_title">Sløkt er fyri boðmeldingum</string>
+    <string name="notification_permission_settings">Stillingar</string>
+    <string name="notification_running_text">Spælið heldur fram at koyra í bakgrundini</string>
+    <string name="notification_running_title">VCMI Koyrir</string>
+    <string name="notification_game_title">VCMI</string>
+    <string name="notification_channel_game">Spælhendingar</string>
+    <string name="notification_permission_denied">VCMI nýtist at fáa givið loyvi at kunna boða tær frá tá ið títt tørn byrjar, ella tá ið tú fært eini boð í spælinum. Uttan loyvi heldur spælið fram at koyra uttan at tú fært boð.</string>
+</resources>

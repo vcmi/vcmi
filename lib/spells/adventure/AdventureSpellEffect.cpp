@@ -50,7 +50,8 @@ bool AdventureSpellRangedEffect::isTargetValidForRangeCheck(const IGameInfoCallb
 	if(!cb->isInTheMap(pos))
 		return false;
 
-	if(!caster->getHeroCaster() && !ignoreFow && !cb->isVisibleFor(pos, caster->getCasterOwner()))
+	// the fog-of-war restriction applies to hero casters as well (e.g. scuttleBoat has ignoreFow=false)
+	if(!ignoreFow && !cb->isVisibleFor(pos, caster->getCasterOwner()))
 		return false;
 
 	return true;

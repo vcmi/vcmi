@@ -13,6 +13,7 @@
 #include "../mock/TinyH3MBuilder.h"
 
 #include "../../lib/GameLibrary.h"
+#include "../../lib/bonuses/Bonus.h"
 #include "../../lib/mapObjects/CGCreature.h"
 #include "../../lib/mapObjects/CGHeroInstance.h"
 #include "../../lib/texts/CGeneralTextHandler.h"
@@ -88,4 +89,21 @@ TEST_F(CGCreatureJoiningTest, WholeStackJoinForGoldKeepsOriginalText)
 	expected.replaceNumber(600);
 	expected.replaceNamePlural(pikeman);
 	EXPECT_EQ(offerText(monster), expected.toString(LIBRARY->staticTexts()));
+}
+
+// a monster that lost its army stays on the map until the visit ends, while player can still hover over it
+TEST_F(CGCreatureJoiningTest, MonsterWithoutArmyIsNamedForHeroWithVisions)
+{
+	auto * monster = startWithMonster(10);
+	ASSERT_NE(monster, nullptr);
+	auto * hero = findHeroAt(heroPos);
+	hero->addNewBonus(std::make_shared<Bonus>(BonusDuration::PERMANENT, BonusType::VISIONS, BonusSource::OTHER, 1, BonusSourceID(), BonusCustomSubtype::visionsMonsters));
+	ASSERT_TRUE(hero->hasVisions(monster, BonusCustomSubtype::visionsMonsters));
+
+	monster->clearSlots();
+
+	MetaString expected;
+	expected.appendNamePlural(pikeman);
+	EXPECT_EQ(monster->getHoverText(hero).toString(LIBRARY->staticTexts()), expected.toString(LIBRARY->staticTexts()));
+	EXPECT_NO_THROW(monster->getPopupText(hero));
 }

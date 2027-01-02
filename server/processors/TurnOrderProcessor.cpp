@@ -306,8 +306,7 @@ void TurnOrderProcessor::doStartPlayerTurn(PlayerColor which)
 
 	if(timersActive && isHuman)
 	{
-		// Added by the routine below and not here, so that the turn-start visits queue up
-		// behind it instead of reaching the player before they accepted their turn
+		// Added by the routine below, so that player accepts the turn before seeing its events
 		auto pause = std::make_shared<TimerPauseActivity>(gameHandler, which);
 		pst.questionID = pause->askQuestion();
 		turnPause = pause;
@@ -316,33 +315,44 @@ void TurnOrderProcessor::doStartPlayerTurn(PlayerColor which)
 	auto startTurn = [&]()
 	{
 		// Loading from a save resumes a turn instead of starting one, so only the pause
-		// is restored
-		if(wasAlreadyActing)
+		// is restored - unless the save was made before the turn-start events ran
+		if(wasAlreadyActing && !turnStartPending.count(which))
 		{
 			if(turnPause)
 				gameHandler->activities->addActivity(turnPause);
 			return;
 		}
 
-		ExpireOwnerTurnBonuses expire;
-		expire.player = which;
-		gameHandler->sendAndApply(expire);
+		if(!wasAlreadyActing)
+		{
+			ExpireOwnerTurnBonuses expire;
+			expire.player = which;
+			gameHandler->sendAndApply(expire);
 
-		gameHandler->turnTimerHandler->onPlayerGetTurn(which);
-		gameHandler->activities->addActivity(std::make_shared<TurnStartRoutine>(gameHandler, which, turnPause));
+			gameHandler->turnTimerHandler->onPlayerGetTurn(which);
+		}
+
+		turnStartPending.insert(which);
+
+		// A level-up from a defensive battle in the previous turn may still be unanswered.
+		// Turn-start events pushed above it would have to be answered first, while the client
+		// shows questions in the order they were asked.
+		if(turnPause && gameHandler->activities->topActivity(which))
+			gameHandler->activities->addActivity(std::exchange(turnPause, nullptr)); // client answers it right after accepting the turn
+		gameHandler->activities->addActivityWhenIdle(std::make_shared<TurnStartRoutine>(gameHandler, which, turnPause));
 	};
 
 	if(isHuman)
 	{
 		// Send PlayerStartsTurn first so the client enters the new-turn flow before the
-		// turn-start visits (e.g. Battle Scholar Academy) start producing dialogs.
+		// turn-start events start producing dialogs.
 		gameHandler->sendAndApply(pst);
 		startTurn();
 	}
 	else
 	{
 		// AI starts acting immediately from PlayerStartsTurn/yourTurn, so keep the
-		// original ordering and run the turn-start visits first.
+		// original ordering and run the turn-start events first.
 		startTurn();
 		// turn-start events may have ended the game for this player
 		if(gameHandler->gameInfo().getPlayerStatus(which) != EPlayerStatus::INGAME)
@@ -353,12 +363,18 @@ void TurnOrderProcessor::doStartPlayerTurn(PlayerColor which)
 	assert(!actingPlayers.empty());
 }
 
+void TurnOrderProcessor::onTurnStartEventsStarted(PlayerColor which)
+{
+	turnStartPending.erase(which);
+}
+
 void TurnOrderProcessor::doEndPlayerTurn(PlayerColor which)
 {
 	assert(isPlayerMakingTurn(which));
 	assert(gameHandler->gameInfo().getPlayerStatus(which) == EPlayerStatus::INGAME);
 
 	actingPlayers.erase(which);
+	turnStartPending.erase(which);
 	actedPlayers.insert(which);
 
 	PlayerEndsTurn pet;
@@ -379,6 +395,7 @@ void TurnOrderProcessor::removePlayer(PlayerColor which)
 {
 	awaitingPlayers.erase(which);
 	actingPlayers.erase(which);
+	turnStartPending.erase(which);
 	actedPlayers.erase(which);
 }
 
@@ -453,8 +470,11 @@ void TurnOrderProcessor::onGameStarted()
 
 void TurnOrderProcessor::tryStartTurnsForPlayers()
 {
-	auto awaitingPlayersCopy = awaitingPlayers;
-	for (auto player : awaitingPlayersCopy)
+	// AI can not start its turn while any human awaits theirs, so humans have to be checked first
+	std::vector<PlayerColor> players(awaitingPlayers.begin(), awaitingPlayers.end());
+	std::ranges::stable_partition(players, [this](PlayerColor player){ return gameHandler->gameInfo().getPlayerState(player)->isHuman(); });
+
+	for (auto player : players)
 	{
 		// starting a turn may end the game for that player and start turns of others
 		if (isPlayerAwaitsTurn(player) && canStartTurn(player))

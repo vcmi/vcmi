@@ -193,12 +193,15 @@ Available root environments and their names are listed in /etc/mock.
 
 1. Install debhelper and devscripts packages
 
-2. Run dpkg-buildpackage command from vcmi source directory
+2. Copy packaging files for your system to `debian` directory. Use `packaging/ubuntu-22.04` or `packaging/ubuntu-24.04` on these versions of Ubuntu, and `packaging/ubuntu` on newer versions and on Debian
+
+3. Run dpkg-buildpackage command from vcmi source directory
 
 ```sh
 sudo apt-get install debhelper devscripts
 cd /path/to/source
-dpkg-buildpackage
+cp -r packaging/ubuntu debian
+dpkg-buildpackage -us -uc -b
 ```
 
 To generate packages for different architectures see "-a" flag of dpkg-buildpackage command

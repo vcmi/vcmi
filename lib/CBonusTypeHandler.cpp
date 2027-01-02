@@ -18,6 +18,7 @@
 #include "CCreatureHandler.h"
 #include <vcmi/Creature.h>
 #include <vcmi/spells/Spell.h>
+#include "bonuses/BonusMigration.h"
 #include "bonuses/BonusParameters.h"
 #include "scripting/ScriptService.h"
 #include "GameConstants.h"
@@ -206,12 +207,26 @@ void CBonusTypeHandler::loadObject(LibraryLoadContext & context, const std::stri
 	{
 		const std::string & currentName = builtinBonusNames.at(vstd::to_underlying(renamed->second));
 		logMod->warn("Mod '%s': bonus type %s was renamed to %s, which is now patched instead", scope, name, currentName);
-		loadObject(context, scope, currentName, data);
+		loadObject(context, ModScope::scopeBuiltin(), currentName, data);
+		return;
+	}
+
+	// otherwise a mod that edits text or icon of a converted ability would silently add an unused bonus type of the same name
+	std::string_view script = BonusMigration::retiredAbilityScript(name);
+	if (!script.empty())
+	{
+		logMod->error("Mod '%s': bonus type %s was converted to battle event script '%s' and can not be edited. Edit 'core:BATTLE_EVENT_TRIGGER' with subtype 'script.%s' in its 'subtypeIcons' and 'subtypeDescriptions' instead", scope, name, script, script);
 		return;
 	}
 
 	if (vstd::contains(builtinBonusNames, name))
 	{
+		if (scope != ModScope::scopeBuiltin())
+		{
+			logMod->error("Mod '%s': bonus type %s already exists. Use 'core:%s' to edit it", scope, name, name);
+			return;
+		}
+
 		//h3 bonus
 		BonusType bonus = static_cast<BonusType>(vstd::find_pos(builtinBonusNames, name));
 		CBonusType & bt =*bonusTypes.at(vstd::to_underlying(bonus));

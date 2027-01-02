@@ -11,6 +11,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.DocumentsContract;
 import android.provider.Settings;
+import android.system.ErrnoException;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.WindowManager;
@@ -36,8 +37,9 @@ import org.libsdl.app.SDL;
 /**
  * @author F
  */
-public class ActivityLauncher extends org.qtproject.qt5.android.bindings.QtActivity
+public class ActivityLauncher extends ActivityLauncherBase
 {
+    private static final int MIN_UI_HEIGHT_PX = 500;
     private static final int PICK_EXTERNAL_VCMI_DATA_TO_COPY = 1;
     // qt requests permissions through this activity as well and counts its codes up from 0
     // (nextRequestCode() in qtbase/src/corelib/kernel/qjnihelpers.cpp), so stay out of that range
@@ -48,9 +50,21 @@ public class ActivityLauncher extends org.qtproject.qt5.android.bindings.QtActiv
     // set from the Qt thread, so it must not be cached by the UI thread
     private volatile boolean gamepadStartEnabled = false;
 
+    // set from the Qt thread or the UI thread, never reset since the process does not outlive the game
+    private static volatile boolean gameStarted = false;
+
     @Override
     public void onCreate(@Nullable final Bundle savedInstanceState)
     {
+        try
+        {
+            ActivityHelper.applyQtScaleFactor(this, MIN_UI_HEIGHT_PX);
+        }
+        catch (final ErrnoException e)
+        {
+            throw new RuntimeException("Failed to set environment", e);
+        }
+
         super.onCreate(savedInstanceState);
         justLaunched = savedInstanceState == null;
         SDL.setContext(this);
@@ -58,6 +72,16 @@ public class ActivityLauncher extends org.qtproject.qt5.android.bindings.QtActiv
         ActivityHelper.applyImmersiveFullscreen(this);
 
         requestNotificationPermission();
+    }
+
+    @Override
+    protected void onDestroy()
+    {
+        // Qt exits the process here, which would run static destructors while the game thread may still be running
+        if (gameStarted && !isChangingConfigurations())
+            android.os.Process.killProcess(android.os.Process.myPid());
+
+        super.onDestroy();
     }
 
     /**
@@ -187,6 +211,7 @@ public class ActivityLauncher extends org.qtproject.qt5.android.bindings.QtActiv
 
     public void onLaunchGameBtnPressed()
     {
+        gameStarted = true;
         startActivity(new Intent(ActivityLauncher.this, VcmiSDLActivity.class));
     }
 

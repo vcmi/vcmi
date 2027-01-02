@@ -41,3 +41,34 @@ TEST(BonusMigrationTest, EnchantedUnpacksMassEffect)
 	EXPECT_EQ(migrated["val"].Integer(), 1);
 	EXPECT_TRUE(migrated["addInfo"]["massive"].Bool());
 }
+
+static JsonNode migrateNumeric(const std::string & type, int subtype)
+{
+	JsonNode ability;
+	ability["type"].String() = type;
+	ability["subtype"].Integer() = subtype;
+	JsonNode migrated;
+	EXPECT_TRUE(BonusMigration::migrateBonus(ability, migrated));
+	return migrated["addInfo"];
+}
+
+TEST(BonusMigrationTest, NumericSubtypesKeepTheirVariant)
+{
+	EXPECT_FALSE(migrateNumeric("SOUL_STEAL", 1)["permanent"].Bool());
+	EXPECT_TRUE(migrateNumeric("SOUL_STEAL", 0)["permanent"].Bool());
+	EXPECT_EQ(migrateNumeric("TRANSMUTATION", 0)["transmuteBy"].String(), "health");
+	EXPECT_EQ(migrateNumeric("DESTRUCTION", 0)["killBy"].String(), "percentage");
+	EXPECT_EQ(migrateNumeric("DEATH_STARE", 0)["situation"].String(), "melee");
+	EXPECT_EQ(migrateNumeric("DEATH_STARE", 5)["situation"].String(), "rangedDistanceAndWallPenalty");
+}
+
+TEST(BonusMigrationTest, AddInfoListIsUnwrapped)
+{
+	JsonNode ability;
+	ability["type"].String() = "DEATH_STARE";
+	ability["addInfo"].Vector().emplace_back("deathStare");
+
+	JsonNode migrated;
+	ASSERT_TRUE(BonusMigration::migrateBonus(ability, migrated));
+	EXPECT_EQ(migrated["addInfo"]["spell"].String(), "deathStare");
+}

@@ -94,47 +94,12 @@ TEST(Nullkiller2_Helpers_DimensionDoorExploration, castsWhenPostLandingContinuat
 	EXPECT_GT(continuationEvaluation.value, rawEvaluation.value);
 }
 
-TEST(Nullkiller2_Helpers_DimensionDoorExploration, castsWhenMultiCastChainBeatsRawDiscovery)
-{
-	auto rawDiscovery = makeCandidate();
-	rawDiscovery.visible = false;
-	rawDiscovery.tilesDiscovered = 12;
-
-	const auto rawEvaluation = NK2AI::evaluateDimensionDoorExplorationCandidate(rawDiscovery);
-	ASSERT_TRUE(rawEvaluation.accepted);
-
-	auto chain = makeCandidate();
-	chain.visible = false;
-	chain.tilesDiscovered = 6;
-	chain.chainTilesDiscovered = 12;
-	chain.currentBestValue = rawEvaluation.value;
-
-	auto chainEvaluation = NK2AI::evaluateDimensionDoorExplorationCandidate(chain);
-
-	EXPECT_TRUE(chainEvaluation.accepted);
-	EXPECT_EQ(chainEvaluation.tilesDiscovered, 18);
-	EXPECT_GT(chainEvaluation.value, rawEvaluation.value);
-}
-
-TEST(Nullkiller2_Helpers_DimensionDoorExploration, castsForChainDiscoveryWithoutImmediateDiscovery)
-{
-	auto candidate = makeCandidate();
-	candidate.visible = true;
-	candidate.chainTilesDiscovered = 5;
-
-	auto evaluation = NK2AI::evaluateDimensionDoorExplorationCandidate(candidate);
-
-	EXPECT_TRUE(evaluation.accepted);
-	EXPECT_EQ(evaluation.tilesDiscovered, 5);
-	EXPECT_FLOAT_EQ(evaluation.value, 100.0f);
-}
-
 TEST(Nullkiller2_Helpers_DimensionDoorExploration, doesNotCastForWalkingReachableLanding)
 {
 	auto candidate = makeCandidate();
 	candidate.visible = true;
 	candidate.tilesDiscovered = 20;
-	candidate.chainTilesDiscovered = 20;
+	candidate.continuationTilesDiscovered = 20;
 	candidate.strategicScore = 10.0f;
 	candidate.reachableWithoutDimensionDoor = true;
 

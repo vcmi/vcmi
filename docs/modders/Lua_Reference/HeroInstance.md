@@ -30,7 +30,7 @@ True if the bearer carries a bonus the filter describes. Prefer this over testin
 
 Returns the stack instance in the given army slot, or nil if the slot is empty.
 
-- param `slot`: `integer` — Army slot to query (1-based).
+- param `slot`: `integer` — Army slot to query (0-based, as returned by getSlot of a unit).
 
 - returns [`StackInstance`](StackInstance.md)
 
@@ -113,6 +113,14 @@ Returns how many copies of the given artifact the hero owns, counting both equip
 - param `artifact`: [`Artifact`](Artifact.md) — Artifact, as returned by Services:getArtifactByName.
 
 - returns `integer` — Number of copies of that artifact the hero carries.
+
+### ownedScrolls
+
+Returns how many spell scrolls with the given spell the hero owns, counting both equipped slots and the backpack.
+
+- param `spell`: [`Spell`](Spell.md) — Spell, as returned by Services:getSpellByName.
+
+- returns `integer` — Number of scrolls with that spell the hero carries.
 
 ### creatureCountInArmy
 

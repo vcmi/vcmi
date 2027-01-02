@@ -303,6 +303,12 @@ void CHealth::reset()
 	resurrected = 0;
 }
 
+void CHealth::onMaxHealthChanged(int32_t change)
+{
+	if(firstHPleft != 0)
+		firstHPleft = std::max(1, firstHPleft + change);
+}
+
 int32_t CHealth::getCount() const
 {
 	return fullUnits + (firstHPleft > 0 ? 1 : 0);

@@ -50,7 +50,7 @@ public:
 		evaluateAsDefender();
 		PotentialTargets targets(stack, damageCache, hypotheticalBattle);
 		BattleEvaluator evaluator(gameHandler, callback, hypotheticalBattle, damageCache, stack,
-			defenderSideHero->getOwner(), BattleID(0), BattleSide::DEFENDER, 1.0f, 2);
+			defenderSideHero->getOwner(), BattleID(0), BattleSide::DEFENDER, 1.0f, BattleAISettings());
 
 		return evaluator.goTowardsNearest(stack, movementTargets, targets, finalDestinationHexes);
 	}
@@ -96,12 +96,30 @@ TEST_F(BattleEvaluatorTest, HypnotizedUnitGoesForItsFormerAllies)
 	hypotheticalBattle = std::make_shared<HypotheticBattle>(gameHandler.get(), callback->getBattle(BattleID(0)));
 	damageCache.buildDamageCache(hypotheticalBattle, BattleSide::ATTACKER);
 	BattleEvaluator evaluator(gameHandler, callback, hypotheticalBattle, damageCache, behemoth,
-		attackerSideHero->getOwner(), BattleID(0), BattleSide::ATTACKER, 1.0f, 2);
+		attackerSideHero->getOwner(), BattleID(0), BattleSide::ATTACKER, 1.0f, BattleAISettings());
 
 	BattleAction action = evaluator.selectStackAction(behemoth);
 
 	ASSERT_EQ(action.actionType, BattleActionID::MELEE_ATTACK);
 	EXPECT_EQ(action.target[1].hexValue, elf->getPosition());
+}
+
+TEST_F(BattleEvaluatorTest, UnitLookupFindsStateOfInnermostBattleThatChangedIt)
+{
+	auto * elf = addStack(BattleSide::DEFENDER, creatureByName("core:woodElf"), BattleHex(14, 8), 30);
+	auto * griffin = addStack(BattleSide::ATTACKER, creatureByName("core:griffin"), BattleHex(9, 5), 5);
+	auto * behemoth = addStack(BattleSide::DEFENDER, creatureByName("core:behemoth"), BattleHex(10, 5), 3);
+	evaluateAsDefender();
+
+	auto nested = std::make_shared<HypotheticBattle>(gameHandler.get(), hypotheticalBattle);
+	const auto outerElf = hypotheticalBattle->getForUpdate(elf->unitId());
+	const auto innerGriffin = nested->getForUpdate(griffin->unitId());
+
+	EXPECT_EQ(nested->battleGetUnitByID(elf->unitId()), outerElf.get());
+	EXPECT_EQ(nested->battleGetUnitByID(griffin->unitId()), innerGriffin.get());
+	EXPECT_EQ(hypotheticalBattle->battleGetUnitByID(griffin->unitId()), callback->getBattle(BattleID(0))->battleGetUnitByID(griffin->unitId()));
+	EXPECT_EQ(nested->battleGetUnitByID(behemoth->unitId()), callback->getBattle(BattleID(0))->battleGetUnitByID(behemoth->unitId()));
+	EXPECT_EQ(nested->battleGetUnitByID(12345), nullptr);
 }
 
 TEST_F(BattleEvaluatorTest, AttacksSuitableTargetOnWayToMovementWaypoint)
@@ -173,6 +191,29 @@ TEST_F(BattleEvaluatorTest, DragonBreathStillDamagesAnAllyBehindTheTarget)
 	EXPECT_GT(attack.collateralDamageReduce, 0);
 }
 
+TEST_F(BattleEvaluatorTest, NestedDamageCacheEstimatesOnlyChangedUnitsAgain)
+{
+	auto * ours = addStack(BattleSide::DEFENDER, creatureByName("core:swordsman"), BattleHex(14, 5), 20);
+	auto * changed = addStack(BattleSide::ATTACKER, creatureByName("core:griffin"), BattleHex(1, 3), 10);
+	auto * untouched = addStack(BattleSide::ATTACKER, creatureByName("core:griffin"), BattleHex(1, 7), 10);
+	evaluateAsDefender();
+
+	const std::vector<Bonus> attackBonus = {Bonus(BonusDuration::PERMANENT, BonusType::PRIMARY_SKILL, BonusSource::OTHER, 20, BonusSourceID(), BonusSubtypeID(PrimarySkill::ATTACK))};
+	auto state = std::make_shared<HypotheticBattle>(gameHandler.get(), hypotheticalBattle);
+	state->getForUpdate(changed->unitId())->addUnitBonus(attackBonus);
+	// changed after the parent cache was built, but not in the nested battle, so its damage must be copied from the parent cache
+	hypotheticalBattle->getForUpdate(untouched->unitId())->addUnitBonus(attackBonus);
+
+	DamageCache inner(&damageCache);
+	inner.buildDamageCache(state, BattleSide::DEFENDER, true);
+
+	const auto * oursAfter = state->battleGetUnitByID(ours->unitId());
+	EXPECT_GT(inner.getDamage(state->battleGetUnitByID(changed->unitId()), oursAfter, state),
+		damageCache.getDamage(changed, ours, hypotheticalBattle));
+	EXPECT_EQ(inner.getDamage(state->battleGetUnitByID(untouched->unitId()), oursAfter, state),
+		damageCache.getDamage(untouched, ours, hypotheticalBattle));
+}
+
 TEST_F(BattleEvaluatorTest, DoubleAttackReceivesOnlyOneRetaliation)
 {
 	const auto * griffins = addStack(BattleSide::ATTACKER, creatureByName("core:royalGriffin"), BattleHex(8, 5), 50);
@@ -223,6 +264,7 @@ public:
 	/// Runs one turn of our stack exactly as BattleAI would: pick the best action first, so that a
 	/// spell is only cast when it beats what the stack could do on its own, then offer the spell
 	bool canBreachWalls = false;
+	BattleAISettings settings;
 
 	std::optional<BattleAction> decideSpell(const CStack * activeStack)
 	{
@@ -231,7 +273,7 @@ public:
 		auto recorder = std::make_shared<DecisionRecorder>(owner, nullptr);
 		recorder->onBattleStarted(battle());
 
-		BattleEvaluator evaluator(gameHandler, recorder, activeStack, owner, BattleID(0), side, 1.0f, 2);
+		BattleEvaluator evaluator(gameHandler, recorder, activeStack, owner, BattleID(0), side, 1.0f, settings);
 
 		evaluator.selectStackAction(activeStack);
 		evaluator.attemptCastingSpell(activeStack);
@@ -316,6 +358,39 @@ TEST_F(BattleEvaluatorSpellTest, PrefersRestoringManyCreaturesToDamageSpell)
 	EXPECT_EQ(targetOf(*action), wounded);
 }
 
+TEST_F(BattleEvaluatorSpellTest, KeepsCastWithBestDirectEffectWhenOnlyTopCastIsEvaluated)
+{
+	settings.topCasts = 1;
+	teachDefender(SpellID::RESURRECTION);
+	defenderSideHero->setSecSkillLevel(SecondarySkill::EARTH_MAGIC, 2, ChangeValueMode::ABSOLUTE);
+	defenderSideHero->addSpellToSpellbook(SpellID(SpellID::MAGIC_ARROW));
+
+	addStack(BattleSide::ATTACKER, creatureByName("core:griffin"), BattleHex(7, 5), 15);
+	const auto * active = addStack(BattleSide::DEFENDER, creatureByName("core:swordsman"), BattleHex(8, 5), 40);
+	auto * wounded = addStack(BattleSide::DEFENDER, creatureByName("core:peasant"), BattleHex(14, 5), 300);
+	int64_t damage = wounded->getAvailableHealth() - wounded->getMaxHealth();
+	wounded->damage(damage);
+
+	auto action = decideSpell(active);
+
+	ASSERT_TRUE(action.has_value());
+	EXPECT_EQ(action->spell, SpellID(SpellID::RESURRECTION));
+}
+
+TEST_F(BattleEvaluatorSpellTest, DeclinesUselessSpellWhenDistantShooterDoesNotConsiderWaiting)
+{
+	settings.waitedAttacks = 0;
+	teachDefender(SpellID::PROTECTION_FROM_AIR);
+
+	addStack(BattleSide::ATTACKER, creatureByName("core:swordsman"), BattleHex(1, 5), 60);
+	auto * ours = addStack(BattleSide::DEFENDER, creatureByName("core:archer"), BattleHex(15, 5), 20);
+	ASSERT_TRUE(battle()->battleHasShootingPenalty(ours, BattleHex(1, 5)));
+
+	auto action = decideSpell(ours);
+
+	EXPECT_FALSE(action.has_value());
+}
+
 TEST_F(BattleEvaluatorSpellTest, DeclinesUselessSpellWhenStackCannotAct)
 {
 	teachDefender(SpellID::PROTECTION_FROM_AIR);
@@ -393,4 +468,52 @@ TEST_F(BattleEvaluatorSiegeTest, CannotBreachWallsUnderSpellLevelLimit)
 	decideSpell(ours);
 	EXPECT_FALSE(canBreachWalls);
 }
+
+class BattleEvaluatorTeleportTest : public BattleEvaluatorSiegeTest
+{
+public:
+	/// Slow unit with Expert Teleport, standing in front of intact walls
+	CStack * addTeleporter()
+	{
+		auto * caster = addStack(BattleSide::ATTACKER, creatureByName("core:pikeman"), BattleHex(1, 1), 1);
+		caster->addNewBonus(std::make_shared<Bonus>(BonusDuration::PERMANENT, BonusType::SPELLCASTER, BonusSource::OTHER, 3, BonusSourceID(), BonusSubtypeID(SpellID(SpellID::TELEPORT))));
+		caster->addNewBonus(std::make_shared<Bonus>(BonusDuration::PERMANENT, BonusType::CASTS, BonusSource::OTHER, 99, BonusSourceID()));
+		return caster;
+	}
+
+	BattleAction decide(const CStack * activeStack)
+	{
+		auto battleCallback = std::make_shared<CBattleCallback>(attackerSideHero->getOwner(), nullptr);
+		battleCallback->onBattleStarted(battle());
+		BattleEvaluator evaluator(gameHandler, battleCallback, activeStack, attackerSideHero->getOwner(), BattleID(0), BattleSide::ATTACKER, 1.0f, BattleAISettings());
+		return evaluator.selectStackAction(activeStack);
+	}
+};
+
+TEST_F(BattleEvaluatorTeleportTest, BringsStrongAllyToEnemyBehindWalls)
+{
+	auto * caster = addTeleporter();
+	auto * behemoth = addStack(BattleSide::ATTACKER, creatureByName("core:behemoth"), BattleHex(3, 5), 30);
+	auto * archer = addStack(BattleSide::DEFENDER, creatureByName("core:archer"), BattleHex(14, 5), 20);
+
+	const auto action = decide(caster);
+
+	ASSERT_EQ(action.actionType, BattleActionID::UNIT_SPELL);
+	EXPECT_EQ(action.spell, SpellID(SpellID::TELEPORT));
+	ASSERT_EQ(action.target.size(), 2);
+	EXPECT_EQ(action.target[0].unitValue, behemoth->unitId());
+	EXPECT_TRUE(archer->getAttackableHexes(behemoth).contains(action.target[1].hexValue));
+	EXPECT_TRUE(act(action)) << "server must accept the action";
+	EXPECT_EQ(behemoth->getPosition(), action.target[1].hexValue);
+}
+
+TEST_F(BattleEvaluatorTeleportTest, DoesNotSendWeakAllyToStrongEnemy)
+{
+	auto * caster = addTeleporter();
+	addStack(BattleSide::ATTACKER, creatureByName("core:pikeman"), BattleHex(3, 5), 1);
+	addStack(BattleSide::DEFENDER, creatureByName("core:behemoth"), BattleHex(14, 5), 50);
+
+	EXPECT_NE(decide(caster).actionType, BattleActionID::UNIT_SPELL);
+}
+
 }

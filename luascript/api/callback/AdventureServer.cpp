@@ -16,6 +16,8 @@
 
 #include "../LuaComponent.h"
 #include "../../../lib/GameLibrary.h"
+#include "../../../lib/IGameSettings.h"
+#include "../../../lib/callback/IGameInfoCallback.h"
 #include "../LuaMetaString.h"
 
 #include <vcmi/Artifact.h>
@@ -59,9 +61,9 @@ void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 		"Permanently removes a map object from the adventure map. The object disappears for every player; "
 		"if it was a town or a hero, ownership and garrison are lost as well. There is no undo.");
 	R.function<&AdventureServerProxy::finishQuestOrRemoveObject>("finishQuestOrRemoveObject",
-		{{"target", "The quest source (seer hut / quest guard) that just finished its quest."}}, {},
+		{{"target", "The quest source (seer hut / quest guard / quest gate) that just finished its quest."}}, {},
 		"Ends the current quest of the given object. A seer hut's active quest is marked complete and cleared, "
-		"without removing the hut itself; a quest guard is removed from the map. Errors when the object is not "
+		"without removing the hut itself; a quest guard is removed from the map; a quest gate opens for everyone. Errors when the object is not "
 		"a quest source - use removeObject for plain events and pandoras.");
 	R.function<&AdventureServerProxy::markQuestProposed>("markQuestProposed",
 		{
@@ -185,7 +187,9 @@ void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 		{
 			{"hero",     "Hero whose army shrinks."},
 			{"creature", "Creature to remove, as returned by Services:getCreatureByName."},
-			{"count",    "How many to remove. If the hero has fewer, all of them are removed. Emptied stacks disappear."}
+			{"count",    "How many to remove. If the hero has fewer, all of them are removed. Emptied stacks disappear."},
+			{"mayEmptyArmy", "True if the hero may be left without creatures, e.g. when the script gives other creatures in return. "
+				"If nil, follows the game setting that lets Seer Huts take the entire army."}
 		}, {},
 		"Removes creatures of one type from a hero's army.");
 	R.function<&AdventureServerProxy::grantWarMachine>("grantWarMachine",
@@ -268,7 +272,7 @@ void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 		{
 			{"player",     "Player who must answer the dialog."},
 			{"text",       "The dialog text, built with MetaString."},
-			{"mode",       "0 shows a plain acknowledge box; any other value shows a yes/no question."},
+			{"mode",       "0 shows a plain acknowledge box, 2 a choice between the components, 3 the same choice that can be cancelled; any other value shows a yes/no question."},
 			{"components", "Optional icons shown under the text."}
 		}, {},
 		"Internal plumbing for the blocking showQuestion / showRewardsMessage helpers: shows a modal dialog and "
@@ -325,8 +329,8 @@ void AdventureServerProxy::finishQuestOrRemoveObject(IGameEventCallback & object
 {
 	if(dynamic_cast<const QuestGate *>(&target))
 	{
-		// TODO: decide what finishing a quest means for a passage gate; refuse rather than guess
-		logScript->warn("finishQuestOrRemoveObject: Quest Gate '%s' is not yet supported, ignoring", target.getObjectNameTextID());
+		// opens the gate for everyone, as finishing the quest of a seer hut ends it for everyone
+		object.setObjPropertyValue(target.id, ObjProperty::SEERHUT_COMPLETE, true);
 		return;
 	}
 	if(dynamic_cast<const QuestGuard *>(&target))
@@ -499,7 +503,7 @@ void AdventureServerProxy::grantCreatures(IGameEventCallback & object, const CGH
 		logCreaturesLost(hero, creature, count);
 }
 
-void AdventureServerProxy::takeCreatures(IGameEventCallback & object, const CGHeroInstance & hero, const Creature & creature, int count)
+void AdventureServerProxy::takeCreatures(IGameEventCallback & object, const CGHeroInstance & hero, const Creature & creature, int count, const std::optional<bool> & mayEmptyArmy)
 {
 	if(count <= 0)
 	{
@@ -507,7 +511,8 @@ void AdventureServerProxy::takeCreatures(IGameEventCallback & object, const CGHe
 		return;
 	}
 
-	object.takeCreatures(hero.id, {CStackBasicDescriptor(creature.getId(), count)});
+	bool forceRemoval = mayEmptyArmy.value_or(hero.cb->getSettings().getBoolean(EGameSettings::MAP_OBJECTS_H3_BUG_QUEST_TAKES_ENTIRE_ARMY));
+	object.takeCreatures(hero.id, {CStackBasicDescriptor(creature.getId(), count)}, forceRemoval);
 }
 
 void AdventureServerProxy::grantWarMachine(IGameEventCallback & object, const CGHeroInstance & hero, const Artifact & machine)
@@ -610,8 +615,9 @@ void AdventureServerProxy::showMessage(IGameEventCallback & object, PlayerColor 
 void AdventureServerProxy::spawnDialog(IGameEventCallback & object, PlayerColor player, const LuaMetaString & text,
 	int mode, const std::optional<std::vector<LuaComponent>> & components)
 {
-	// mode 0 is an acknowledge-only reward box; anything else is a yes/no question.
-	BlockingDialog bd(mode != 0, false);
+	// mode 0 is an acknowledge-only reward box, 2 and 3 a choice between components; anything else is a yes/no question.
+	const bool selection = mode == 2 || mode == 3;
+	BlockingDialog bd(selection ? mode == 3 : mode != 0, selection);
 	bd.player = player;
 	bd.text = text.toMetaString();
 	if(components)

@@ -25,6 +25,8 @@ class FontChain final : public IFont
 	std::vector<TextChunk> splitTextToChunks(std::string_view data) const;
 
 	std::vector<std::unique_ptr<IFont>> chain;
+	size_t lineHeight = 0;
+	size_t ascent = 0;
 
 	void renderText(SDL_Surface * surface, const std::string & data, const ColorRGBA & color, const Point & pos) const override;
 	size_t getFontAscentScaled() const override;

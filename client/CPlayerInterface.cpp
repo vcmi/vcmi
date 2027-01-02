@@ -200,13 +200,13 @@ void CPlayerInterface::closeAllDialogs()
 	{
 		auto adventureWindow = ENGINE->windows().topWindow<AdventureMapInterface>();
 		auto settingsWindow = ENGINE->windows().topWindow<SettingsMainWindow>();
-		auto infoWindow = ENGINE->windows().topWindow<CInfoWindow>();
 		auto topWindow = ENGINE->windows().topWindow<WindowBase>();
 
 		if(adventureWindow != nullptr)
 			break;
 
-		if(infoWindow && infoWindow->ID != QuestionID::NONE)
+		// e.g. a level-up from a defensive battle, unanswered when the turn starts
+		if(topWindow && topWindow->awaitsAnswer())
 			break;
 
 		if (settingsWindow)
@@ -441,12 +441,24 @@ void CPlayerInterface::heroCreated(const CGHeroInstance * hero)
 }
 void CPlayerInterface::openTownWindow(const CGTownInstance * town)
 {
+	showTownWindow(town);
+	visitTown(town);
+}
+
+void CPlayerInterface::showTownWindow(const CGTownInstance * town)
+{
 	if(castleInt)
 		castleInt->close();
 
 	auto newCastleInt = std::make_shared<CCastleInterface>(town);
 
 	ENGINE->windows().pushWindow(newCastleInt);
+}
+
+void CPlayerInterface::visitTown(const CGTownInstance * town)
+{
+	if(makingTurn)
+		cb->visitTown(town);
 }
 
 void CPlayerInterface::heroExperienceChanged(const CGHeroInstance * hero, si64 val)
@@ -564,7 +576,7 @@ void CPlayerInterface::heroVisitsTown(const CGHeroInstance* hero, const CGTownIn
 		return;
 
 	waitWhileDialog();
-	openTownWindow(town);
+	showTownWindow(town); // server is already handling the visit
 }
 
 void CPlayerInterface::garrisonsChanged(ObjectInstanceID id1, ObjectInstanceID id2)
@@ -795,10 +807,11 @@ void CPlayerInterface::activeStack(const BattleID & battleID, const CStack * sta
 
 	if (autofightingAI)
 	{
-		//FIXME: we want client rendering to proceed while AI is making actions
-		// so unlock mutex while AI is busy since this might take quite a while, especially if hero has many spells
-		auto unlockInterface = vstd::makeUnlockGuard(ENGINE->interfaceMutex);
-		autofightingAI->activeStack(battleID, stack);
+		// client rendering proceeds while AI is busy, which might take quite a while, especially if hero has many spells
+		GAME->server().runBattleAIUnlocked([ai = autofightingAI, &battleID, stack]()
+		{
+			ai->activeStack(battleID, stack);
+		});
 		return;
 	}
 
@@ -918,6 +931,7 @@ void CPlayerInterface::battleStacksAttacked(const BattleID & battleID, const std
 		info.amountKilled   = elem.killedAmount;
 		info.spellEffect    = SpellID::NONE;
 		info.indirectAttack = ranged;
+		info.secondary      = elem.isSecondary();
 		info.killed         = elem.killed();
 		info.cloneKilled    = elem.cloneKilled();
 
@@ -1657,6 +1671,11 @@ void CPlayerInterface::gameOver(PlayerColor player, const EVictoryLossCheckResul
 
 	if (player == playerID)
 	{
+		// e.g. an ally's victory ends the game while our level-up is open, and the server will never resolve it
+		vstd::erase_if(dialogs, [](const PendingDialog & dialog){ return dialog.isLevelUpDialog(); });
+		levelUpChainPendingContinuation = false;
+		closeActiveLevelUpDialog();
+
 		if (victoryLossCheckResult.loss())
 			showInfoDialog(LIBRARY->generaltexth->allTexts[95]);
 
@@ -1881,6 +1900,10 @@ void CPlayerInterface::showShipyardDialogOrProblemPopup(const IShipyard *obj)
 
 void CPlayerInterface::askToAssembleArtifact(const ArtifactLocation &al)
 {
+	// the replayed session is torn down without waiting for the question thread
+	if(GAME->server().isReplayActive())
+		return;
+
 	artifactController->askToAssemble(al, true, true);
 }
 
@@ -1959,8 +1982,9 @@ void CPlayerInterface::queueLevelUpDialog(QuestionID questionID, bool moreLevels
 
 	// A level-up that continues a chain goes ahead of ordinary queued dialogs, so that the
 	// chain is not interrupted. The first one of a chain does not: the reward message that
-	// granted the experience is shown before it, as in the original game.
-	if(levelUpChainPendingContinuation || (!dialogs.empty() && dialogs.front().isLevelUpDialog()))
+	// granted the experience is shown before it, as in the original game. Outside of own turn
+	// queued messages wait for the turn, while the server waits for the level-up answer.
+	if(!makingTurn || levelUpChainPendingContinuation || (!dialogs.empty() && dialogs.front().isLevelUpDialog()))
 		dialogs.insert(firstNonLevelUpDialog(), std::move(dialog));
 	else
 		dialogs.push_back(std::move(dialog));

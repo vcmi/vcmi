@@ -44,6 +44,7 @@ std::vector<std::byte> SaveFileFormat::compress(const std::vector<std::byte> & d
 		throw std::runtime_error("Failed to compress data, zlib error " + std::to_string(status));
 
 	result.resize(compressedSize);
+	result.shrink_to_fit(); // allocated for the worst case, while results may be kept for long
 	return result;
 }
 

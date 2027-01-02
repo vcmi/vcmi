@@ -172,6 +172,10 @@ void CGPandoraBox::showRewardMessage(IGameEventCallback & gameEvents, const CGHe
 
 void CGPandoraBox::showSpellRewardMessage(IGameEventCallback & gameEvents, const Rewardable::VisitInfo & visitInfo, const CGHeroInstance * h) const
 {
+	// an object with its own message shows it instead of the split reward messages, see showRewardMessage
+	if(!visitInfo.message.empty())
+		return;
+
 	Rewardable::Reward learnedSpells;
 	Rewardable::Reward wisdomBlockedSpells;
 	Rewardable::Reward spellbookBlockedSpells;
@@ -274,6 +278,7 @@ void CGPandoraBox::serializeJsonOptions(JsonSerializeFormat & handler)
 	CRewardableObject::serializeJsonOptions(handler);
 	
 	handler.serializeStruct("guardMessage", message);
+	handler.serializeString("scriptHandler", heroVisitScriptHandler);
 	
 	if(!handler.saving)
 	{
@@ -386,17 +391,17 @@ void CGEvent::configureInfoWindow(InfoWindow & infoWindow, const CGHeroInstance 
 	infoWindow.journalInfo = ScenarioEventJournalInfo{visitablePos()};
 }
 
-void CGEvent::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const
+bool CGEvent::isActivatableBy(const CGHeroInstance * h) const
 {
 	if(availableFor.count(h->tempOwner) == 0)
-		return;
+		return false;
 
-	if(cb->getPlayerSettings(h->tempOwner)->isControlledByHuman())
-	{
-		if(humanActivate)
-			activated(gameEvents, h);
-	}
-	else if(computerActivate)
+	return cb->getPlayerSettings(h->tempOwner)->isControlledByHuman() ? humanActivate : computerActivate;
+}
+
+void CGEvent::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const
+{
+	if(isActivatableBy(h))
 		activated(gameEvents, h);
 }
 

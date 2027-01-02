@@ -177,7 +177,7 @@ bool BAI::maybeCastSpell(const CStack * astack, const BattleID & bid)
 		vratio = 1 / vratio;
 
 	logger.debug("Attempting a BattleAI spellcast");
-	auto evaluator = BattleEvaluator(env, cb, astack, cb->getPlayerID().value(), bid, battle->battleGetMySide(), vratio, 2);
+	auto evaluator = BattleEvaluator(env, cb, astack, cb->getPlayerID().value(), bid, battle->battleGetMySide(), vratio, BattleAISettings());
 	return evaluator.attemptCastingSpell(astack);
 }
 
@@ -285,7 +285,7 @@ void BAI::activeStack(const BattleID & bid, const CStack * astack)
 	catch(const std::exception & e) // NOSONAR
 	{
 		logger.error("Falling back to BattleAI due to MMAI error: " + std::string(e.what()));
-		auto evaluator = BattleEvaluator(env, cb, astack, cb->getPlayerID().value(), bid, battle->battleGetMySide(), 1.0f, 2);
+		auto evaluator = BattleEvaluator(env, cb, astack, cb->getPlayerID().value(), bid, battle->battleGetMySide(), 1.0f, BattleAISettings());
 		cb->battleMakeUnitAction(bid, evaluator.selectStackAction(astack));
 		return;
 	}
@@ -312,7 +312,7 @@ void BAI::_activeStack(const BattleID & bid, const CStack * astack)
 
 	if(inFallback)
 	{
-		auto evaluator = BattleEvaluator(env, cb, astack, cb->getPlayerID().value(), bid, battle->battleGetMySide(), 1.0f, 2);
+		auto evaluator = BattleEvaluator(env, cb, astack, cb->getPlayerID().value(), bid, battle->battleGetMySide(), 1.0f, BattleAISettings());
 		cb->battleMakeUnitAction(bid, evaluator.selectStackAction(astack));
 		return;
 	}
@@ -381,7 +381,7 @@ void BAI::_activeStack(const BattleID & bid, const CStack * astack)
 			if(errcounter > 10)
 			{
 				logger.warn("Got 10 consecutive errors, will fall back to BattleAI until this combat ends");
-				auto evaluator = BattleEvaluator(env, cb, astack, cb->getPlayerID().value(), bid, battle->battleGetMySide(), 1.0f, 2);
+				auto evaluator = BattleEvaluator(env, cb, astack, cb->getPlayerID().value(), bid, battle->battleGetMySide(), 1.0f, BattleAISettings());
 				cb->battleMakeUnitAction(bid, evaluator.selectStackAction(astack));
 				inFallback = true;
 				break;

@@ -644,10 +644,13 @@ void MoraleLuckBox::set(const AFactionMember * node)
 	}
 	else
 	{
+		// other modifiers have no effect when the value is capped, e.g. by Spirit of Oppression
+		const auto limit = modifierList->getDecisiveLimit();
+
 		std::string addInfo = "";
-		for(auto & bonus : * modifierList)
+		for(auto & bonus : *modifierList)
 		{
-			if(GAME->interface() && bonus->val) {
+			if(GAME->interface() && (limit ? bonus == limit : bonus->val != 0)) {
 				const std::string& bonusDescription = bonus->Description(GAME->interface()->cb.get());
 				//arraytxt already contains \n
 				if (bonusDescription.size() && bonusDescription[0] != '\n')

@@ -15,6 +15,8 @@
 #include "nullkiller2/NullkillerTest.h"
 #include "nullkiller2/ScriptedMovementClient.h"
 
+#include "../../../lib/UnlockGuard.h"
+
 namespace
 {
 const PlayerColor PLAYER = PlayerColor(0);
@@ -305,6 +307,8 @@ public:
 		for(auto * hero : heroesByStrength())
 			hero->setMovementPoints(0);
 
+		// makeTurn locks the game state itself
+		auto unlock = vstd::makeUnlockSharedGuard(CGameState::mutex);
 		gateway->makeTurn();
 	}
 
@@ -453,6 +457,30 @@ TEST_F(Nullkiller2_Behaviors_OneWayPortal, mainClearsEntranceGuard)
 		<< "clearing the guard must not move the main onto the portal entrance";
 }
 
+// a border guard is visited without a fight, so attacking from its tile would be repeated every turn
+TEST_F(Nullkiller2_Behaviors_OneWayPortal, mainDoesNotAttackEntranceGuardThroughBorderGuard)
+{
+	const std::vector<int3> borderGuards = {{16, 9, 0}, {16, 11, 0}};
+
+	auto builder = makeOneWayPortalMap({500, 1});
+	builder.monster(ENTRANCE_GUARD, CreatureID::ARCHER, 1);
+	for(const auto & pos : borderGuards)
+		builder.borderGuard(pos, 0);
+	start(std::move(builder));
+
+	const auto * guard = requireObjectAt(ENTRANCE_GUARD);
+	const auto goals = decomposePortalBehavior();
+	const auto attack = std::ranges::find_if(goals, [&](const auto & goal)
+	{
+		return goal->asTask()->isObjectAffected(guard->id);
+	});
+	ASSERT_NE(attack, goals.end()) << "tiles further away still lead to the entrance guard";
+
+	EXPECT_NO_THROW((*attack)->asTask()->accept(gateway.get()));
+	for(const auto & pos : borderGuards)
+		EXPECT_FALSE(client->requested(requireObjectAt(pos)->visitablePos()));
+}
+
 TEST_F(Nullkiller2_Behaviors_OneWayPortal, trappedHeroAttacksBeatableGuardAtLandedExit)
 {
 	start(makeGuardedExitMap({500, 100}, 1, {FAR_EXIT, GUARDED_EXIT}), GUARDED_EXIT);
@@ -490,6 +518,30 @@ TEST_F(Nullkiller2_Behaviors_OneWayPortal, trappedHeroDoesNotAttackOverwhelmingE
 	{
 		return goal->asTask()->isObjectAffected(guard->id);
 	})) << "a hero with a town to lose must wait instead of dying to a visible guard";
+}
+
+// otherwise the same attack fails over and over until AI runs out of passes for this turn
+TEST_F(Nullkiller2_Behaviors_OneWayPortal, trappedHeroDoesNotAttackExitGuardBehindAnotherHero)
+{
+	// exit can not be left upwards, so the only way to the guard above it leads over the tile to the right
+	const int3 bottomExit(0, 35, 0);
+	const int3 guardPos(0, 34, 0);
+	const int3 onlyWayOut(1, 35, 0);
+
+	auto builder = makeOneWayPortalMap({500, 100, 50}, true, {FAR_EXIT, bottomExit});
+	builder.monster(guardPos, CreatureID::ARCHER, 1);
+	start(std::move(builder), bottomExit);
+
+	const auto * guard = requireObjectAt(guardPos);
+	const auto heroes = heroesByStrength();
+	sendThroughPortal(*heroes[2]);
+	moveHero(*heroes[1], onlyWayOut);
+	gateway->invalidatePaths();
+
+	EXPECT_TRUE(std::ranges::none_of(decomposePortalBehavior(), [&](const auto & goal)
+	{
+		return goal->asTask()->isObjectAffected(heroes[2]->id) && goal->asTask()->isObjectAffected(guard->id);
+	}));
 }
 
 TEST_F(Nullkiller2_Behaviors_OneWayPortal, strongerMainReinforcesCompletedLandingForIsolatedEnemy)

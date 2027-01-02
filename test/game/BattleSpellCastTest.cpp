@@ -644,6 +644,70 @@ TEST_F(BattleSpellCastTest, advancedSpellsOverrideBasicOnes)
 	ASSERT_EQ(unit->getBonuses(sel)->totalValue(), 0);
 }
 
+TEST_F(BattleSpellCastTest, removingSpellEffectAlsoRemovesHiddenWeakerCast)
+{
+	startTestGame();
+
+	auto attacker = getHeroByOwner(PlayerColor(0));
+	auto defender = getHeroByOwner(PlayerColor(1));
+	ASSERT_NE(attacker, nullptr);
+	ASSERT_NE(defender, nullptr);
+
+	attacker->addSpellToSpellbook(SpellID::BLOODLUST);
+	attacker->setPrimarySkill(PrimarySkill::SPELL_POWER, 8, ChangeValueMode::ABSOLUTE);
+	attacker->setPrimarySkill(PrimarySkill::KNOWLEDGE, 20, ChangeValueMode::ABSOLUTE);
+	attacker->mana = attacker->manaLimit();
+
+	{
+		NewArtifact na;
+		na.artHolder = attacker->id;
+		na.artId = ArtifactID::SPELLBOOK;
+		na.pos = ArtifactPosition::SPELLBOOK;
+		gameEventCallback->sendAndApply(na);
+	}
+
+	startTestBattle(attacker, defender);
+	addStack(BattleSide::DEFENDER, CreatureID(13), 10);
+
+	CStack * unit = addStack(BattleSide::ATTACKER, CreatureID(90), 10);
+	CStack * casterStack = addStack(BattleSide::ATTACKER, CreatureID(91), 10); //ogreMagi
+	ASSERT_NE(unit, nullptr);
+
+	{
+		using namespace ::testing;
+
+		spells::ProblemMock problemMock;
+		EXPECT_CALL(problemMock, add(_)).Times(AnyNumber());
+
+		const CSpell * spell = SpellID(SpellID::BLOODLUST).toSpell();
+		ASSERT_NE(spell, nullptr);
+
+		spells::BattleCast heroCast(gameState->currentBattles.front().get(), attacker, spells::Mode::HERO, spell);
+		spells::BattleCast stackCast(gameState->currentBattles.front().get(), casterStack, spells::Mode::CREATURE_ACTIVE, spell);
+
+		spells::Target target;
+		target.emplace_back(unit);
+
+		heroCast.cast(this, target);
+		stackCast.cast(this, target);
+	}
+
+	auto sel = Selector::typeSubtype(BonusType::PRIMARY_SKILL, PrimarySkill::ATTACK)
+				   .And(Selector::source(BonusSource::SPELL_EFFECT, BonusSourceID(SpellID(SpellID::BLOODLUST))));
+	ASSERT_GT(unit->getBonuses(sel)->totalValue(), 0);
+
+	// remove only the bonuses returned by getBonuses(), as dispel does
+	SetStackEffect sse;
+	sse.battleID = BattleID(battleId);
+	std::vector<Bonus> visible;
+	for(const auto & bonus : *unit->getBonuses(Selector::sourceTypeSel(BonusSource::SPELL_EFFECT)))
+		visible.push_back(*bonus);
+	sse.toRemove.emplace_back(unit->unitId(), visible);
+	gameEventCallback->sendAndApply(sse);
+
+	EXPECT_EQ(unit->getBonuses(sel)->totalValue(), 0);
+}
+
 TEST_F(BattleSpellCastTest, battleResurrection)
 {
 	startTestGame();
@@ -711,6 +775,28 @@ TEST_F(BattleSpellCastTest, battleResurrection)
 
 	EXPECT_EQ(unit->health.getCount(), 10);
 	EXPECT_EQ(unit->health.getResurrected(), 0);
+}
+
+TEST_F(BattleSpellCastTest, deathCloudTargetsInUnitIdOrder)
+{
+	startTestGame();
+	startTestBattle(getHeroByOwner(PlayerColor(0)), getHeroByOwner(PlayerColor(1)));
+
+	auto * lich = addStack(BattleSide::ATTACKER, CreatureID(CreatureID::decode("core:lich")), 4);
+	auto * right = addStack(BattleSide::DEFENDER, CreatureID::ARCHER, 10);
+	auto * center = addStack(BattleSide::DEFENDER, CreatureID::ARCHER, 10);
+	auto * left = addStack(BattleSide::DEFENDER, CreatureID::ARCHER, 10);
+	right->position = BattleHex(9, 5);
+	center->position = BattleHex(8, 5);
+	left->position = BattleHex(7, 5);
+
+	const auto * spell = SpellID(SpellID::DEATH_CLOUD).toSpell();
+	spells::BattleCast cast(gameState->currentBattles.front().get(), lich, spells::Mode::SPELL_LIKE_ATTACK, spell);
+	cast.setSpellLevel(0);
+	spells::Target target;
+	target.emplace_back(center, center->getPosition());
+	const auto affected = spell->battleMechanics(&cast)->getAffectedStacks(target);
+	EXPECT_THAT(affected, ::testing::ElementsAre(right, center, left));
 }
 
 class OverlappingCorpsesResurrectionTest : public BattleSpellCastTest, public ::testing::WithParamInterface<std::string>

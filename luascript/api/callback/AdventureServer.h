@@ -64,7 +64,7 @@ public:
 	static void grantScroll(IGameEventCallback & object, const CGHeroInstance & hero, const spells::Spell & spell);
 	static void takeArtifact(IGameEventCallback & object, const CGHeroInstance & hero, const Artifact & artifact);
 	static void grantCreatures(IGameEventCallback & object, const CGHeroInstance & hero, const Creature & creature, int count);
-	static void takeCreatures(IGameEventCallback & object, const CGHeroInstance & hero, const Creature & creature, int count);
+	static void takeCreatures(IGameEventCallback & object, const CGHeroInstance & hero, const Creature & creature, int count, const std::optional<bool> & mayEmptyArmy);
 	static void grantWarMachine(IGameEventCallback & object, const CGHeroInstance & hero, const Artifact & machine);
 	static void takeWarMachine(IGameEventCallback & object, const CGHeroInstance & hero, const Artifact & machine);
 	static void grantSpellbook(IGameEventCallback & object, const CGHeroInstance & hero);

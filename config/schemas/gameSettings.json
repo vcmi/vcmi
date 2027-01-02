@@ -124,6 +124,7 @@
 				"oneHexTriggersObstacles" :     { "type" : "boolean" },
 				"layouts" :                     { "type" : "object" },
 				"maxRounds" :                   { "type" : "number" },
+				"maxUnitsPerSide" :             { "type" : "number" },
 				"areaShotCanTargetEmptyHex" :   { "type" : "boolean" },
 				"noSpellHitAndRunRounds" :      { "type" : "number" },
 				"surrenderCostDivisor" :        { "type" : "number" },
@@ -237,6 +238,7 @@
 			"additionalProperties" : false,
 			"properties" : {
 				"dimensionDoorTriggersGuards" :       { "type" : "boolean" },
+				"h3BugAdventureSpellsWithoutSpellbook" : { "type" : "boolean" },
 				"tomesGrantBannedSpells" : { "type" : "boolean" }
 			}
 		},

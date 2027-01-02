@@ -379,17 +379,26 @@ void CGameStateCampaign::giveCampaignBonusToHero(CGHeroInstance * hero)
 	}
 }
 
-void CGameStateCampaign::transformMutareIntoDrakeIfApplicable(CGHeroInstance & hero, const CampaignState & campaignState) const
+HeroTypeID CGameStateCampaign::getTransformedHeroType(HeroTypeID heroType, const CampaignState & campaignState) const
 {
 	// Dragon's Blood scenario 4 ("Blood Thirsty") turns the crossed-over Mutare into Mutare Drake.
 	if (!campaignState.getCampaign().getMutareDrakeID().hasValue())
-		return;
+		return heroType;
 	if (!boost::starts_with(campaignState.getCampaign().getFilename(), "DATA/BLOOD") || campaignState.currentScenario()->getNum() != 3)
-		return;
-	if (hero.getHeroTypeID() != HeroTypeID(HeroTypeID::decode("mutare")))
+		return heroType;
+	if (heroType != HeroTypeID(HeroTypeID::decode("mutare")))
+		return heroType;
+
+	return campaignState.getCampaign().getMutareDrakeID();
+}
+
+void CGameStateCampaign::transformMutareIntoDrakeIfApplicable(CGHeroInstance & hero, const CampaignState & campaignState) const
+{
+	const HeroTypeID newType = getTransformedHeroType(hero.getHeroTypeID(), campaignState);
+	if (newType == hero.getHeroTypeID())
 		return;
 
-	hero.setHeroType(campaignState.getCampaign().getMutareDrakeID());
+	hero.setHeroType(newType);
 	hero.setPrimarySkill(PrimarySkill::ATTACK, 4, ChangeValueMode::RELATIVE);
 	hero.setPrimarySkill(PrimarySkill::DEFENSE, 4, ChangeValueMode::RELATIVE);
 }
@@ -591,9 +600,10 @@ void CGameStateCampaign::initHeroes()
 		}
 		else //specific hero
 		{
+			const HeroTypeID targetedHero = getTransformedHeroType(chosenBonus->getTargetedHero(), *gameState->scenarioOps->campState);
 			for (auto & hero : heroes)
 			{
-				if (hero->getHeroTypeID().getNum() == chosenBonus->getTargetedHero())
+				if (hero->getHeroTypeID() == targetedHero)
 				{
 					giveCampaignBonusToHero(hero);
 					break;

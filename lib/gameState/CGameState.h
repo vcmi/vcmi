@@ -153,6 +153,9 @@ public:
 	const BattleInfo * getBattle(const BattleID & battle) const;
 	BattleInfo * getBattle(const BattleID & battle);
 
+	/// Returns movement points that heroes of the player still have, in percent of their limit
+	int getRemainingMovementPercent(PlayerColor player) const;
+
 	// ----- victory, loss condition checks -----
 
 	EVictoryLossCheckResult checkForVictoryAndLoss(const PlayerColor & player) const;
@@ -256,6 +259,10 @@ public:
 			h & replayLog;
 		}
 
+		// after the whole map is loaded - patches choose their battlefield from map layers of the game state
+		if(!h.saving)
+			calculateSpecialTerrain();
+
 		if(!h.saving && h.loadingGamestate)
 			restoreBonusSystemTree();
 	}
@@ -297,12 +304,13 @@ private:
 	void buildBonusSystemTree();
 	void buildGlobalTeamPlayerTree();
 	void restoreBonusSystemTree();
+	void calculateSpecialTerrain();
 
 	// ---- misc helpers -----
 
 	CGHeroInstance * getUsedHero(const HeroTypeID & hid) const;
 	bool isUsedHero(const HeroTypeID & hid) const; //looks in heroes and prisons
-	std::set<HeroTypeID> getUnusedAllowedHeroes(bool alsoIncludeNotAllowed = false) const;
+	std::set<HeroTypeID> getUnusedAllowedHeroes() const;
 	HeroTypeID pickUnusedHeroTypeRandomly(vstd::RNG & randomGenerator, const PlayerColor & owner); // picks a unused hero type randomly
 	bool isHeroAllowedForPlayer(const HeroTypeID & hid, const PlayerColor & owner);
 

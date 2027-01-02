@@ -3,8 +3,16 @@ if(NOT CREATOR_BUILD_TYPE)
 endif()
 
 set(apkRelativeDir "build/outputs/apk/${CREATOR_BUILD_TYPE}")
-set(apkCreatorDir "${CMAKE_BINARY_DIR}/android-build/${apkRelativeDir}")
 set(realScriptPath "${CMAKE_BINARY_DIR}/apk_for_creator_${CREATOR_BUILD_TYPE}.cmake")
+
+load_cache(. READ_WITH_PREFIX ""
+	QT_VERSION_MAJOR
+)
+if(QT_VERSION_MAJOR GREATER_EQUAL 6)
+	set(apkCreatorDir "${CMAKE_BINARY_DIR}/launcher/android-build/${apkRelativeDir}")
+else()
+	set(apkCreatorDir "${CMAKE_BINARY_DIR}/android-build/${apkRelativeDir}")
+endif()
 
 file(MAKE_DIRECTORY ${apkCreatorDir})
 file(CONFIGURE OUTPUT ${realScriptPath} CONTENT [=[

@@ -70,7 +70,7 @@
 
 ; Manual preprocessor definitions are provided using ISCC.exe parameters.
 
-; #define AppVersion "1.7.0"
+; #define AppVersion "1.8.1"
 ; #define AppBuild "1122334455A"
 ; #define InstallerArch "x64"
 ; #define AllowedArch "x64compatible"

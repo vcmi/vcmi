@@ -145,6 +145,14 @@ struct AIPathSummary
 	uint64_t stableOrder = 0;
 };
 
+/// Unblocked path to a tile reduced to what tile-wide analysis needs, without reconstructing its nodes
+struct AITileReach
+{
+	const ChainActor * actor = nullptr;
+	float cost = 0.f;
+	uint8_t turns = 0;
+};
+
 struct ExchangeCandidate : public AIPathNode
 {
 	AIPathNode * carrierParent = nullptr;
@@ -164,6 +172,15 @@ class AIPathNodePool
 {
 	using NodeList = std::vector<AIPathNode *>;
 
+public:
+	struct AccessibilityInfo
+	{
+		EPathAccessibility value = EPathAccessibility::NOT_SET;
+		uint32_t generation = 0;
+	};
+
+private:
+
 	struct TileNodes
 	{
 		NodeList nodes;
@@ -175,6 +192,8 @@ class AIPathNodePool
 	uint32_t generation = 0;
 	std::vector<TileNodes> tiles;
 	tbb::concurrent_vector<AIPathNode> nodes;
+	/// [level][w][h][layer], valid if generation matches the one of the pool
+	std::vector<AccessibilityInfo> accessibility;
 
 	size_t tileIndex(const int3 & tile) const;
 	TileNodes & getCurrentTile(const int3 & tile);
@@ -182,30 +201,26 @@ class AIPathNodePool
 public:
 	AIPathNodePool(int3 sizes, size_t capacity);
 
-	bool beginGeneration();
+	void beginGeneration();
 	AIPathNode * allocate(const int3 & tile);
 	const NodeList & get(const int3 & tile) const;
 	uint64_t nextStorageOrder(const int3 & tile, size_t offset = 0) const;
 	uint32_t getGeneration() const { return generation; }
+	AccessibilityInfo & getAccessibility(const int3 & tile, EPathfindingLayer layer);
+	bool fits(const int3 & mapSize, size_t nodesPerTile) const;
 };
 
 class AINodeStorage : public INodeStorage
 {
 private:
-	struct AccessibilityInfo
-	{
-		EPathAccessibility value = EPathAccessibility::NOT_SET;
-		uint32_t generation = 0;
-	};
-
 	int3 sizes;
-	mutable std::unique_ptr<boost::multi_array<AccessibilityInfo, 4>> accessibility;
 	const IGameInfoCallback * gameInfo = nullptr;
 	const TeamState * playerTeam = nullptr;
 	bool useFlying = false;
 	bool useWaterWalking = false;
 	Nullkiller * aiNk; // TODO: Mircea: Replace with &
-	AIPathNodePool nodes;
+	/// Shared with other AI players, see NullkillerSharedState
+	std::shared_ptr<AIPathNodePool> nodes;
 	std::vector<std::shared_ptr<ChainActor>> actors;
 	std::vector<CGPathNode *> heroChain;
 	std::set<int3> committedTiles;
@@ -230,10 +245,10 @@ public:
 
 	int getBucketCount() const;
 	int getBucketSize() const;
-	bool isCurrentNode(const AIPathNode * node) const { return node->version == nodes.getGeneration(); }
+	bool isCurrentNode(const AIPathNode * node) const { return node->version == nodes->getGeneration(); }
 	uint64_t nextStorageOrder(const int3 & tile, size_t offset = 0) const
 	{
-		return nodes.nextStorageOrder(tile, offset);
+		return nodes->nextStorageOrder(tile, offset);
 	}
 
 	std::vector<CGPathNode *> getInitialNodes() override;
@@ -313,6 +328,8 @@ public:
 	bool hasCurrentNodes(const int3 & pos) const;
 	void calculateChainInfo(std::vector<AIPath> & paths, const int3 & pos, bool isOnLand) const;
 	void calculatePathSummaries(std::vector<AIPathSummary> & summaries, const int3 & pos, bool isOnLand) const;
+	/// Paths that calculateChainInfo would return and that have no blocked action, as AITileReach
+	void calculateTileReach(std::vector<AITileReach> & result, const int3 & pos, bool isOnLand) const;
 	bool calculatePathInfo(AIPath & path, const AIPathSummary & summary) const;
 	bool isTileAccessible(const HeroPtr & heroPtr, const int3 & pos, const EPathfindingLayer layer) const;
 	void setHeroes(HeroMap<HeroRole> heroes);
@@ -345,6 +362,7 @@ public:
 	// Returns false when reconstruction would assign conflicting real-move chainMasks to the same hero
 	bool tryReconstructChainInfo(const AIPathNode * node, AIPath & path, int & parentIndex, RealMoveMasksByHero & realMoveMasks) const;
 	bool calculatePathInfo(AIPath & path, const AIPathNode * node) const;
+	std::optional<AITileReach> calculateTileReach(const AIPathNode * node) const;
 
 	template<typename Fn>
 	void iterateValidNodes(const int3 & pos, EPathfindingLayer layer, Fn fn)
@@ -352,10 +370,10 @@ public:
 		if(blocked(pos, layer))
 			return;
 
-		const auto & chains = nodes.get(pos);
+		const auto & chains = nodes->get(pos);
 		for(AIPathNode * node : chains)
 		{
-			if(node->version != nodes.getGeneration() || node->layer != layer)
+			if(node->version != nodes->getGeneration() || node->layer != layer)
 				continue;
 
 			fn(*node);
@@ -368,10 +386,10 @@ public:
 		if(blocked(pos, layer))
 			return false;
 
-		const auto & chains = nodes.get(pos);
+		const auto & chains = nodes->get(pos);
 		for(AIPathNode * node : chains)
 		{
-			if(node->version != nodes.getGeneration() || node->layer != layer)
+			if(node->version != nodes->getGeneration() || node->layer != layer)
 				continue;
 
 			if(predicate(*node))
@@ -382,7 +400,7 @@ public:
 	}
 
 
-private:
+	/// Dimension Door spell a hero can cast, with the hero state that stays the same until the paths are recalculated
 	struct DimensionDoorCapability
 	{
 		const CSpell * spell = nullptr;
@@ -390,8 +408,15 @@ private:
 		int manaCost = 0;
 		int castsLimit = 0;
 		int castsAlreadyPerformed = 0;
+		bool blockedOutsideSpecialTerrain = false;
 	};
 
+	/// Dimension Door spells of a hero taking part in the current paths, nullptr for any other hero
+	const std::vector<DimensionDoorCapability> * findDimensionDoorCapabilities(const CGHeroInstance * hero) const;
+	/// isSpellLevelBlockedAt for a cached spell, querying hero bonuses only on magic terrain
+	bool isSpellLevelBlockedAt(const CGHeroInstance * hero, const DimensionDoorCapability & capability, const int3 & tile) const;
+
+private:
 	struct DimensionDoorSpellPlan
 	{
 		const CSpell * spell = nullptr;
@@ -413,7 +438,10 @@ private:
 	};
 
 	HeroMap<std::vector<DimensionDoorCapability>> dimensionDoorCapabilities;
-	std::map<int3, BattleField> specialTerrainTiles;
+	/// Tiles each Dimension Door effect can land on, from land or from water source; filled on first use
+	std::map<std::pair<const DimensionDoorEffect *, bool>, std::vector<bool>> dimensionDoorLandings;
+
+	const std::vector<bool> & getDimensionDoorLandings(const DimensionDoorEffect * effect, const TerrainTile & source);
 
 	const std::vector<DimensionDoorCapability> & getDimensionDoorCapabilities(const CGHeroInstance * hero);
 
@@ -447,11 +475,8 @@ private:
 		const AIPathNode * srcNode,
 		const DimensionDoorSpellPlan & plan);
 
-	bool isDimensionDoorDestinationValid(
-		const PathNodeInfo & source,
-		const CGHeroInstance * hero,
-		const int3 & destination,
-		const DimensionDoorSpellPlan & plan) const;
+	/// Already processed node on a neighbour tile whose landings cover all but the leading edge of this node's range, if any
+	const AIPathNode * findDimensionDoorCoveringNeighbour(const PathNodeInfo & source, const AIPathNode * srcNode, const DimensionDoorSpellPlan & plan) const;
 
 	DimensionDoorLandingInfo getDimensionDoorLandingInfo(
 		const AIPathNode * srcNode,

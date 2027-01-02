@@ -25,7 +25,8 @@
 #include "../../lib/spells/CSpellHandler.h"
 #include "../translator.h"
 
-StartingBonus::StartingBonus(PlayerColor color, std::shared_ptr<CMap> map, CampaignBonus bonus):
+StartingBonus::StartingBonus(QWidget * parent, PlayerColor color, std::shared_ptr<CMap> map, CampaignBonus bonus):
+	QDialog(parent),
 	ui(new Ui::StartingBonus),
 	bonus(bonus),
 	map(map),
@@ -43,8 +44,6 @@ StartingBonus::StartingBonus(PlayerColor color, std::shared_ptr<CMap> map, Campa
 	initControls();
 
 	loadBonus();
-
-	show();
 }
 
 StartingBonus::~StartingBonus()
@@ -296,19 +295,18 @@ void StartingBonus::on_buttonBox_clicked(QAbstractButton * button)
 		saveBonus();
 		accept();
 	}
-	close();
+	else
+		reject();
 }
 
-bool StartingBonus::showStartingBonus(PlayerColor color, std::shared_ptr<CMap> map, CampaignBonus & bonus)
+bool StartingBonus::showStartingBonus(QWidget * parent, PlayerColor color, std::shared_ptr<CMap> map, CampaignBonus & bonus)
 {
-	auto * dialog = new StartingBonus(color, map, bonus);
+	StartingBonus dialog(parent, color, map, bonus);
 
-	dialog->setAttribute(Qt::WA_DeleteOnClose);
-
-	auto result = dialog->exec();
+	auto result = dialog.exec();
 
 	if(result == QDialog::Accepted)
-		bonus = dialog->bonus;
+		bonus = dialog.bonus;
 
 	return result == QDialog::Accepted;
 }

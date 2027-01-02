@@ -27,8 +27,9 @@
 
 #include <QCheckBox>
 
-ObjectSelector::ObjectSelector(ObjectConfig & obj) :
-	ui(new Ui::ObjectSelector),
+ObjectSelector::ObjectSelector(QWidget * parent, ObjectConfig & obj) :
+	QDialog(parent),
+	ui(std::make_unique<Ui::ObjectSelector>()),
 	obj(obj),
 	advObjects(getAdventureMapItems())
 {
@@ -43,13 +44,13 @@ ObjectSelector::ObjectSelector(ObjectConfig & obj) :
 	fillCustomObjects();
 	fillRequiredObjects();
 
-	show();
 }
 
-QMainWindow* getMainWindow()
+// on mobile the editor runs inside the launcher, whose main window is a QMainWindow too
+EditorMainWindow* getMainWindow()
 {
 	foreach (QWidget *w, qApp->topLevelWidgets())
-		if (QMainWindow* mainWin = qobject_cast<QMainWindow*>(w))
+		if (auto * mainWin = qobject_cast<EditorMainWindow*>(w))
 			return mainWin;
 	return nullptr;
 }
@@ -57,7 +58,7 @@ QMainWindow* getMainWindow()
 std::map<CompoundMapObjectID, QString> ObjectSelector::getAdventureMapItems()
 {
 	std::map<CompoundMapObjectID, QString> objects;
-	auto& controller = qobject_cast<EditorMainWindow *>(getMainWindow())->controller;
+	auto& controller = getMainWindow()->controller;
 
 	auto knownObjects = LIBRARY->objtypeh->knownObjects();
 	for(auto & id : knownObjects)
@@ -350,11 +351,12 @@ void ObjectSelector::getCustomObjects()
 	}
 }
 
-void ObjectSelector::showObjectSelector(ObjectConfig & obj)
+ObjectSelector::~ObjectSelector() = default;
+
+void ObjectSelector::showObjectSelector(QWidget * parent, ObjectConfig & obj)
 {
-	auto * dialog = new ObjectSelector(obj);
-	dialog->setAttribute(Qt::WA_DeleteOnClose);
-	dialog->exec();
+	ObjectSelector dialog(parent, obj);
+	dialog.exec();
 }
 
 void ObjectSelector::on_buttonBoxResult_accepted()
@@ -364,10 +366,10 @@ void ObjectSelector::on_buttonBoxResult_accepted()
 	getCustomObjects();
 	getRequiredObjects();
 
-	close();
+	accept();
 }
 
 void ObjectSelector::on_buttonBoxResult_rejected()
 {
-	close();
+	reject();
 }

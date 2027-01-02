@@ -328,53 +328,7 @@ std::shared_ptr<CSpell> CSpellHandler::loadFromJson(LibraryLoadContext & context
 
 	spell->onlyOnWaterMap = json["onlyOnWaterMap"].Bool();
 
-	auto readBonusStruct = [&](const std::string & name, std::vector<BonusType> & vec)
-	{
-		for(auto bonusData: json[name].Struct())
-		{
-			if(!bonusData.second.Bool())
-				continue;
-
-			context.resolver.requestIdentifier(bonusData.second.getModScope(), "bonus", bonusData.first, [&vec](si32 bonusID)
-			{
-				vec.push_back(static_cast<BonusType>(bonusID));
-			});
-		}
-	};
-
-	if(json["targetCondition"].isNull())
-	{
-		CSpell::BTVector immunities;
-		CSpell::BTVector absoluteImmunities;
-		CSpell::BTVector limiters;
-		CSpell::BTVector absoluteLimiters;
-
-		readBonusStruct("immunity", immunities);
-		readBonusStruct("absoluteImmunity", absoluteImmunities);
-		readBonusStruct("limit", limiters);
-		readBonusStruct("absoluteLimit", absoluteLimiters);
-
-		if(!(immunities.empty() && absoluteImmunities.empty() && limiters.empty() && absoluteLimiters.empty()))
-		{
-			logMod->warn("Spell %s has old target condition format. Expected configuration: ", spell->getJsonKey());
-			spell->targetCondition = spell->convertTargetCondition(immunities, absoluteImmunities, limiters, absoluteLimiters);
-			logMod->warn("\n\"targetCondition\" : %s", spell->targetCondition.toString());
-		}
-	}
-	else
-	{
-		spell->targetCondition = json["targetCondition"];
-
-		//TODO: could this be safely merged instead of discarding?
-		if(!json["immunity"].isNull())
-			logMod->warn("Spell %s 'immunity' field mixed with 'targetCondition' discarded", spell->getJsonKey());
-		if(!json["absoluteImmunity"].isNull())
-			logMod->warn("Spell %s 'absoluteImmunity' field mixed with 'targetCondition' discarded", spell->getJsonKey());
-		if(!json["limit"].isNull())
-			logMod->warn("Spell %s 'limit' field mixed with 'targetCondition' discarded", spell->getJsonKey());
-		if(!json["absoluteLimit"].isNull())
-			logMod->warn("Spell %s 'absoluteLimit' field mixed with 'targetCondition' discarded", spell->getJsonKey());
-	}
+	spell->targetCondition = json["targetCondition"];
 
 	const JsonNode & graphicsNode = json["graphics"];
 
@@ -465,6 +419,12 @@ std::shared_ptr<CSpell> CSpellHandler::loadFromJson(LibraryLoadContext & context
 		levelObject.power         = levelNode["power"].Integer();
 		levelObject.effects = levelNode["effects"];
 		levelObject.cumulativeEffects = levelNode["cumulativeEffects"];
+
+		// old format: bonus without value takes power of the spell
+		for(auto * effects : {&levelObject.effects, &levelObject.cumulativeEffects})
+			for(auto & [name, bonusNode] : effects->Struct())
+				if(bonusNode["val"].isNull())
+					bonusNode["val"].Integer() = levelObject.power;
 
 		levelObject.adventureEffect = levelNode["adventureEffect"];
 

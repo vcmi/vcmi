@@ -48,9 +48,10 @@ static iconv_t getConversionDescriptor(const std::string & fromEncoding, const s
 	return it->second;
 }
 
-/// Returns std::nullopt if text contains a sequence that has no representation in the target encoding
+/// Returns std::nullopt if text contains a sequence that has no representation in the target encoding,
+/// unless skipInvalid is set, in which case such sequences are dropped
 template<typename FromString, typename DestString>
-std::optional<FromString> tryConvertTextEncoding(const DestString & fromString, iconv_t cd)
+std::optional<FromString> tryConvertTextEncoding(const DestString & fromString, iconv_t cd, bool skipInvalid = false)
 {
 	constexpr auto fromCharSize = sizeof(typename DestString::value_type);
 	constexpr auto destCharSize = sizeof(typename FromString::value_type);
@@ -67,12 +68,23 @@ std::optional<FromString> tryConvertTextEncoding(const DestString & fromString, 
 	size_t destLeft = destString.size() * destCharSize;
 
 	size_t ret = iconv(cd, &fromData, &fromLeft, &destData, &destLeft);
+	int error = errno;
+
+	// a single unconvertible character, e.g. in a map made for another language, must not cost the whole text
+	while(skipInvalid && ret == static_cast<size_t>(-1) && error == EILSEQ && fromLeft >= fromCharSize)
+	{
+		fromData += fromCharSize;
+		fromLeft -= fromCharSize;
+		ret = iconv(cd, &fromData, &fromLeft, &destData, &destLeft);
+		error = errno;
+	}
 
 	// descriptor outlives this call, so shift state - including state left behind by a
 	// failed conversion - must not leak into the next string
 	iconv(cd, nullptr, nullptr, nullptr, nullptr);
 
-	if(ret == static_cast<size_t>(-1))
+	// EINVAL is a truncated sequence at the end of the text, which is dropped like any other invalid one
+	if(ret == static_cast<size_t>(-1) && !(skipInvalid && (error == EILSEQ || error == EINVAL)))
 		return std::nullopt;
 
 	destString.resize(destString.size() - destLeft / destCharSize);
@@ -89,7 +101,7 @@ FromString convertTextEncoding(const DestString & fromString, const std::string 
 		return {};
 	}
 
-	auto destString = tryConvertTextEncoding<FromString>(fromString, cd);
+	auto destString = tryConvertTextEncoding<FromString>(fromString, cd, true);
 	if(!destString)
 	{
 		if constexpr (sizeof(typename DestString::value_type) == 1)

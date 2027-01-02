@@ -318,7 +318,6 @@ set(vcmiclientcommon_HEADERS
 	render/ICacheableAsset.h
 	render/ICursor.h
 	render/IFont.h
-	render/IImageLoader.h
 	render/ImageLocator.h
 	render/IRenderHandler.h
 	render/hdEdition/HdImageLoader.h

@@ -274,6 +274,9 @@ void AIGateway::tileRevealed(const FowTilesType & pos)
 
 	for(int3 tile : pos)
 	{
+		// enemy met there while the tile was hidden is now either visible or gone
+		nullkiller->memory->forgetHiddenGuard(tile);
+
 		for(const CGObjectInstance * obj : cc->getVisitableObjs(tile))
 			memorizeVisitableObj(obj, nullkiller->memory, nullkiller->dangerHitMap, playerID, cc);
 	}
@@ -596,17 +599,19 @@ void AIGateway::initGameInterface(std::shared_ptr<Environment> env, std::shared_
 	cc->waitTillRealize = true;
 
 	nullkiller->init(callback, this);
-	nullkiller->memory->loadOneWayPortalState(
-		(*cc->getPlayerState(playerID)->playerLocalSettings)["nullkiller2"]["oneWayPortals"]);
+	const JsonNode & storedMemory = (*cc->getPlayerState(playerID)->playerLocalSettings)["nullkiller2"];
+	nullkiller->memory->loadOneWayPortalState(storedMemory["oneWayPortals"]);
+	nullkiller->memory->loadHiddenGuards(storedMemory["hiddenGuards"]);
 	nullkiller->memory->removeStaleOneWayPortalJourneys(*cc);
 	memorizeVisitableObjs(nullkiller->memory, nullkiller->dangerHitMap, playerID, cc);
 }
 
-void AIGateway::saveOneWayPortalState()
+void AIGateway::saveMemory()
 {
 	const JsonNode & storedState = *cc->getPlayerState(playerID)->playerLocalSettings;
 	JsonNode localState = storedState;
 	nullkiller->memory->saveOneWayPortalState(localState["nullkiller2"]["oneWayPortals"]);
+	nullkiller->memory->saveHiddenGuards(localState["nullkiller2"]["hiddenGuards"]);
 	if(localState != storedState)
 		cc->saveLocalState(localState);
 }
@@ -691,8 +696,10 @@ void AIGateway::showBlockingDialog(const std::string & text, const std::vector<C
 
 			//yes&no -> always answer yes, we are a brave AI :)
 			bool answer = true;
-			// dialogs that are not caused by visit, e.g. commander resurrection, have no target tile
-			auto objects = target.isValid() && cc->isVisible(target) ? cc->getVisitableObjs(target) : std::vector<const CGObjectInstance *>();
+			// target tile is irrelevant for dialogs that are not caused by object visit, e.g. commander resurrection
+			std::vector<const CGObjectInstance *> objects;
+			if(visitedObjectID.hasValue() && target.isValid() && cc->isVisible(target))
+				objects = cc->getVisitableObjs(target);
 
 			if(heroPtr.isVerified() && !objects.empty())
 			{
@@ -801,6 +808,11 @@ void AIGateway::showTeleportDialog(const CGHeroInstance * hero, TeleportChannelI
 			// whirlpools are excluded since every probe through them costs units
 			auto obj = cc->tryGetObj(exit.first);
 			const bool exitTileHidden = obj && obj->ID != Obj::WHIRLPOOL && !cc->isVisible(obj->visitablePos());
+
+			// enemy that already killed a hero there is likely to kill this one too
+			if(!isSafeToVisit(hero, nullkiller->memory->getHiddenGuardStrength(exit.second), nullkiller->settings->getSafeAttackRatio()))
+				continue;
+
 			if((obj == nullptr || exitTileHidden) && !vstd::contains(teleportChannelProbingList, exit.first))
 			{
 				if(exit.first != destinationTeleport)
@@ -886,10 +898,20 @@ bool AIGateway::makePossibleUpgrades(const CArmedInstance * obj)
 
 					if(newValue > oldValue && nullkiller->getFreeResources().canAfford(upgradeInfo.getUpgradeCostsFor(upgID) * s->getCount()))
 					{
+						const CreatureID oldID = s->getId();
 						cc->upgradeCreature(obj, SlotID(i), upgID);
+
+						// rejected request leaves the stack as it was, so asking again would never end
+						s = obj->getStackPtr(SlotID(i));
+						if(!s || s->getId() == oldID)
+						{
+							logAi->error("Failed to upgrade %s in slot %d of %s", oldID.toCreature()->getNamePluralTranslated(), i, obj->getObjectNameTextID());
+							break;
+						}
+
 						upgraded = true;
-						logAi->debug("Upgraded %d %s to %s", s->getCount(), upgradeInfo.oldID.toCreature()->getNamePluralTranslated(),
-							upgradeInfo.getUpgrade().toCreature()->getNamePluralTranslated());
+						logAi->debug("Upgraded %d %s to %s", s->getCount(), oldID.toCreature()->getNamePluralTranslated(),
+							s->getCreature()->getNamePluralTranslated());
 					}
 					else
 						break;
@@ -910,13 +932,16 @@ void AIGateway::makeTurn()
 		logAi->info("Player %d (%s) starting turn, day %d", playerID, playerID.toString(), day);
 
 		std::shared_lock gsLock(CGameState::mutex);
+		visitTownsWithHeroes(); // before planning, which depends on movement points and mana
 		cheatMapReveal(nullkiller);
 		memorizeVisitableObjs(nullkiller->memory, nullkiller->dangerHitMap, playerID, cc);
 		memorizeRevisitableObjs(nullkiller->memory, playerID, cc);
 
 		const auto start = std::chrono::high_resolution_clock::now();
 		nullkiller->makeTurn();
-		saveOneWayPortalState();
+		saveMemory();
+		// paths are computed again next turn - meanwhile other AI players can use the buffers
+		nullkiller->invalidatePaths();
 		const auto timeElapsedMs = timeElapsed(start);
 		if(timeElapsedMs > 5000)
 			logAi->warn("PERFORMANCE: NK2 makeTurn took %ld ms", timeElapsedMs);
@@ -1081,13 +1106,34 @@ void AIGateway::pickBestCreatures(const CArmedInstance * destinationArmy, const 
 void AIGateway::recruitCreatures(const CGDwelling * d, const CArmedInstance * recruiter)
 {
 	//now used only for visited dwellings / towns, not BuyArmy goal
-	for(int i = 0; i < d->creatures.size(); i++)
+	std::vector<int> levels(d->creatures.size());
+	std::iota(levels.begin(), levels.end(), 0);
+
+	// recruits replace the weakest stack of a full army, so the most valuable level goes first
+	if(d->ID != Obj::TOWN)
+	{
+		std::ranges::stable_sort(levels, std::greater<>(), [&](int level) -> int64_t
+		{
+			const auto & [available, creatures] = d->creatures[level];
+			if(creatures.empty())
+				return 0;
+
+			const auto * creature = creatures.back().toCreature();
+			const int affordable = std::min<int>(available, cc->getResourceAmount().affordableCount(creature->getFullRecruitCost()));
+			return LIBRARY->creh->getCombatValue().getAIValue(creature) * affordable;
+		});
+	}
+
+	for(const int i : levels)
 	{
 		if(!d->creatures[i].second.size())
 			continue;
 
-		int count = d->creatures[i].first;
 		CreatureID creID = d->creatures[i].second.back();
+		int count = std::min<int>(d->creatures[i].first, cc->getResourceAmount().affordableCount(creID.toCreature()->getFullRecruitCost()));
+		if(count <= 0)
+			continue;
+
 		ArtifactID warMachine = creID.toCreature()->warMachine;
 
 		if(warMachine.hasValue())
@@ -1116,13 +1162,19 @@ void AIGateway::recruitCreatures(const CGDwelling * d, const CArmedInstance * re
 
 			if(!recruiter->getSlotFor(creID).validSlot())
 			{
-				continue;
+				// in towns weak stacks stay available for transfer to other heroes
+				if(d->ID == Obj::TOWN)
+					continue;
+
+				const SlotID replaced = nullkiller->armyManager->findStackToReplace(*recruiter, creID, count);
+				if(!replaced.validSlot())
+					continue;
+
+				cc->dismissCreature(recruiter, replaced);
 			}
 		}
 
-		vstd::amin(count, cc->getResourceAmount().affordableCount(creID.toCreature()->getFullRecruitCost()));
-		if(count > 0)
-			cc->recruitCreatures(d, recruiter, creID, count, i);
+		cc->recruitCreatures(d, recruiter, creID, count, i);
 	}
 }
 
@@ -1133,6 +1185,22 @@ void AIGateway::battleStart(const BattleID & battleID, const CCreatureSet * army
 	// battle tile may be hidden, e.g. when teleporting via monolith into enemy hero on fog-covered exit
 	const CGObjectInstance * presumedEnemy = cc->isVisible(tile) ? vstd::backOrNull(cc->getVisitableObjs(tile)) : nullptr;
 	battlename = boost::str(boost::format("Starting battle of %s attacking %s at %s") % (hero1 ? hero1->getNameTextID() : "a army") % (presumedEnemy ? presumedEnemy->getObjectNameTextID() : "unknown enemy") % tile.toString());
+
+	const auto * defender = dynamic_cast<const CArmedInstance *>(army2);
+	if(defender && defender->ID == Obj::EVENT)
+	{
+		// map events are not visible to players, so their guards are known only after a battle
+		nullkiller->memory->rememberHiddenGuard(tile, defender->estimateCombatValue());
+	}
+	else if(side == BattleSide::ATTACKER && hero1 && defender && !cc->isVisible(tile))
+	{
+		// enemy on a hidden tile is known only while the battle lasts
+		const double defenderSkill = hero2 ? nullkiller->heroManager->getFightingStrengthCached(hero2) : 1;
+		const auto defenderStrength = static_cast<uint64_t>(nullkiller->dangerEvaluator->evaluateDanger(defender) * defenderSkill);
+		// estimate may be too low, but if this hero loses then an equal one would lose too
+		nullkiller->memory->rememberHiddenGuard(tile, std::max(defenderStrength, getHeroFightingStrength(hero1, hero1)));
+	}
+
 	CAdventureAI::battleStart(battleID, army1, army2, tile, hero1, hero2, side, replayAllowed);
 }
 
@@ -1143,6 +1211,9 @@ void AIGateway::battleEnd(const BattleID & battleID, const BattleResult * br, Qu
 	bool won = br->winner == cc->getBattle(battleID)->battleGetMySide();
 	logAi->debug("Player %d (%s): I %s the %s!", playerID, playerID.toString(), (won ? "won" : "lost"), battlename);
 	battlename.clear();
+
+	if(won)
+		nullkiller->memory->forgetHiddenGuard(cc->getBattle(battleID)->getBattle()->getLocation());
 
 	CAdventureAI::battleEnd(battleID, br, questionID);
 
@@ -1174,6 +1245,15 @@ std::vector<const CGObjectInstance *> AIGateway::getFlaggedObjects() const
 			ret.push_back(obj);
 	}
 	return ret;
+}
+
+void AIGateway::visitTownsWithHeroes()
+{
+	for(const auto * town : cc->getTownsInfo())
+	{
+		cc->visitTown(town);
+		waitTillFree(); // visit may cause level-up or commander resurrection offer
+	}
 }
 
 HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & heroPtr)
@@ -1459,14 +1539,16 @@ HeroMovementResult AIGateway::moveHeroToTile(const int3 dst, const HeroPtr & her
 				isConnected = CGTeleport::isConnected(nextObjectTop, getObj(path.nodes[i - 2].coord, false));
 				isNextObjectTeleport = CGTeleport::isTeleport(nextObjectTop) && !dynamic_cast<const CGWhirlpool *>(nextObjectTop);
 			}
-			if(isConnected || isNextObjectTeleport || nextNode.layer == EPathfindingLayer::AIR)
-				// Hero should be able to go through object if it's allow transit
-				doMovement(nextCoord, true, nextNode.layer);
-			else
-				doMovement(nextCoord, false, nextNode.layer);
+			// Hero should be able to go through object if it's allow transit
+			const bool transit = isConnected || isNextObjectTeleport || nextNode.layer == EPathfindingLayer::AIR;
+			doMovement(nextCoord, transit, nextNode.layer);
 
 			afterMovementCheck();
 			throwOnFailedMovement();
+
+			// guards of a map event may have been defeated by another player, then there is no battle
+			if(!transit && heroPtr->visitablePos() == nextCoord)
+				nullkiller->memory->forgetHiddenGuard(nextCoord);
 
 			auto movementResult = status.getLastMovementResult(heroPtr->id);
 			if(movementResult && movementResult->result == TryMoveHero::BLOCKING_VISIT)

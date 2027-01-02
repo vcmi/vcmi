@@ -359,8 +359,9 @@ void Canvas::drawScaled(const Canvas & image, const Point & pos, const Point & t
 		return;
 	}
 
+	SDL_Rect sourceRect = CSDL_Ext::toSDL(image.renderArea);
 	SDL_Rect targetRect = CSDL_Ext::toSDL(targetArea);
-	SDL_BlitSurfaceScaled(image.surface, nullptr, surface, &targetRect, SDL_SCALEMODE_NEAREST);
+	SDL_BlitSurfaceScaled(image.surface, &sourceRect, surface, &targetRect, SDL_SCALEMODE_NEAREST);
 }
 
 void Canvas::drawPoint(const Point & dest, const ColorRGBA & color)
@@ -502,7 +503,7 @@ void Canvas::drawText(const Point & position, const EFonts & font, const ColorRG
 		{
 			bindRenderTarget();
 			Point topLeft = transformPos(position) + TextTextureCache::getAlignmentOffset(font, alignment, text);
-			if(!image->drawTexture(GpuResources::get().renderer(), nullptr, topLeft, nullptr, colorDest, SDL_ALPHA_OPAQUE, EImageBlitMode::SIMPLE, ImageFlip{}))
+			if(!image->scaledDrawTexture(GpuResources::get().renderer(), nullptr, image->dimensions(), topLeft, nullptr, colorDest, SDL_ALPHA_OPAQUE, EImageBlitMode::COLORKEY, ImageFlip{}))
 				logGpuIssueOnce("rendered text has no texture representation");
 		}
 		return;
@@ -513,6 +514,7 @@ void Canvas::drawText(const Point & position, const EFonts & font, const ColorRG
 	switch (alignment)
 	{
 	case ETextAlignment::TOPLEFT:      return fontPtr->renderTextLeft  (surface, text, colorDest, transformPos(position));
+	case ETextAlignment::CENTERLEFT:   return fontPtr->renderTextLeft  (surface, text, colorDest, transformPos(position - Point(0, fontPtr->getLineHeight() / 2)));
 	case ETextAlignment::TOPCENTER:    return fontPtr->renderTextCenter(surface, text, colorDest, transformPos(position));
 	case ETextAlignment::CENTER:       return fontPtr->renderTextCenter(surface, text, colorDest, transformPos(position));
 	case ETextAlignment::BOTTOMRIGHT:  return fontPtr->renderTextRight (surface, text, colorDest, transformPos(position));

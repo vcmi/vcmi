@@ -81,6 +81,11 @@ const CGObjectInstance * AttackOneWayPortalGuard::findTrappingGuard(
 	if(!aiNk->cc->isVisible(trappingGuardPosition))
 		return nullptr;
 
+	// e.g. another hero stands on the only tile from which the guard can be attacked
+	const auto * guardPath = pathsInfo->getPathInfo(trappingGuardPosition);
+	if(!guardPath->reachable() || guardPath->turns != 0)
+		return nullptr;
+
 	return findObjectOfType(aiNk->cc->getVisitableObjs(trappingGuardPosition), Obj::MONSTER);
 }
 

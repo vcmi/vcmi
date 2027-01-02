@@ -29,6 +29,7 @@ std::string Activity::typeName() const
 		case ActivityType::OpenWindow:             return "OpenWindow";
 		case ActivityType::MapObjectVisit:         return "MapObjectVisit";
 		case ActivityType::TownBuildingVisit:      return "TownBuildingVisit";
+		case ActivityType::TownVisit:              return "TownVisit";
 		case ActivityType::TurnStart:              return "TurnStart";
 		case ActivityType::Battle:                 return "Battle";
 		case ActivityType::BattleDialog:           return "BattleDialog";

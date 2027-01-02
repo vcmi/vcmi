@@ -82,10 +82,10 @@ std::string deathStareSituation(const std::string & subtype)
 	return situation.empty() ? "melee" : std::string(situation);
 }
 
-/// Saved bonuses hold the numeric subtype the retired ability used, which no longer has a name.
-std::string deathStareSituation(const BonusSubtypeID & subtype)
+/// Numeric subtype the retired ability used, as found in saves and configs from 1.3 or older.
+std::string deathStareSituation(int32_t subtype)
 {
-	switch(subtype.getNum())
+	switch(subtype)
 	{
 		case 1:  return "commander";
 		case 2:  return "ranged";
@@ -190,19 +190,31 @@ bool BonusMigration::migrateBonus(const JsonNode & ability, JsonNode & migrated)
 
 	int value = ability["val"].Integer();
 
+	// configs from 1.3 or older may give subtype as a number
+	const JsonNode & subtype = ability["subtype"];
+	if(subtype.isNumber())
+		logMod->warn("Mod '%s': bonus %s has numeric subtype. Use subtype name instead", ability.getModScope(), ability["type"].String());
+	const auto isSubtype = [&subtype](int number, std::string_view name)
+	{
+		return subtype.isNumber() ? subtype.Integer() == number : withoutScope(subtype.String()) == name;
+	};
+
+	// the old addInfo accepted both a bare value and a single-element array
+	const JsonNode & addInfo = ability["addInfo"].isVector() ? ability["addInfo"][0] : ability["addInfo"];
+
 	// the magnitude keeps living in val and only the rest of the ability becomes parameters, so that
 	// limiters, updaters and the description still see it as an ordinary bonus value
 	JsonNode parameters;
 	if(script == "soulSteal")
 	{
-		parameters["permanent"].Bool() = withoutScope(ability["subtype"].String()) != "soulStealBattle";
+		parameters["permanent"].Bool() = !isSubtype(1, "soulStealBattle");
 	}
 	else if(script == "transmutation")
 	{
-		parameters["transmuteBy"].String() = withoutScope(ability["subtype"].String()) == "transmutationPerHealth" ? "health" : "count";
+		parameters["transmuteBy"].String() = isSubtype(0, "transmutationPerHealth") ? "health" : "count";
 		// without a creature the script keeps the default of transmuting into the attacker's own
-		if(!ability["addInfo"].isNull())
-			parameters["creature"] = ability["addInfo"];
+		if(!addInfo.isNull())
+			parameters["creature"] = addInfo;
 	}
 	else if(script == "summonGuardians")
 	{
@@ -210,25 +222,22 @@ bool BonusMigration::migrateBonus(const JsonNode & ability, JsonNode & migrated)
 	}
 	else if(script == "destruction")
 	{
-		parameters["killBy"].String() = withoutScope(ability["subtype"].String()) == "destructionKillPercentage" ? "percentage" : "count";
-		// the old addInfo accepted both a bare number and a single-element array
-		const JsonNode & amount = ability["addInfo"].isVector() ? ability["addInfo"][0] : ability["addInfo"];
-		parameters["amount"].Integer() = amount.Integer();
+		parameters["killBy"].String() = isSubtype(0, "destructionKillPercentage") ? "percentage" : "count";
+		parameters["amount"].Integer() = addInfo.Integer();
 	}
 	else if(script == "rebirth")
 	{
 		// rebirthSpecial guarantees resurrection of at least one creature.
-		const JsonNode & subtype = ability["subtype"];
-		parameters["guaranteed"].Bool() = subtype.isNumber()
-			? subtype.Integer() == 1
-			: withoutScope(subtype.String()) == "rebirthSpecial";
+		parameters["guaranteed"].Bool() = isSubtype(1, "rebirthSpecial");
 	}
 	else if(script == "deathStare")
 	{
-		parameters["situation"].String() = deathStareSituation(withoutScope(ability["subtype"].String()));
+		parameters["situation"].String() = subtype.isNumber()
+			? deathStareSituation(static_cast<int32_t>(subtype.Integer()))
+			: deathStareSituation(withoutScope(subtype.String()));
 		// without an override the script casts death stare itself
-		if(!ability["addInfo"].isNull())
-			parameters["spell"] = ability["addInfo"];
+		if(!addInfo.isNull())
+			parameters["spell"] = addInfo;
 	}
 	else if(script == "enchanted")
 	{
@@ -333,7 +342,7 @@ bool BonusMigration::migrateCombatAbility(Bonus & bonus)
 
 		case BonusType::UNUSED_DEATH_STARE:
 			scriptName = "deathStare";
-			parameters["situation"].String() = deathStareSituation(bonus.subtype);
+			parameters["situation"].String() = deathStareSituation(bonus.subtype.getNum());
 			if(bonus.parameters && bonus.parameters->toSpell() != SpellID::NONE)
 				parameters["spell"].String() = jsonKeyOf(bonus.parameters->toSpell().toEntity(LIBRARY));
 			break;

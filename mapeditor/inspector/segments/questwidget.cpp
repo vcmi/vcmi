@@ -247,7 +247,7 @@ void QuestWidget::showData(Quest * quest)
 	}
 
 	ObjectInstanceID killTarget = quest->mission.destroyedObjects.empty() ? ObjectInstanceID::NONE : quest->mission.destroyedObjects.front();
-	if(killTarget != ObjectInstanceID::NONE && killTarget < controller.map()->objects.size())
+	if(killTarget != ObjectInstanceID::NONE && killTarget < controller.map()->objects.size() && controller.map()->objects[killTarget])
 		ui->killTarget->setText(QString::fromStdString(controller.map()->objects[killTarget]->instanceName));
 	else
 	{
@@ -595,7 +595,7 @@ void QuestWidget::printQuestInformation()
 	}
 
 	ObjectInstanceID killTarget = quest->mission.destroyedObjects.empty() ? ObjectInstanceID::NONE : quest->mission.destroyedObjects.front();
-	if(killTarget != ObjectInstanceID::NONE && killTarget < controller.map()->objects.size())
+	if(killTarget != ObjectInstanceID::NONE && killTarget < controller.map()->objects.size() && controller.map()->objects[killTarget])
 		textList += QObject::tr("Kill enemy: %1").arg(QString::fromStdString(controller.map()->objects[killTarget]->instanceName));;
 
 	if (!textList.isEmpty())

@@ -66,6 +66,9 @@ public:
 	using ScriptingApiName = CGHeroInstance;
 
 private:
+	/// Takes settings of this hero type from the instance customized in map header, unless map object overrides them
+	void adoptPredefinedSettings(CMap & map, CGHeroInstance & predefined);
+
 	// We serialize heroes into JSON for crossover
 	friend class CampaignState;
 	friend class CMapLoaderH3M;
@@ -176,6 +179,8 @@ public:
 	bool hasSpellbook() const;
 	/// Hero has spellbook or any spell that can be cast without spellbook
 	bool canCastSpells() const;
+	/// Like canCastSpells, but also accounts for adventure spells from artifacts that may not need spellbook
+	bool canCastAdventureSpells() const;
 	int maxSpellLevel() const;
 	void addSpellToSpellbook(const SpellID & spell);
 	void removeSpellFromSpellbook(const SpellID & spell);

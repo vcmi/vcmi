@@ -22,6 +22,7 @@ class CursorSoftware : public ICursor
 	std::shared_ptr<IImage> cursorImage;
 
 	SDL_Texture * cursorTexture;
+	uint32_t cursorTextureGeneration = 0;
 	SDL_Surface * cursorSurface;
 
 	Point pos;

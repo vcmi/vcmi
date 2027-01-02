@@ -68,6 +68,7 @@
 #include "../lib/modding/ModManager.h"
 #include "../lib/rmg/CMapGenOptions.h"
 #include "../lib/serializer/GameConnection.h"
+#include "../lib/ScopeGuard.h"
 #include "../lib/UnlockGuard.h"
 
 #include <boost/uuid/uuid.hpp>
@@ -235,8 +236,15 @@ void CServerHandler::resetStateForLobby(EStartMode mode, ESelectionScreen screen
 	lobbyTextOverlays.clear();
 	hotseatMode = false;
 	battleMode = false;
+	lobbyPreviewMode = false;
 	th = std::make_unique<CStopWatch>();
 	closeConnection();
+	// server of previous session may still run, e.g. of a won campaign scenario whose next lobby never opened
+	if(serverRunner)
+	{
+		serverRunner->shutdown();
+		waitForServerShutdown();
+	}
 	si = std::make_shared<StartInfo>();
 	mi.reset();
 	localPlayerNames.clear();
@@ -271,6 +279,25 @@ GlobalLobbyClient & CServerHandler::getGlobalLobby()
 INetworkHandler & CServerHandler::getNetworkHandler()
 {
 	return *networkHandler;
+}
+
+void CServerHandler::runBattleAIUnlocked(const std::function<void()> & decide)
+{
+	if(!ENGINE)
+	{
+		decide();
+		return;
+	}
+
+	++battleAIsDeciding;
+	auto finished = vstd::makeScopeGuard([this]()
+	{
+		--battleAIsDeciding;
+		battleAIFinished.notify_all();
+	});
+	// declared last, so that the interface is locked again before the count drops
+	auto unlockInterface = vstd::makeUnlockGuard(ENGINE->interfaceMutex);
+	decide();
 }
 
 void CServerHandler::startLocalServerAndConnect(bool connectToLobby)
@@ -867,6 +894,10 @@ void CServerHandler::stopGameplay()
 
 	// nothing renders this map's texts any more, and the next game must not see them
 	gameplayTextOverlays.clear();
+
+	// battle AI may still use client and connection
+	if(ENGINE)
+		battleAIFinished.wait(ENGINE->interfaceMutex, [this](){ return battleAIsDeciding == 0; });
 
 	client->endNetwork();
 	client->finishGameplay();

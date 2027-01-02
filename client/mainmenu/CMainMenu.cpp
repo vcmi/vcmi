@@ -840,10 +840,6 @@ CLoadingScreen::CLoadingScreen(ImagePath background)
 
 	const auto& conf = CMainMenuConfig::get().getConfig()["loading"];
 
-	const auto& backgroundConfig = conf["background"];
-	if (!backgroundConfig.Vector().empty())
-		backimg = std::make_shared<CPicture>(ImagePath::fromJson(*RandomGeneratorUtil::nextItem(backgroundConfig.Vector(), CRandomGenerator::getDefault())));
-
 	for (const JsonNode& node : conf["images"].Vector())
 	{
 		auto image = std::make_shared<CPicture>(ImagePath::fromJson(*RandomGeneratorUtil::nextItem(node["name"].Vector(), CRandomGenerator::getDefault())), Point(node["x"].Integer(), node["y"].Integer()));

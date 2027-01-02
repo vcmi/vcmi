@@ -24,6 +24,7 @@
 #include "../entities/hero/CHeroClass.h"
 #include "../entities/hero/CHeroHandler.h"
 #include "../entities/ResourceTypeHandler.h"
+#include "../mapObjectConstructors/AObjectTypeHandler.h"
 #include "../mapObjectConstructors/CObjectClassesHandler.h"
 #include "../serializer/JsonSerializeFormat.h"
 #include "../spells/CSpellHandler.h"
@@ -37,6 +38,7 @@
 #include "../modding/ModScope.h"
 #include "../modding/ModUtility.h"
 #include "../networkPacks/PacksForClient.h"
+#include "../serializer/ESerializationVersion.h"
 
 #include <vstd/RNG.h>
 
@@ -372,6 +374,7 @@ void Quest::serializeJson(JsonSerializeFormat & handler)
 
 	handler.serializeInt("timeLimit", lastDay, -1);
 	handler.serializeString("timeoutText", timeoutTextID);
+	handler.serializeString("scriptHandler", scriptHandler);
 	handler.serializeStruct("limiter", mission);
 	if (handler.saving && reward)
 	{
@@ -460,6 +463,33 @@ Quest & QuestSource::addQuest()
 {
 	quests.push_back(std::make_shared<Quest>());
 	return *quests.back();
+}
+
+void QuestSource::restoreLegacyKeyGuardQuest()
+{
+	// remove together with loading of pre-QUEST_REWORK saves
+	static_assert(ESerializationVersion::MINIMAL < ESerializationVersion::QUEST_REWORK);
+
+	const Quest * typeQuest = getObjectHandler().getTypeQuest();
+	if(!typeQuest)
+		throw std::runtime_error("Legacy border guard " + instanceName + " has no keymaster quest in its object type");
+
+	// same setup as KeyGuardInstanceConstructor and initObj give a new guard or gate, minus the randomness
+	quests = { std::make_shared<Quest>(*typeQuest) };
+	currentQuestIndex = 0;
+	Quest & quest = getQuest();
+	if(quest.reward)
+	{
+		configuration.canRefuse = true;
+		defineDefaultTexts(quest);
+		quest.getCompletionText(cb, configuration.onSelect);
+		syncActiveReward();
+	}
+	else
+	{
+		quest.textOption = 3; // first of the "the guards ..." variants a new gate picks from
+		defineDefaultTexts(quest);
+	}
 }
 
 bool QuestSource::isQuestExpired(const Quest & q) const
@@ -734,8 +764,33 @@ void SeerHut::setSeerName(CMap & map, const std::string & newName)
 	seerNameTextID = mapRegisterLocalizedString("map", map, TextIdentifier("map", "seerHut", instanceName, "name"), newName);
 }
 
+bool QuestSource::isKeyGuard() const
+{
+	return getObjectHandler().getTypeQuest() != nullptr;
+}
+
+MetaString QuestSource::getObjectName() const
+{
+	if(!isKeyGuard())
+		return CRewardableObject::getObjectName();
+
+	MetaString result;
+	result.appendTextID("core.tentcolr", subID.getNum());
+	result.appendRawString(" ");
+	result.append(CRewardableObject::getObjectName());
+	return result;
+}
+
 MetaString QuestSource::buildText(PlayerColor player, bool onHover) const
 {
+	if(isKeyGuard())
+	{
+		MetaString text = getObjectName();
+		text.appendEOL();
+		text.append(keymasterVisitedText(this, player));
+		return text;
+	}
+
 	bool questActive = !isEmpty() && getQuest().activeForPlayers.count(player);
 
 	MetaString text;
@@ -782,6 +837,8 @@ void QuestSource::setPropertyDer(ObjProperty what, ObjPropertyID identifier)
 {
 	if(what == ObjProperty::SEERHUT_VISITED)
 		getQuest().activeForPlayers.emplace(identifier.as<PlayerColor>());
+	if(what == ObjProperty::SEERHUT_COMPLETE)
+		getQuest().isCompleted = true;
 }
 
 void SeerHut::setPropertyDer(ObjProperty what, ObjPropertyID identifier)
@@ -817,11 +874,17 @@ void SeerHut::newTurn(IGameEventCallback & gameEvents, IGameRandomizer & gameRan
 		gameEvents.setObjPropertyValue(id, ObjProperty::SEERHUT_ADVANCE, true);
 }
 
-void SeerHut::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const
+void SeerHut::onVisitStarted(IGameEventCallback & gameEvents) const
 {
-	// advance past a finished / expired active quest so the next one is offered
+	// advance past a finished / expired active quest so the next one is offered, and the script
+	// of a finished scripted quest is not run again
 	if(!isEmpty() && (advancePending || !isQuestAvailable(getQuest())))
 		gameEvents.setObjPropertyValue(id, ObjProperty::SEERHUT_ADVANCE, true);
+}
+
+void SeerHut::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const
+{
+	onVisitStarted(gameEvents);
 
 	// scripted quest is handled by its map script, which only runs when the visit starts
 	if(!getVisitScriptHandler().empty())
@@ -833,15 +896,18 @@ void SeerHut::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance 
 	{
 		bool firstVisit = !getQuest().activeForPlayers.count(h->getOwner());
 		bool failRequirements = !checkQuest(h);
+		// border guard whose keymaster was already visited only asks whether to pass
+		bool addToQuestLog = failRequirements || getQuest().missionKind != EQuestMission::KEYMASTER;
 
 		if(firstVisit)
 		{
 			gameEvents.setObjPropertyID(id, ObjProperty::SEERHUT_VISITED, h->getOwner());
-			if(!hasQuestInLog(h->getOwner()))
+			if(addToQuestLog && !hasQuestInLog(h->getOwner()))
 				gameEvents.addQuest(h->tempOwner, getQuestIdentity());
 		}
 
-		if(firstVisit || failRequirements)
+		// keymaster first-visit text is the "no key" message, a guard visited with the key only asks to pass
+		if(failRequirements || (firstVisit && getQuest().missionKind != EQuestMission::KEYMASTER))
 		{
 			getVisitText (iw.text, iw.components, firstVisit, h);
 
@@ -1136,9 +1202,15 @@ bool QuestGate::requiresVisitBeforePassing(PlayerColor player) const
 	return quest && !quest->isKnownTo(player) && quest->missionKind != EQuestMission::KEYMASTER;
 }
 
+bool QuestGate::isScripted() const
+{
+	return !allQuests().empty() && getQuest().missionKind == EQuestMission::HOTA_SCRIPTED;
+}
+
 void QuestGate::onHeroVisit(IGameEventCallback & gameEvents, const CGHeroInstance * h) const
 {
-	if(allQuests().empty())
+	// open scripted gate has no visit effect
+	if(allQuests().empty() || isScripted())
 		return;
 
 	// deadline passed or quest not offered on this difficulty - it can never be met, so the gate stays shut
@@ -1186,6 +1258,10 @@ bool QuestGate::passableFor(PlayerColor color) const
 	if(allQuests().empty())
 		return true;
 
+	// limiter of a scripted quest is empty, the gate is opened only by its script
+	if(isScripted())
+		return getQuest().isCompleted;
+
 	if(!isQuestAvailable(getQuest()))
 		return false;
 
@@ -1203,6 +1279,9 @@ bool QuestGate::passableFor(const CGHeroInstance * hero) const
 	// currently holds the goods (i.e. can pay); checkQuest re-checks every pass.
 	if(allQuests().empty())
 		return true;
+
+	if(isScripted())
+		return getQuest().isCompleted;
 
 	return isQuestAvailable(getQuest()) && checkQuest(hero);
 }

@@ -336,7 +336,17 @@ void CTownHandler::loadBuilding(LibraryLoadContext & context, CTown * town, cons
 		ret->fortifications.hasMoat = fortifications["hasMoat"].Bool();
 	}
 
-	loadBuildingBonuses(context, source["bonuses"], ret->buildingBonuses, ret);
+	JsonNode bonuses = source["bonuses"];
+	// MOD COMPATIBILITY: remove after 1.8 release. Schema validation reports this to modders
+	if(source["type"].String() == "escapeTunnel")
+	{
+		JsonNode canFlee;
+		canFlee["type"].String() = "BATTLE_CAN_FLEE";
+		canFlee["val"].Integer() = 10;
+		canFlee.setModScope(source.getModScope());
+		bonuses.Vector().push_back(canFlee);
+	}
+	loadBuildingBonuses(context, bonuses, ret->buildingBonuses, ret);
 
 	if(!source["mapObjectLikeBonuses"].isNull())
 	{
@@ -380,10 +390,14 @@ void CTownHandler::loadBuilding(LibraryLoadContext & context, CTown * town, cons
 	else
 		ret->upgrade = BuildingID::NONE;
 
-	if (ret->town->buildings[ret->bid] != nullptr)
+	auto & buildingSlot = ret->town->buildings[ret->bid];
+	if (buildingSlot != nullptr)
+	{
 		logMod->error("Mod %s, faction %s: detected multiple town buildings with ID %d", source.getModScope(), stringID, ret->bid.getNum());
+		context.discardedObjects.push_back(std::move(buildingSlot));
+	}
 
-	ret->town->buildings[ret->bid].reset(ret);
+	buildingSlot.reset(ret);
 	for(const auto & element : source["marketModes"].Vector())
 	{
 		if(MappedKeys::MARKET_NAMES_TO_TYPES.count(element.String()))

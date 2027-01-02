@@ -24,6 +24,7 @@
 #include "../../json/JsonUtils.h"
 #include "../../modding/LibraryLoadContext.h"
 #include "../../CSkillHandler.h"
+#include "../../ExceptionsCommon.h"
 #include "../../spells/CSpellHandler.h"
 #include "../../texts/CGeneralTextHandler.h"
 #include "../../texts/CLegacyConfigParser.h"
@@ -482,6 +483,12 @@ const std::set<HeroTypeID> & CHeroHandler::getDefaultAllowed() const
 void CHeroHandler::afterLoadFinalization(LibraryLoadContext & context)
 {
 	for(const auto & hero : objects)
+	{
+		// unresolved class only logs an error, but code everywhere expects every hero to have a class
+		if (hero && !hero->heroClass)
+			throw ModLoadingException(hero->getModScope(), "hero " + hero->getJsonKey() + " has no valid hero class!");
+
 		if (hero && !hero->special)
 			defaultAllowed.insert(hero->getId());
+	}
 }

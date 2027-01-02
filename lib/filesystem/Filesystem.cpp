@@ -184,7 +184,11 @@ void CResourceHandler::initialize()
 
 	// launcher and client may share the process (e.g. on iOS), so base filesystem may already be initialized
 	if (baseFilesystem.knownLoaders.contains("root"))
+	{
+		// user may have added or removed mods since the launcher scanned them
+		get("initial")->updateFilteredFiles([](const std::string &){ return true; });
 		return;
+	}
 
 	auto savesLoader = std::make_shared<CFilesystemLoader>("SAVES/", VCMIDirs::get().userSavePath());
 	auto configLoader = std::make_shared<CFilesystemLoader>("CONFIG/", VCMIDirs::get().userConfigPath());

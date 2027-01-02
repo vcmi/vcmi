@@ -46,7 +46,8 @@ public:
 	/// Forgets pointers that were already written, and data written so far
 	void clear()
 	{
-		savedPointers.clear();
+		// clear() keeps buckets allocated for the game state and resets all of them on every call
+		savedPointers = decltype(savedPointers)();
 		buffer.clear();
 	}
 

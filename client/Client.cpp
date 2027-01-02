@@ -339,6 +339,9 @@ void CClient::handlePack(CPackForClient & pack)
 
 	pack.visit(beforeVisitor);
 	logNetwork->trace("\tMade first apply on cl: %s", typeid(pack).name());
+	// gamestate ignores request receipts, and they often arrive right after an AI took the shared lock
+	// for its turn - waiting here would freeze the UI until that AI finishes its first planning pass
+	if(!dynamic_cast<PackageApplied *>(&pack) && !dynamic_cast<PackageReceived *>(&pack))
 	{
 		std::unique_lock lock(CGameState::mutex);
 		gameState().apply(pack);
@@ -449,9 +452,19 @@ void CClient::toggleAiSolo(EAiSoloMode mode, bool ownVision)
 				turnOwner = color;
 		}
 
-		// giveTurnLocally puts the adventure map that removeGUI() dropped back onto the window stack
+		// playerStartsTurn puts the adventure map that removeGUI() dropped back onto the window stack
 		ENGINE->windows().totalRedraw();
-		giveTurnLocally(turnOwner);
+		if(gameState().actingPlayers.count(turnOwner))
+		{
+			giveTurnLocally(turnOwner);
+		}
+		else
+		{
+			// turn of human player has already ended under AI control, so only show who acts now
+			for(const auto & actingPlayer : gameState().actingPlayers)
+				for(const auto & color : humanPlayers)
+					playerint.at(color)->playerStartsTurn(actingPlayer);
+		}
 		return;
 	}
 
@@ -652,22 +665,9 @@ void CClient::startPlayerBattleAction(const BattleID & battleID, PlayerColor col
 	};
 
 	if (!battleint->human)
-	{
-		// we want to avoid locking gamestate and causing UI to freeze while AI is making turn
-		if(ENGINE)
-		{
-			auto unlockInterface = vstd::makeUnlockGuard(ENGINE->interfaceMutex);
-			activateStack();
-		}
-		else
-		{
-			activateStack();
-		}
-	}
+		GAME->server().runBattleAIUnlocked(activateStack); // UI must not freeze while AI is making turn
 	else
-	{
 		activateStack();
-	}
 }
 
 void CClient::removeGUI() const

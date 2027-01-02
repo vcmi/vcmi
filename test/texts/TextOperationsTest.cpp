@@ -9,6 +9,8 @@
  */
 #include "StdInc.h"
 
+#include "../../lib/constants/EntityIdentifiers.h"
+#include "../../lib/entities/artifact/ArtifactUtils.h"
 #include "../../lib/texts/TextOperations.h"
 
 namespace test
@@ -27,6 +29,15 @@ TEST_F(TextOperationsTest, Test)
 	ASSERT_EQ(TextOperations::textSearchSimilarityScore("DisPELL", "dispell"), 0);
 	ASSERT_EQ(TextOperations::textSearchSimilarityScore("irebal", "Fireball"), 0);
 	ASSERT_EQ(TextOperations::textSearchSimilarityScore("irebaw", "Fireball"), 1);
+}
+
+// text for unknown spell must exist, or its identifier would be shown to player
+TEST_F(TextOperationsTest, ScrollWithUnknownSpellHasNoTextID)
+{
+	std::string description = "This [spell name] scroll";
+	ArtifactUtils::insertScrrollSpellName(description, SpellID::NONE);
+	EXPECT_EQ(description.find("artifact.core"), std::string::npos) << description;
+	EXPECT_EQ(description.find("[spell name]"), std::string::npos) << description;
 }
 
 // conversion descriptors are cached per thread, so a conversion must not be affected by
@@ -66,6 +77,15 @@ TEST_F(TextOperationsTest, ToUnicodeReusesDescriptor)
 		thread.join();
 
 	ASSERT_EQ(failures, 0);
+}
+
+TEST_F(TextOperationsTest, ToUnicodeSkipsInvalidCharacters)
+{
+	// 0x98 has no character in CP1251, the rest of the text must survive
+	ASSERT_EQ(TextOperations::toUnicode("\xcf\x98\xf0\xe8", "CP1251"), "\xd0\x9f\xd1\x80\xd0\xb8");
+	ASSERT_EQ(TextOperations::toUnicode("A\xff" "B", "UTF-8"), "AB");
+	// truncated multi-byte character at the end
+	ASSERT_EQ(TextOperations::toUnicode("A\xd0", "UTF-8"), "A");
 }
 
 TEST_F(TextOperationsTest, SingleByteCodepoint)

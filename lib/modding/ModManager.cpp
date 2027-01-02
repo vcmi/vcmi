@@ -1032,7 +1032,10 @@ void ModManager::deletePreset(const std::string & presetName)
 void ModManager::activatePreset(const std::string & presetName)
 {
 	modsPreset->activatePreset(presetName);
+	// same sync as on construction, since the preset may predate installed mods and submods
 	eraseMissingModsFromPreset();
+	addNewModsToPreset();
+	syncDemoModState();
 
 	std::vector<TModID> desiredModList = modsPreset->getActiveMods();
 	ModDependenciesResolver newResolver(desiredModList, *modsStorage);
