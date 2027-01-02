@@ -121,6 +121,9 @@ ui64 FuzzyHelper::evaluateDanger(const CGObjectInstance * obj)
 		return getHeroArmyStrengthWithCommander(hero, hero);
 	}
 
+	case Obj::PRISON: // prisoner joins without a fight
+		return 0;
+
 	case Obj::ARTIFACT:
 	case Obj::RESOURCE:
 	{

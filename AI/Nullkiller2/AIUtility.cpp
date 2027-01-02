@@ -780,8 +780,8 @@ bool shouldVisit(const Nullkiller * aiNk, const CGHeroInstance * hero, const CGO
 	}
 	case Obj::MAGIC_WELL:
 		return hero->mana < hero->manaLimit();
-	case Obj::PRISON:
-		return !aiNk->heroManager->heroCapReached();
+	case Obj::PRISON: // freed hero is not hired, so AI hiring limit does not apply
+		return aiNk->cc->getHeroCount(aiNk->playerID, false) < aiNk->cc->getSettings().getInteger(EGameSettings::HEROES_PER_PLAYER_ON_MAP_CAP);
 	case Obj::TAVERN:
 	case Obj::EYE_OF_MAGI:
 	case Obj::BOAT:
