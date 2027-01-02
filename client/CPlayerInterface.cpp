@@ -895,8 +895,10 @@ void CPlayerInterface::battleTriggerEffect(const BattleID & battleID, const Batt
 
 	if(bte.effect == BonusType::MANA_DRAIN)
 	{
-		const CGHeroInstance * manaDrainedHero = GAME->interface()->cb->getHero(ObjectInstanceID(bte.additionalInfo));
-		battleInt->windowObject->heroManaPointsChanged(manaDrainedHero);
+		// take hero from the battle - spectator may be unable to see it on the map
+		for(const auto * hero : {battleInt->attackingHeroInstance, battleInt->defendingHeroInstance})
+			if(hero && hero->id == ObjectInstanceID(bte.additionalInfo))
+				battleInt->windowObject->heroManaPointsChanged(hero);
 	}
 }
 void CPlayerInterface::battleStacksAttacked(const BattleID & battleID, const std::vector<BattleStackAttacked> & bsa, bool ranged)
